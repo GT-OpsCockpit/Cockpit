@@ -10,6 +10,7 @@ import tzlookup from 'tz-lookup';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnvironmentVariables } from '../config/env.validation';
 import { AIRPORT_FBO_DIRECTORY } from '../common/constants/airport-fbo';
+import { airportForCode } from '../common/constants/airport-codes';
 import { normalizeSearch } from '../common/utils/normalize-search';
 import {
   simplifyAddress,
@@ -111,8 +112,26 @@ export class GeoService {
     return results;
   }
 
-  /** Google when GOOGLE_MAPS_API_KEY is set (and answering), OpenStreetMap otherwise. */
+  /**
+   * Typing an airport's IATA code ("LBG") means that airport: the code is
+   * searched as the airport's name, and the airport comes out first, tagged
+   * with the code it was asked for. Anything else is searched as typed.
+   */
   private async placeSearch(
+    q: string,
+    limit: number,
+  ): Promise<NominatimResult[]> {
+    const airport = airportForCode(q);
+    if (!airport) return this.rawPlaceSearch(q, limit);
+    const results = await this.rawPlaceSearch(airport.query, Math.max(limit, 3));
+    const first = results.find((r) => isAirportResult(r));
+    if (!first) return results.slice(0, limit);
+    first.extratags = { ...first.extratags, iata: airport.iata };
+    return [first, ...results.filter((r) => r !== first)].slice(0, limit);
+  }
+
+  /** Google when GOOGLE_MAPS_API_KEY is set (and answering), OpenStreetMap otherwise. */
+  private async rawPlaceSearch(
     q: string,
     limit: number,
   ): Promise<NominatimResult[]> {

@@ -302,3 +302,59 @@ describe('GeoService', () => {
     });
   });
 });
+
+describe('GeoService — an airport typed by its IATA code', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  const hit = (over: Record<string, unknown>) => ({
+    lat: '48.9695',
+    lon: '2.4412',
+    display_name: 'x',
+    ...over,
+  });
+
+  it('puts the airport first, searched by its name, when "LBG" is typed', async () => {
+    const fetchMock = mockFetch(() =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            hit({
+              class: 'amenity',
+              display_name: 'LBG Coiffure, Le Bourget',
+              address: { amenity: 'LBG Coiffure', city: 'Le Bourget', country: 'France', country_code: 'fr' },
+              osm_type: 'node',
+              osm_id: 1,
+            }),
+            hit({
+              class: 'aeroway',
+              type: 'aerodrome',
+              display_name: 'Aéroport de Paris-Le Bourget, Le Bourget, France',
+              address: { aeroway: 'Aéroport de Paris-Le Bourget', city: 'Le Bourget', country: 'France', country_code: 'fr' },
+              osm_type: 'way',
+              osm_id: 2,
+            }),
+          ]),
+      }),
+    );
+    const service = new GeoService({} as PrismaService, makeConfig({}));
+    const { results } = await service.geocodeSearch('LBG', 5);
+    expect(decodeURIComponent(String(fetchMock.mock.calls[0][0]))).toContain('Le Bourget');
+    expect(results[0]).toEqual(
+      expect.objectContaining({ isAirport: true, iata: 'LBG', displayName: expect.stringContaining('Le Bourget') }),
+    );
+  });
+
+  it('reads the code in lower case too, and leaves any other text alone', async () => {
+    const fetchMock = mockFetch(() => Promise.resolve({ ok: true, json: () => Promise.resolve([]) }));
+    const service = new GeoService({} as PrismaService, makeConfig({}));
+    await service.geocodeSearch('lbg', 5);
+    expect(decodeURIComponent(String(fetchMock.mock.calls[0][0]))).toContain('Le Bourget');
+    await service.geocodeSearch('Hotel Negresco', 5);
+    expect(decodeURIComponent(String(fetchMock.mock.calls[1][0]))).toContain('q=Hotel Negresco');
+  });
+});
