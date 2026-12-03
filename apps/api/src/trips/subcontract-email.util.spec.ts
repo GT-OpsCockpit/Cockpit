@@ -54,11 +54,11 @@ describe('buildSubcontractEmail', () => {
   // that decision removed.
   it('prints the partner rate in euros', () => {
     expect(buildSubcontractEmail(trip(), 'x@y.test').body).toContain(
-      'Partner rate net: 150.00€ Net',
+      'Partner rate: 150.00€ VAT Incl.',
     );
     expect(
       buildSubcontractEmail(trip({ partnerRateEur: null }), 'x@y.test').body,
-    ).toContain('Partner rate net: —');
+    ).toContain('Partner rate: —');
   });
 
   it('gives an ASD job its duration instead of a drop-off', () => {
@@ -180,7 +180,7 @@ describe('buildCanceledSubcontractEmail', () => {
     expect(draft.body).toContain('Status : **Canceled**');
     expect(draft.body.trimEnd().endsWith('Cockpit Transport')).toBe(true);
     // The rate is the partner's own business and has no place in a cancellation.
-    expect(draft.body).not.toContain('Partner rate net');
+    expect(draft.body).not.toContain('Partner rate');
   });
 
   it('falls back to a generic sign-off when no company name is on file', () => {

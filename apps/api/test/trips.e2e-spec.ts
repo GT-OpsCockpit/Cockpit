@@ -1962,7 +1962,7 @@ describe('Trips (e2e)', () => {
       expect(mail.to).toBe('paul@riviera.test');
       expect(mail.subject).toBe(`NEW BOOKING - ${trip.ref}`);
       expect(mail.body).toContain(`Ref: ${trip.ref}`);
-      expect(mail.body).toContain('Partner rate net: 150.00€ Net');
+      expect(mail.body).toContain('Partner rate: 150.00€ VAT Incl.');
     });
 
     // partnerRef is not required to point at a partner, and an internal
@@ -1986,7 +1986,7 @@ describe('Trips (e2e)', () => {
       const mail = await draft((created.body as TripBody).ref, 'kind=assigned');
       expect(mail.to).toBeNull();
       // The body is still written — the front decides what to do with it.
-      expect(mail.body).toContain('Partner rate net: 150.00€ Net');
+      expect(mail.body).toContain('Partner rate: 150.00€ VAT Incl.');
     });
 
     it('writes the cancellation notice signed with the company on file', async () => {

@@ -148,7 +148,7 @@ export function buildSubcontractEmail(
       ? `Duration: ${formatHours(trip.hours)}`
       : `Drop-off: ${trip.dropoffLocation || DASH}`,
     `Info: ${trip.instructions || DASH}`,
-    `Partner rate net: ${rate ? `${rate.toNumber().toFixed(2)}€ Net` : DASH}`,
+    `Partner rate: ${rate ? `${rate.toNumber().toFixed(2)}€ VAT Incl.` : DASH}`,
   ];
 
   return {
