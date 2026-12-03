@@ -40,6 +40,8 @@ interface DraftEntry {
   bidirectional: boolean
   vehicleTypeRef: string
   priceEur: string
+  /** The price is final, no VAT added (CGI art. 259 A, 4°). */
+  noVat: boolean
 }
 
 const BLANK_DRAFT: DraftEntry = {
@@ -53,6 +55,7 @@ const BLANK_DRAFT: DraftEntry = {
   bidirectional: false,
   vehicleTypeRef: '',
   priceEur: '',
+  noVat: false,
 }
 
 function routeLabel(location: string | null, postalCodes: string[]): string {
@@ -262,6 +265,7 @@ export function PriceListEntriesSection({ priceList }: { priceList: PriceListEnt
       bidirectional: entry.bidirectional,
       vehicleTypeRef: entry.vehicleType?.ref ?? '',
       priceEur: entry.priceEur,
+      noVat: entry.noVat,
     })
 
   /**
@@ -293,6 +297,7 @@ export function PriceListEntriesSection({ priceList }: { priceList: PriceListEnt
       bidirectional: draft.bidirectional,
       vehicleTypeRef: draft.vehicleTypeRef || undefined,
       priceEur: price,
+      noVat: draft.noVat,
     }
     try {
       if (draft.id) {
@@ -339,7 +344,7 @@ export function PriceListEntriesSection({ priceList }: { priceList: PriceListEnt
               <TableHead />
               <TableHead>Drop-off</TableHead>
               <TableHead>Vehicle</TableHead>
-              <TableHead className="text-right">Price</TableHead>
+              <TableHead className="text-right">Price (excl. VAT)</TableHead>
               <TableHead className="w-16" />
             </TableRow>
           </TableHeader>
@@ -352,7 +357,7 @@ export function PriceListEntriesSection({ priceList }: { priceList: PriceListEnt
                 </TableCell>
                 <TableCell className="text-xs">{routeLabel(entry.dropoffLocation, entry.dropoffPostalCodes ?? [])}</TableCell>
                 <TableCell className="text-xs">{entry.vehicleType?.name ?? '—'}</TableCell>
-                <TableCell className="text-right text-xs tabular-nums">{formatMoney(Number(entry.priceEur))}</TableCell>
+                <TableCell className="text-right text-xs tabular-nums">{formatMoney(Number(entry.priceEur))}{entry.noVat ? ' · No VAT' : ''}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button type="button" variant="ghost" size="icon" onClick={() => startEdit(entry)}>
@@ -423,10 +428,17 @@ export function PriceListEntriesSection({ priceList }: { priceList: PriceListEnt
             </Select>
             <Input
               type="number"
-              placeholder="Price €"
+              placeholder="Price € excl. VAT"
               value={draft.priceEur}
               onChange={(e) => setDraft({ ...draft, priceEur: e.target.value })}
             />
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={draft.noVat}
+                onCheckedChange={(checked) => setDraft({ ...draft, noVat: checked === true })}
+              />
+              No VAT
+            </label>
             <div className="flex gap-2">
               <Button type="button" size="sm" onClick={() => void saveDraft()} disabled={saving}>
                 {draft.id ? 'Save' : 'Add'}

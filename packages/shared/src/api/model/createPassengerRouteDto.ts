@@ -13,4 +13,5 @@ export interface CreatePassengerRouteDto {
   /** Resolved to an internal id server-side — same ref convention as every other DTO in the app. */
   vehicleTypeRef?: string;
   priceEur: number;
+  noVat?: boolean;
 }

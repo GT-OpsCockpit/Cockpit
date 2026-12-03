@@ -113,11 +113,15 @@ export function BookingEditDialog({
 
   const priceEur = record.form.watch('priceEur')
   const partnerRateEur = record.form.watch('partnerRateEur')
+  const noVat = record.form.watch('noVat')
+  const priceExVat = record.form.watch('priceExVat')
   const priceChanged =
     !!trip &&
     isTripCompleted(trip) &&
     (Number(priceEur ?? 0) !== Number(trip.priceEur ?? 0) ||
-      Number(partnerRateEur ?? 0) !== Number(trip.partnerRateEur ?? 0))
+      Number(partnerRateEur ?? 0) !== Number(trip.partnerRateEur ?? 0) ||
+      !!noVat !== !!trip.noVat ||
+      (priceExVat ?? true) !== trip.priceExVat)
 
   return (
     <>

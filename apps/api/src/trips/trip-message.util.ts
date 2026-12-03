@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { isVatExempt } from '@cockpit/shared';
 import { TripMessageContext } from '../common/constants/messages';
 
 import { driverLabel } from '@cockpit/shared';
@@ -30,6 +31,9 @@ export interface TripForMessage {
   // so this util doesn't need to import the Prisma runtime type just to
   // widen it; `Number(...)` on any of the three does the right thing.
   priceEur: unknown;
+  /** No VAT is added on top of the price when the driver collects cash. */
+  noVat?: boolean | null;
+  countryCode?: string | null;
   fleetVehicle: { regNbr: string } | null;
 }
 
@@ -89,7 +93,7 @@ export function buildTripMessageContext(
     // billing is CASH).
     cashAmount:
       trip.billing === 'CASH' && trip.priceEur != null
-        ? Number(trip.priceEur) * 1.1
+        ? Number(trip.priceEur) * (isVatExempt(trip) ? 1 : 1.1)
         : null,
   };
 }

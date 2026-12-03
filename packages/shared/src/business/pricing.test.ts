@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billedAmount, retailNet } from './pricing.js'
+import { billedAmount, invoiceAmounts, isOutsideFrance, isVatExempt, marginPercent, retailNet, NO_VAT_MENTION } from './pricing.js'
 
 describe('billedAmount', () => {
   it('multiplies the hourly rate by the hours for an ASD booking', () => {
@@ -26,3 +26,50 @@ describe('retailNet', () => {
     expect(retailNet(120, 1.2)).toBe(100)
   })
 })
+
+describe('invoiceAmounts', () => {
+  it('adds the VAT on top of a price entered excluding VAT', () => {
+    expect(invoiceAmounts(100, { priceExVat: true })).toEqual({ net: 100, vat: 10, gross: 110 })
+  })
+
+  it('strips the VAT from an older, VAT-included price', () => {
+    expect(invoiceAmounts(110, { priceExVat: false })).toEqual({ net: 100, vat: 10, gross: 110 })
+    expect(invoiceAmounts(1000)).toEqual({ net: 909.09, vat: 90.91, gross: 1000 })
+  })
+
+  it('bills a "No VAT" amount as it is, whichever way it was entered', () => {
+    expect(invoiceAmounts(100, { noVat: true, priceExVat: true })).toEqual({ net: 100, vat: 0, gross: 100 })
+    expect(invoiceAmounts(100, { noVat: true, priceExVat: false })).toEqual({ net: 100, vat: 0, gross: 100 })
+  })
+
+  it('uses the invoice’s own VAT rate', () => {
+    expect(invoiceAmounts(100, { priceExVat: true }, 0.2)).toEqual({ net: 100, vat: 20, gross: 120 })
+  })
+})
+
+describe('marginPercent with a price excluding VAT', () => {
+  it('compares the price itself with the partner rate, abroad too', () => {
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, countryCode: 'CH', priceExVat: true })).toBeCloseTo(25)
+  })
+})
+
+describe('NO_VAT_MENTION', () => {
+  it('is the legal mention printed on a recap', () => {
+    expect(NO_VAT_MENTION).toBe('TVA non applicable – article 259 A, 4° du CGI')
+  })
+})
+
+describe('which bookings carry VAT', () => {
+  it('applies French VAT in France and Monaco, and to a booking with no country yet', () => {
+    expect(isOutsideFrance('FR')).toBe(false);
+    expect(isOutsideFrance('mc')).toBe(false);
+    expect(isOutsideFrance(null)).toBe(false);
+    expect(isVatExempt({ countryCode: 'FR' })).toBe(false);
+  });
+
+  it('bills with no VAT anywhere else, or when "No VAT" is ticked', () => {
+    expect(isOutsideFrance('CH')).toBe(true);
+    expect(isVatExempt({ countryCode: 'IT' })).toBe(true);
+    expect(isVatExempt({ noVat: true, countryCode: 'FR' })).toBe(true);
+  });
+});

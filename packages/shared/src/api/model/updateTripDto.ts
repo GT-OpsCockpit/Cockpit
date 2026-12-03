@@ -28,6 +28,9 @@ export interface UpdateTripDto {
   vehicleType?: string;
   fleetRegNbr?: string;
   priceEur?: number;
+  /** The client price carries no VAT (CGI art. 259 A, 4°): shown as is, never split net / VAT. */
+  noVat?: boolean;
+  priceExVat?: boolean;
   partnerRateEur?: number;
   driverRef?: string;
   billing?: UpdateTripDtoBilling;

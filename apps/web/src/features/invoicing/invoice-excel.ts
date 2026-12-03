@@ -1,8 +1,8 @@
 import type { InvoiceEntity, TripEntity } from '@cockpit/shared/api'
-import { billedAmount, retailNet, clientDisplayName, driverLabel } from '@cockpit/shared'
+import { billedAmount, invoiceAmounts, isVatExempt, clientDisplayName, driverLabel, NO_VAT_MENTION } from '@cockpit/shared'
 import { currentStatus, statusLabel } from '../bookings/trip-status'
 import { pickupLocalInstant } from '../bookings/trip-display'
-import { invoiceLineRows, round2 } from './invoice-calc'
+import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
 
 /** Strips anything but word chars/dashes so a free-text label is safe as part of a filename. */
 function slug(text: string): string {
@@ -13,10 +13,10 @@ function sortedByPickup(trips: TripEntity[]): TripEntity[] {
   return trips.slice().sort((a, b) => a.pickupAt.localeCompare(b.pickupAt))
 }
 
-/** A booking's retail net of VAT — retail is quoted VAT-included, ASD as hourly rate × hours. */
+/** A booking's net of VAT — a price entered excluding VAT as it is, an older VAT-included one without its VAT; ASD as hourly rate × hours. */
 function retailNetOf(t: TripEntity): number | '' {
   const amount = billedAmount({ rate: t.priceEur != null ? Number(t.priceEur) : null, hours: t.hours, service: t.service })
-  return amount == null ? '' : retailNet(amount)
+  return amount == null ? '' : invoiceAmounts(amount, { noVat: isVatExempt(t), priceExVat: t.priceExVat }).net
 }
 
 /** Generic trip export shared by the Customer tab's Pending export — mirrors tripsToExcelRows (invoicing.html:625-648). */
@@ -145,6 +145,23 @@ export async function downloadInvoiceDetailExcel(
   const totalTTC = Number(invoice.totalTTC)
   const totalVat = round2(totalTTC - totalHT)
 
+  const noNetColumns = allNoVatLines(rows)
+  const header = noNetColumns
+    ? ['Ref', 'Date', 'Time', 'Passenger', 'Pickup', 'Dropoff', 'Category', 'Unit price (€)', 'Qty', 'Gross (€)']
+    : ['Ref', 'Date', 'Time', 'Passenger', 'Pickup', 'Dropoff', 'Category', 'Unit price (€)', 'Qty', 'Net (€)', 'VAT (€)', 'Gross (€)']
+  const lineCells = (r: (typeof rows)[number]): (string | number)[] => {
+    const start = [r.ref, r.date, r.time, r.passenger, r.pickup, r.dropoff, r.category]
+    if (noNetColumns) return [...start, r.gross, r.quantity, r.gross]
+    return [...start, r.noVat ? r.gross : r.unitPrice, r.quantity, r.noVat ? '' : r.net, r.noVat ? '' : r.vat, r.gross]
+  }
+  const totalsBlock: (string | number)[][] = noNetColumns
+    ? [['Total Gross', '', '', '', '', '', '', '', '', totalTTC], [], [NO_VAT_MENTION]]
+    : [
+        ['Total Net', '', '', '', '', '', '', '', '', totalHT],
+        ['VAT', '', '', '', '', '', '', '', '', totalVat],
+        ['Total Gross', '', '', '', '', '', '', '', '', totalTTC],
+        ...(hasNoVatLines(rows) ? [[], [`Lines without net / VAT: ${NO_VAT_MENTION}`]] : []),
+      ]
   const aoa: (string | number)[][] = [
     ['Customer', clientDisplayName(invoice.client)],
     ['Address', addressLine],
@@ -153,12 +170,10 @@ export async function downloadInvoiceDetailExcel(
     ['Ref/PO', invoice.refPo ?? ''],
     ...(invoice.isEvent ? [['Event', clientDisplayName(invoice.client)]] : []),
     [],
-    ['Ref', 'Date', 'Time', 'Passenger', 'Pickup', 'Dropoff', 'Category', 'Unit price (€)', 'Qty', 'Net (€)', 'VAT (€)', 'Gross (€)'],
-    ...rows.map((r) => [r.ref, r.date, r.time, r.passenger, r.pickup, r.dropoff, r.category, r.unitPrice, r.quantity, r.net, r.vat, r.gross]),
+    header,
+    ...rows.map(lineCells),
     [],
-    ['Total Net', '', '', '', '', '', '', '', '', totalHT],
-    ['VAT', '', '', '', '', '', '', '', '', totalVat],
-    ['Total Gross', '', '', '', '', '', '', '', '', totalTTC],
+    ...totalsBlock,
   ]
   const { utils, writeFile } = await import('xlsx')
   const ws = utils.aoa_to_sheet(aoa)

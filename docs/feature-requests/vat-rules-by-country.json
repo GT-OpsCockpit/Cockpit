@@ -1,0 +1,346 @@
+{
+  "_meta": {
+    "description": "VAT treatment of a VTC trip sold to an individual, by country where the trip is driven. Rates in %. 0 = exempt, null = unknown/to verify. Not legal advice.",
+    "compiled": "2026-12-02",
+    "frenchRule": "CGI art. 259 A, 4°: taxed where driven, pro rata of km",
+    "collection": {
+      "FR": "French VAT return",
+      "OSS": "EU OSS Union scheme, quarterly from impots.gouv.fr",
+      "LOCAL_REGISTRATION": "VAT registration in that country",
+      "NONE": "No VAT due",
+      "TO_VERIFY": "Unknown, check with an accountant"
+    }
+  },
+  "rules": [
+    {
+      "countryCode": "FR",
+      "country": "France",
+      "standardRate": 20,
+      "vtcRate": 10,
+      "collection": "FR",
+      "confidence": "confirmed",
+      "source": "CGI art. 279 b quater",
+      "note": ""
+    },
+    {
+      "countryCode": "MC",
+      "country": "Monaco",
+      "standardRate": 20,
+      "vtcRate": 10,
+      "collection": "FR",
+      "confidence": "confirmed",
+      "source": "French VAT territory",
+      "note": "Billed exactly like France"
+    },
+    {
+      "countryCode": "AT",
+      "country": "Austria",
+      "standardRate": 20,
+      "vtcRate": null,
+      "collection": "TO_VERIFY",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-07-01",
+      "note": "TEDB lists only rail (exempt) and domestic air (13%)"
+    },
+    {
+      "countryCode": "BE",
+      "country": "Belgium",
+      "standardRate": 21,
+      "vtcRate": 6,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "Royal Decree 20, table A, XXV"
+    },
+    {
+      "countryCode": "BG",
+      "country": "Bulgaria",
+      "standardRate": 20,
+      "vtcRate": 20,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "No reduced rate"
+    },
+    {
+      "countryCode": "CY",
+      "country": "Cyprus",
+      "standardRate": 19,
+      "vtcRate": 9,
+      "collection": "OSS",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-01-01",
+      "note": "Reduced rate listed for taxis; VTC assumed same: to verify"
+    },
+    {
+      "countryCode": "CZ",
+      "country": "Czechia",
+      "standardRate": 21,
+      "vtcRate": 21,
+      "collection": "OSS",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-07-01",
+      "note": "12% only for mass transport; TEDB codes incomplete"
+    },
+    {
+      "countryCode": "DE",
+      "country": "Germany",
+      "standardRate": 19,
+      "vtcRate": 19,
+      "collection": "OSS",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-07-01",
+      "note": "Reduced 7% is for taxis only; VTC (Mietwagen) believed 19%: to verify"
+    },
+    {
+      "countryCode": "DK",
+      "country": "Denmark",
+      "standardRate": 25,
+      "vtcRate": null,
+      "collection": "OSS",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-07-01",
+      "note": "Taxis exempt; VTC treatment to verify"
+    },
+    {
+      "countryCode": "EE",
+      "country": "Estonia",
+      "standardRate": 24,
+      "vtcRate": 24,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "No reduced rate"
+    },
+    {
+      "countryCode": "EL",
+      "country": "Greece",
+      "standardRate": 24,
+      "vtcRate": 13,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-01-01",
+      "note": ""
+    },
+    {
+      "countryCode": "ES",
+      "country": "Spain",
+      "standardRate": 21,
+      "vtcRate": 10,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": ""
+    },
+    {
+      "countryCode": "FI",
+      "country": "Finland",
+      "standardRate": 25.5,
+      "vtcRate": 13.5,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "Domestic transport"
+    },
+    {
+      "countryCode": "HR",
+      "country": "Croatia",
+      "standardRate": 25,
+      "vtcRate": 25,
+      "collection": "OSS",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-07-01",
+      "note": "No reduced rate in TEDB; codes incomplete"
+    },
+    {
+      "countryCode": "HU",
+      "country": "Hungary",
+      "standardRate": 27,
+      "vtcRate": 27,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "5% only for hop-on-hop-off buses"
+    },
+    {
+      "countryCode": "IE",
+      "country": "Ireland",
+      "standardRate": 23,
+      "vtcRate": 0,
+      "collection": "NONE",
+      "confidence": "confirmed",
+      "source": "Revenue.ie, VATCA 2010 Sch.1 para 14",
+      "note": "Passenger transport exempt"
+    },
+    {
+      "countryCode": "IT",
+      "country": "Italy",
+      "standardRate": 22,
+      "vtcRate": 10,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01 + DPR 633/72",
+      "note": "VTC/NCC 10% (DPR 633/72, Tab. A III n.127-novies)"
+    },
+    {
+      "countryCode": "LT",
+      "country": "Lithuania",
+      "standardRate": 21,
+      "vtcRate": 21,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "12% only for regular routes"
+    },
+    {
+      "countryCode": "LU",
+      "country": "Luxembourg",
+      "standardRate": 17,
+      "vtcRate": 3,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "Domestic transport"
+    },
+    {
+      "countryCode": "LV",
+      "country": "Latvia",
+      "standardRate": 21,
+      "vtcRate": 21,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "12% only for scheduled routes"
+    },
+    {
+      "countryCode": "MT",
+      "country": "Malta",
+      "standardRate": 18,
+      "vtcRate": 18,
+      "collection": "OSS",
+      "confidence": "to_verify",
+      "source": "TEDB 2026-07-01",
+      "note": "Exemption only for scheduled public transport"
+    },
+    {
+      "countryCode": "NL",
+      "country": "Netherlands",
+      "standardRate": 21,
+      "vtcRate": 9,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "Taxi transport per Wet personenvervoer 2000"
+    },
+    {
+      "countryCode": "PL",
+      "country": "Poland",
+      "standardRate": 23,
+      "vtcRate": 8,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": ""
+    },
+    {
+      "countryCode": "PT",
+      "country": "Portugal",
+      "standardRate": 23,
+      "vtcRate": 6,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-01-01",
+      "note": "Mainland; Azores/Madeira differ"
+    },
+    {
+      "countryCode": "RO",
+      "country": "Romania",
+      "standardRate": 21,
+      "vtcRate": 21,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "No reduced rate"
+    },
+    {
+      "countryCode": "SE",
+      "country": "Sweden",
+      "standardRate": 25,
+      "vtcRate": 6,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "Domestic transport"
+    },
+    {
+      "countryCode": "SI",
+      "country": "Slovenia",
+      "standardRate": 22,
+      "vtcRate": 9.5,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": ""
+    },
+    {
+      "countryCode": "SK",
+      "country": "Slovakia",
+      "standardRate": 23,
+      "vtcRate": 23,
+      "collection": "OSS",
+      "confidence": "confirmed",
+      "source": "TEDB 2026-07-01",
+      "note": "No reduced rate"
+    },
+    {
+      "countryCode": "GB",
+      "country": "United Kingdom",
+      "standardRate": 20,
+      "vtcRate": 20,
+      "collection": "LOCAL_REGISTRATION",
+      "confidence": "confirmed",
+      "source": "HMRC VAT Notice 700/25, 700/1",
+      "note": "Register from first GBP (non-established); zero rate only for 10+ seat vehicles"
+    },
+    {
+      "countryCode": "CH",
+      "country": "Switzerland",
+      "standardRate": 8.1,
+      "vtcRate": 8.1,
+      "collection": "LOCAL_REGISTRATION",
+      "confidence": "confirmed",
+      "source": "AFC/ESTV",
+      "note": "Register if worldwide taxable turnover >= CHF 100k; fiscal representative"
+    },
+    {
+      "countryCode": "AE",
+      "country": "United Arab Emirates",
+      "standardRate": 5,
+      "vtcRate": 0,
+      "collection": "NONE",
+      "confidence": "confirmed",
+      "source": "Federal Decree-Law 8/2017 art. 46",
+      "note": "Local passenger transport exempt; closed-group transport 5%"
+    },
+    {
+      "countryCode": "IL",
+      "country": "Israel",
+      "standardRate": 18,
+      "vtcRate": null,
+      "collection": "TO_VERIFY",
+      "confidence": "to_verify",
+      "source": "PwC tax summaries",
+      "note": "Standard 18%; treatment for a foreign VTC operator not confirmed"
+    },
+    {
+      "countryCode": "US",
+      "country": "United States",
+      "standardRate": null,
+      "vtcRate": null,
+      "collection": "TO_VERIFY",
+      "confidence": "to_verify",
+      "source": "NY TSB-M-09(2)S; NJ P.L.2017 c.27",
+      "note": "No VAT; state sales tax varies (NY taxes limo/black car, not taxi)"
+    }
+  ]
+}

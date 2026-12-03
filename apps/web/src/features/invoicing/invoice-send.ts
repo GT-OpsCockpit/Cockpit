@@ -1,6 +1,6 @@
 import type { InvoiceEntity } from '@cockpit/shared/api'
-import { clientDisplayName } from '@cockpit/shared'
-import { round2 } from './invoice-calc'
+import { clientDisplayName, NO_VAT_MENTION } from '@cockpit/shared'
+import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
 
 /**
  * Opens a mailto: draft to the client's email — no real email is sent by
@@ -13,9 +13,14 @@ export function buildInvoiceMailto(invoice: InvoiceEntity): string {
   const totalTTC = Number(invoice.totalTTC)
   const vat = round2(totalTTC - totalHT)
   const period = `${invoice.periodStart?.slice(0, 10) ?? '…'} to ${invoice.periodEnd?.slice(0, 10) ?? '…'}`
+  const rows = invoiceLineRows(invoice)
+  // Every amount final: no net / VAT is mentioned, only the total and the legal mention.
+  const totals = allNoVatLines(rows)
+    ? `Total Gross: ${totalTTC.toFixed(2)} €\n\n${NO_VAT_MENTION}`
+    : `Total Net: ${totalHT.toFixed(2)} €\nVAT: ${vat.toFixed(2)} €\nTotal Gross: ${totalTTC.toFixed(2)} €` +
+      (hasNoVatLines(rows) ? `\n\nLines without net / VAT: ${NO_VAT_MENTION}` : '')
   const body = encodeURIComponent(
-    `Please find attached invoice ${invoice.ref} for ${clientDisplayName(invoice.client)}, period ${period}.\n\n` +
-      `Total Net: ${totalHT.toFixed(2)} €\nVAT: ${vat.toFixed(2)} €\nTotal Gross: ${totalTTC.toFixed(2)} €`,
+    `Please find attached invoice ${invoice.ref} for ${clientDisplayName(invoice.client)}, period ${period}.\n\n` + totals,
   )
   return `mailto:${to}?subject=${subject}&body=${body}`
 }

@@ -16,6 +16,7 @@ import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -32,9 +33,11 @@ interface DraftRoute {
   dropoffLocation: string
   vehicleTypeRef: string
   priceEur: string
+  /** The price is final, no VAT added (CGI art. 259 A, 4°). */
+  noVat: boolean
 }
 
-const BLANK_DRAFT: DraftRoute = { id: null, pickupLocation: '', dropoffLocation: '', vehicleTypeRef: '', priceEur: '' }
+const BLANK_DRAFT: DraftRoute = { id: null, pickupLocation: '', dropoffLocation: '', vehicleTypeRef: '', priceEur: '', noVat: false }
 
 function googleMapsLink(address: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`
@@ -91,6 +94,7 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
       dropoffLocation: route.dropoffLocation ?? '',
       vehicleTypeRef: route.vehicleType?.ref ?? '',
       priceEur: route.priceEur,
+      noVat: route.noVat,
     })
     setPickupSearch('')
     setDropoffSearch('')
@@ -112,6 +116,7 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
       dropoffLocation: draft.dropoffLocation.trim() || undefined,
       vehicleTypeRef: draft.vehicleTypeRef || undefined,
       priceEur: price,
+      noVat: draft.noVat,
     }
     try {
       if (draft.id) {
@@ -173,7 +178,7 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
               <TableHead>Pickup</TableHead>
               <TableHead>Drop-off</TableHead>
               <TableHead>Vehicle</TableHead>
-              <TableHead className="text-right">Price</TableHead>
+              <TableHead className="text-right">Price (excl. VAT)</TableHead>
               <TableHead className="w-16" />
             </TableRow>
           </TableHeader>
@@ -183,7 +188,7 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
                 <TableCell className="text-xs">{renderAddressCell(route.pickupLocation)}</TableCell>
                 <TableCell className="text-xs">{renderAddressCell(route.dropoffLocation)}</TableCell>
                 <TableCell className="text-xs">{route.vehicleType?.name ?? '—'}</TableCell>
-                <TableCell className="text-right text-xs tabular-nums">{formatMoney(Number(route.priceEur))}</TableCell>
+                <TableCell className="text-right text-xs tabular-nums">{formatMoney(Number(route.priceEur))}{route.noVat ? ' · No VAT' : ''}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button type="button" variant="ghost" size="icon" onClick={() => startEdit(route)}>
@@ -253,10 +258,17 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
             </Select>
             <Input
               type="number"
-              placeholder="Price €"
+              placeholder="Price € excl. VAT"
               value={draft.priceEur}
               onChange={(e) => setDraft({ ...draft, priceEur: e.target.value })}
             />
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={draft.noVat}
+                onCheckedChange={(checked) => setDraft({ ...draft, noVat: checked === true })}
+              />
+              No VAT
+            </label>
             <div className="flex gap-2">
               <Button type="button" size="sm" onClick={() => void saveDraft()} disabled={saving}>
                 {draft.id ? 'Save' : 'Add'}

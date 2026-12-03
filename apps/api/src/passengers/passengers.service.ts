@@ -295,6 +295,7 @@ export class PassengersService {
       pickupLocation: dto.pickupLocation as string,
       dropoffLocation: dto.dropoffLocation,
       priceEur: dto.priceEur as number,
+      ...(dto.noVat !== undefined ? { noVat: dto.noVat } : {}),
       ...(vehicleTypeId !== undefined ? { vehicleTypeId } : {}),
     };
   }

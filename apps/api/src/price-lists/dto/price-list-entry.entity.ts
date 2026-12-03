@@ -17,6 +17,7 @@ export class PriceListEntryEntity {
   // Serialised as a string (Decimal); the schema says so, the TS type keeps Decimal.
   @ApiProperty({ type: 'string' })
   priceEur: Prisma.Decimal;
+  noVat: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

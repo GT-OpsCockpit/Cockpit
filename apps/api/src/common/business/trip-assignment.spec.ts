@@ -1,6 +1,7 @@
 import { Role } from '../../../generated/prisma/enums';
 import {
   decideAssignment,
+  isPriceChange,
   type TripBeforeEdit,
   type TripEditIntent,
 } from './trip-assignment';
@@ -285,5 +286,21 @@ describe('telling the POC', () => {
       decide(before(), unchanged({ notifyPoc: true, tracking: false }))
         .notifyPoc,
     ).toBe(false);
+  });
+});
+
+describe('isPriceChange', () => {
+  const before = { priceEur: 100, partnerRateEur: null, noVat: false, priceExVat: false };
+
+  it('is false when nothing about the price changes, or the VAT flags are left out', () => {
+    expect(isPriceChange(before, { priceEur: 100, partnerRateEur: null })).toBe(false);
+    expect(
+      isPriceChange(before, { priceEur: 100, partnerRateEur: null, noVat: false, priceExVat: false }),
+    ).toBe(false);
+  });
+
+  it('counts a change of the VAT rule as a price change, since it changes what is invoiced', () => {
+    expect(isPriceChange(before, { priceEur: 100, partnerRateEur: null, noVat: true })).toBe(true);
+    expect(isPriceChange(before, { priceEur: 100, partnerRateEur: null, priceExVat: true })).toBe(true);
   });
 });

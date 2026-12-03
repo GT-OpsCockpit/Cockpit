@@ -1,4 +1,4 @@
-import { asdTotal, billedAmount, retailNet } from '@cockpit/shared'
+import { asdTotal, billedAmount, invoiceAmounts, isVatExempt } from '@cockpit/shared'
 import type { InvoiceEntity } from '@cockpit/shared/api'
 import { pickupLocalInstant } from '../bookings/trip-display'
 
@@ -21,7 +21,13 @@ export interface InvoiceLineRow {
   net: number
   vat: number
   gross: number
+  /** The amount is final (CGI art. 259 A, 4°): no net / VAT is shown for it. */
+  noVat: boolean
 }
+
+/** Whether any / every line of an invoice is a "No VAT" one. */
+export const hasNoVatLines = (rows: InvoiceLineRow[]) => rows.some((r) => r.noVat)
+export const allNoVatLines = (rows: InvoiceLineRow[]) => rows.length > 0 && rows.every((r) => r.noVat)
 
 /**
  * Per-line Net/VAT/Gross for the PDF/Excel detail table — distinct from the
@@ -43,14 +49,18 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
     .sort((a, b) => a.pickupAt.localeCompare(b.pickupAt))
     .map((trip) => {
       const rate = trip.priceEur != null ? Number(trip.priceEur) : null
-      // Retail is quoted VAT-included: the invoice shows it net of VAT.
-      const multiplier = 1 + vatRate
-      const net = retailNet(billedAmount({ rate, hours: trip.hours, service: trip.service }) ?? 0, multiplier)
-      const unitPrice = retailNet(rate ?? 0, multiplier)
+      // A price entered excluding VAT is the net itself; an older one is
+      // VAT-included and shown without its VAT; a booking with no VAT (ticked, or outside France) is final.
+      const exempt = isVatExempt(trip)
+      const flags = { noVat: exempt, priceExVat: trip.priceExVat }
+      const { net, vat, gross } = invoiceAmounts(
+        billedAmount({ rate, hours: trip.hours, service: trip.service }) ?? 0,
+        flags,
+        vatRate,
+      )
+      const unitPrice = invoiceAmounts(rate ?? 0, flags, vatRate).net
       // An ASD without hours is billed at its bare rate, so its quantity is 1 too.
       const quantity = asdTotal({ rate, hours: trip.hours, service: trip.service }) != null ? Number(trip.hours) : 1
-      const vat = round2(net * vatRate)
-      const gross = round2(net + vat)
       const local = pickupLocalInstant(trip)
       return {
         ref: trip.ref,
@@ -65,6 +75,7 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
         net,
         vat,
         gross,
+        noVat: exempt,
       }
     })
 }

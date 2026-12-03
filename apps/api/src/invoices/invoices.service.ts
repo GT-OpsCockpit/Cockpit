@@ -12,7 +12,7 @@ import { InvoiceEntity } from './dto/invoice.entity';
 import { InvoicingPeriodEntity } from './dto/invoicing-period.entity';
 import { invoicingDefaultPeriod } from './invoicing-period';
 import { DateTime } from 'luxon';
-import { billedAmount, retailNet } from '@cockpit/shared';
+import { billedAmount, invoiceAmounts, isVatExempt } from '@cockpit/shared';
 import { requireAdminPassword } from '../common/auth/admin-password';
 import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
@@ -116,22 +116,30 @@ export class InvoicesService {
       const claimed = await tx.trip.findMany({
         where: { id: { in: claimedIds } },
       });
-      const totalHT = round2(
-        claimed.reduce(
-          (sum, t) =>
-            sum +
-            retailNet(
-              billedAmount({
-                rate: t.priceEur ? Number(t.priceEur) : null,
-                hours: t.hours,
-                service: t.service,
-              }) ?? 0,
-              1 + vatRate,
-            ),
-          0,
-        ),
-      );
-      const totalTTC = round2(totalHT * (1 + vatRate));
+      const amountOf = (t: (typeof claimed)[number]) =>
+        billedAmount({
+          rate: t.priceEur ? Number(t.priceEur) : null,
+          hours: t.hours,
+          service: t.service,
+        }) ?? 0;
+      // Net is the booking's amount (priced excluding VAT) or, for a booking
+      // from before that switch, the VAT-included amount without its VAT. A
+      // "No VAT" booking is billed as it is: the same in net and gross.
+      let totalHTRaw = 0;
+      let totalTTCRaw = 0;
+      for (const t of claimed) {
+        // No VAT when ticked, or when the booking is outside France.
+        const exempt = isVatExempt(t);
+        const { net } = invoiceAmounts(
+          amountOf(t),
+          { noVat: exempt, priceExVat: t.priceExVat },
+          vatRate,
+        );
+        totalHTRaw += net;
+        totalTTCRaw += exempt ? net : net * (1 + vatRate);
+      }
+      const totalHT = round2(totalHTRaw);
+      const totalTTC = round2(totalTTCRaw);
       return tx.invoice.create({
         data: {
           ref,

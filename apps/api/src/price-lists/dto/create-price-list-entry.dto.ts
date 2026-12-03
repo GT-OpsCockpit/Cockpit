@@ -43,4 +43,8 @@ export class CreatePriceListEntryDto {
 
   @IsNumber()
   priceEur: number;
+
+  @IsOptional()
+  @IsBoolean()
+  noVat?: boolean;
 }

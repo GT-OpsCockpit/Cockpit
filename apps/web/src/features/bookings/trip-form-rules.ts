@@ -35,6 +35,8 @@ export interface TripFormRulesInput {
   pickupTime?: string | null
   pickupTimezone?: string | null
   priceEur?: number | null
+  /** The retail price is entered excluding VAT (false on an older, VAT-included booking). */
+  priceExVat?: boolean | null
   partnerRateEur?: number | null
   hours?: number | null
 }
@@ -115,14 +117,14 @@ function carriesTrainInfo(trip?: TripEntity | null): boolean {
 }
 
 export function tripFormRules(values: TripFormRulesInput, trip?: TripEntity | null): TripFormRules {
-  const { service, countryCode, priceEur, partnerRateEur, hours } = values
+  const { service, countryCode, priceEur, priceExVat, partnerRateEur, hours } = values
 
   // The margin and the ASD totals are restored from the legacy
   // (updateMarginHint / updateAsdTotalHints); the formulas live in
   // @cockpit/shared rather than behind an endpoint because both are live hints
   // recomputed as the dispatcher types — a round trip per keystroke would be
   // the wrong trade.
-  const margin = marginPercent({ priceEur, partnerRateEur, countryCode })
+  const margin = marginPercent({ priceEur, partnerRateEur, countryCode, priceExVat })
 
   return {
     regNbrApplies: isLocalTrip({

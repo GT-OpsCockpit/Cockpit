@@ -17,4 +17,5 @@ export interface UpdatePriceListEntryDto {
   /** Resolved to an internal id server-side. */
   vehicleTypeRef?: string;
   priceEur?: number;
+  noVat?: boolean;
 }

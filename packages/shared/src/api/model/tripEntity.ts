@@ -18,6 +18,8 @@ import type { VehicleTypeEntity } from './vehicleTypeEntity';
 export interface TripEntity {
   /** @nullable */
   priceEur: string | null;
+  noVat: boolean;
+  priceExVat: boolean;
   /** @nullable */
   partnerRateEur: string | null;
   client: ClientBaseEntity;

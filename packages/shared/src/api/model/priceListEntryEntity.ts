@@ -9,6 +9,7 @@ import type { VehicleTypeEntity } from './vehicleTypeEntity';
 
 export interface PriceListEntryEntity {
   priceEur: string;
+  noVat: boolean;
   id: string;
   priceListId: string;
   /** @nullable */

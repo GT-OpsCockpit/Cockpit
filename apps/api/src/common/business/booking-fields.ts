@@ -51,6 +51,8 @@ export interface BookingFieldsDto {
   vehicleType?: string;
   fleetRegNbr?: string;
   priceEur?: number;
+  noVat?: boolean;
+  priceExVat?: boolean;
   partnerRateEur?: number;
   driverRef?: string;
   billing?: Billing;
@@ -118,6 +120,8 @@ export interface BookingColumns {
   vehicleTypeId: string | null;
   fleetVehicleId: string | null;
   priceEur: number | null;
+  noVat: boolean;
+  priceExVat: boolean;
   partnerRateEur: number | null;
   billing: Billing | null;
   flightNumber: string | null;
@@ -281,6 +285,9 @@ export function resolveBookingFields<TClient extends BookingClient>(
       vehicleTypeId: vehicleType?.id ?? null,
       fleetVehicleId: fleetVehicle?.id ?? deps.reservedVehicle?.id ?? null,
       priceEur: dto.priceEur ?? null,
+      noVat: !!dto.noVat,
+      // New prices are entered excluding VAT; an update that doesn't say keeps the stored flag (see TripsService.update).
+      priceExVat: dto.priceExVat ?? true,
       partnerRateEur: dto.partnerRateEur ?? null,
       billing: dto.billing ?? client.billing ?? null,
       flightNumber: dto.flightNumber || null,

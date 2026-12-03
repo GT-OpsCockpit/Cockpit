@@ -2,6 +2,8 @@ export interface MarginInput {
   priceEur?: number | null;
   partnerRateEur?: number | null;
   countryCode?: string | null;
+  /** The retail price is entered excluding VAT (no VAT to strip abroad). */
+  priceExVat?: boolean | null;
 }
 
 export function marginPercent(input: MarginInput): number | null;
@@ -24,3 +26,21 @@ export function billedAmount(input: AsdTotalInput): number | null;
 export function retailCurrency(countryCurrency?: string | null): string | null;
 
 export function formatHours(hours: number | null | undefined): string;
+
+/** Whether a booking in this country is outside French VAT (anywhere but France and Monaco). */
+export function isOutsideFrance(countryCode: string | null | undefined): boolean;
+/** Whether a booking is billed with no VAT: ticked "No VAT", or done outside France. */
+export function isVatExempt(input: { noVat?: boolean | null; countryCode?: string | null }): boolean;
+
+export interface InvoiceAmountFlags {
+  noVat?: boolean | null;
+  priceExVat?: boolean | null;
+}
+export interface InvoiceAmounts {
+  net: number;
+  vat: number;
+  gross: number;
+}
+/** Net / VAT / Gross of a booking's billed amount — see pricing.js for the three cases. */
+export function invoiceAmounts(amount: number, flags?: InvoiceAmountFlags, vatRate?: number): InvoiceAmounts;
+export const NO_VAT_MENTION: string;

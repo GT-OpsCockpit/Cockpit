@@ -27,6 +27,9 @@ export interface TripBeforeEdit {
   directPartnerId: string | null;
   priceEur: number | null;
   partnerRateEur: number | null;
+  /** How the price is read (see Trip.noVat / Trip.priceExVat): changing either changes what is invoiced. */
+  noVat?: boolean;
+  priceExVat?: boolean;
   pocName: string | null;
   pocPhone: string | null;
   steps: { step: string }[];
@@ -52,6 +55,9 @@ export interface TripEditIntent {
   tracking: boolean;
   priceEur: number | null;
   partnerRateEur: number | null;
+  /** Left out = unchanged. */
+  noVat?: boolean;
+  priceExVat?: boolean;
   pocName: string | null;
   pocPhone: string | null;
   /**
@@ -137,14 +143,28 @@ export function decideAssignment(
   };
 }
 
-/** Whether an edit changes the Retail net or the Partner rate net. */
+/**
+ * Whether an edit changes the Retail net or the Partner rate net — or how the
+ * retail price is read for invoicing (No VAT, entered excluding VAT), which
+ * changes what is billed just as much.
+ */
 export function isPriceChange(
-  before: Pick<TripBeforeEdit, 'priceEur' | 'partnerRateEur'>,
-  after: Pick<TripEditIntent, 'priceEur' | 'partnerRateEur'>,
+  before: Pick<
+    TripBeforeEdit,
+    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat'
+  >,
+  after: Pick<
+    TripEditIntent,
+    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat'
+  >,
 ): boolean {
+  const flagChanged = (next?: boolean, current?: boolean) =>
+    next !== undefined && next !== current;
   return (
     after.priceEur !== before.priceEur ||
-    after.partnerRateEur !== before.partnerRateEur
+    after.partnerRateEur !== before.partnerRateEur ||
+    flagChanged(after.noVat, before.noVat) ||
+    flagChanged(after.priceExVat, before.priceExVat)
   );
 }
 
@@ -159,8 +179,14 @@ export function isPriceChange(
  * second answer is the same one.
  */
 export function refuseEditPermission(
-  before: Pick<TripBeforeEdit, 'pickupAt' | 'priceEur' | 'partnerRateEur'>,
-  after: Pick<TripEditIntent, 'priceEur' | 'partnerRateEur'>,
+  before: Pick<
+    TripBeforeEdit,
+    'pickupAt' | 'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat'
+  >,
+  after: Pick<
+    TripEditIntent,
+    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat'
+  >,
   user: { role: Role },
   { now, pastEditAction }: DecideOptions,
 ): EditRefusal | null {

@@ -85,6 +85,16 @@ export class CreateTripDto {
   @IsNumber()
   priceEur?: number;
 
+  /** The client price carries no VAT (CGI art. 259 A, 4°): shown as is, never split net / VAT. */
+  @IsOptional()
+  @IsBoolean()
+  noVat?: boolean;
+
+  /** priceEur is entered excluding VAT. Omitted on create = true; on update the stored value is kept. */
+  @IsOptional()
+  @IsBoolean()
+  priceExVat?: boolean;
+
   @IsOptional()
   @IsNumber()
   partnerRateEur?: number;

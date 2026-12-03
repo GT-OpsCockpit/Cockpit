@@ -1,4 +1,4 @@
-import { IsNumber, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class CreatePassengerRouteDto {
   @IsString()
@@ -16,4 +16,8 @@ export class CreatePassengerRouteDto {
 
   @IsNumber()
   priceEur: number;
+
+  @IsOptional()
+  @IsBoolean()
+  noVat?: boolean;
 }

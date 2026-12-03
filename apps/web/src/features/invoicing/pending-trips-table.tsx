@@ -1,5 +1,5 @@
 import { Check, Pencil, ReceiptText, X } from 'lucide-react'
-import { billedAmount, retailNet } from '@cockpit/shared'
+import { billedAmount, invoiceAmounts, isOutsideFrance, isVatExempt } from '@cockpit/shared'
 import type { TripEntity } from '@cockpit/shared/api'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -16,10 +16,19 @@ import { PickupTime } from '../bookings/pickup-time'
  * Billing-oriented columns, deliberately not the generic Bookings table —
  * mirrors the legacy's renderPendingTable/buildPendingRowHtml (invoicing.html:332-372).
  */
-/** The net a booking will be invoiced at: retail is VAT-included (hourly rate × hours for an ASD). */
-function netLabel(trip: TripEntity): string {
-  const net = billedAmount({ rate: trip.priceEur != null ? Number(trip.priceEur) : null, hours: trip.hours, service: trip.service })
-  return net != null ? `${retailNet(net).toFixed(2)} €` : '–'
+/** What a booking will be invoiced at, with the VAT rule it follows (hourly rate × hours for an ASD). */
+function amountInfo(trip: TripEntity): { main: string; rule: string } {
+  const amount = billedAmount({ rate: trip.priceEur != null ? Number(trip.priceEur) : null, hours: trip.hours, service: trip.service })
+  if (amount == null) return { main: '–', rule: '' }
+  const exempt = isVatExempt(trip)
+  const { net, gross } = invoiceAmounts(amount, { noVat: exempt, priceExVat: trip.priceExVat })
+  if (exempt) {
+    return { main: `${gross.toFixed(2)} €`, rule: isOutsideFrance(trip.countryCode) ? 'No VAT (outside France)' : 'No VAT' }
+  }
+  return {
+    main: `${net.toFixed(2)} € net`,
+    rule: `${gross.toFixed(2)} € gross · ${trip.priceExVat ? 'entered excl. VAT' : 'entered incl. VAT'}`,
+  }
 }
 
 export function PendingTripsTable({
@@ -135,7 +144,10 @@ export function PendingTripsTable({
                   <TableCell className="text-xs">
                     <StatusBadge trip={trip} onAdvance={onAdvance} />
                   </TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">{netLabel(trip)}</TableCell>
+                  <TableCell className="text-xs whitespace-nowrap">
+                    <div>{amountInfo(trip).main}</div>
+                    <div className="text-muted-foreground text-[10px]">{amountInfo(trip).rule}</div>
+                  </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <div className="flex gap-1">
                       <Button variant="ghost" size="icon" title="Edit" onClick={() => onEdit(trip)}>

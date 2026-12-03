@@ -64,6 +64,8 @@ export function step(step: TripStepEntityStep, occurredAt = '2026-01-01T00:00:00
 export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {
   return {
     priceEur: null,
+    noVat: false,
+    priceExVat: true,
     partnerRateEur: null,
     client: baseClient(),
     driver: null,

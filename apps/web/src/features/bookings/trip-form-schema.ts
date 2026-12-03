@@ -38,6 +38,11 @@ export const tripFormSchema = z
     directPartnerRef: z.string().optional(),
     subContractorNoDriver: z.boolean().optional(),
     priceEur: z.number().min(0, NEGATIVE_PRICE).optional(),
+    // The price is final, no VAT added or shown (CGI art. 259 A, 4°).
+    noVat: z.boolean().optional(),
+    // priceEur is entered excluding VAT. False only on a booking saved before that
+    // switch, whose price is still a VAT-included amount.
+    priceExVat: z.boolean().optional(),
     partnerRateEur: z.number().min(0, NEGATIVE_PRICE).optional(),
     tracking: z.boolean(),
     flightNumber: z.string().optional(),
@@ -136,7 +141,7 @@ export const tripFormSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['priceEur'],
-        message: 'Retail net is required.',
+        message: 'Retail price is required.',
       })
     }
     if (data.subContractor) {
@@ -182,6 +187,8 @@ export function tripFormDefaults(): TripFormValues {
     directPartnerRef: '',
     subContractorNoDriver: false,
     priceEur: undefined,
+    noVat: false,
+    priceExVat: true,
     partnerRateEur: undefined,
     tracking: true,
     flightNumber: '',

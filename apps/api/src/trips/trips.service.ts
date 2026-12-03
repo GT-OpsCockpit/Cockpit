@@ -151,6 +151,8 @@ function toBeforeEdit(trip: {
   directPartnerId: string | null;
   priceEur: Prisma.Decimal | null;
   partnerRateEur: Prisma.Decimal | null;
+  noVat: boolean;
+  priceExVat: boolean;
   pocName: string | null;
   pocPhone: string | null;
   steps: { step: TripStepKind }[];
@@ -163,6 +165,8 @@ function toBeforeEdit(trip: {
     directPartnerId: trip.directPartnerId,
     priceEur: trip.priceEur ? trip.priceEur.toNumber() : null,
     partnerRateEur: trip.partnerRateEur ? trip.partnerRateEur.toNumber() : null,
+    noVat: trip.noVat,
+    priceExVat: trip.priceExVat,
     pocName: trip.pocName,
     pocPhone: trip.pocPhone,
     steps: trip.steps,
@@ -328,6 +332,8 @@ export class TripsService {
       {
         priceEur: dto.priceEur ?? null,
         partnerRateEur: dto.partnerRateEur ?? null,
+        noVat: dto.noVat,
+        priceExVat: dto.priceExVat,
       },
       user,
       options,
@@ -340,6 +346,8 @@ export class TripsService {
       isPriceChange(toBeforeEdit(trip), {
         priceEur: dto.priceEur ?? null,
         partnerRateEur: dto.partnerRateEur ?? null,
+        noVat: dto.noVat,
+        priceExVat: dto.priceExVat,
       })
     ) {
       await this.requireAdminPassword(user, dto.adminPassword);
@@ -451,6 +459,8 @@ export class TripsService {
       where: { id: trip.id },
       data: {
         ...data,
+        // An edit that doesn't state it keeps how this booking's price was entered.
+        priceExVat: dto.priceExVat ?? trip.priceExVat,
         ref: newRef,
         driverId,
         ...(dto.subContractor !== undefined && {

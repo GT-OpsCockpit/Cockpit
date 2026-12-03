@@ -20,7 +20,7 @@ import {
   useClientsControllerListContacts,
 } from '@cockpit/shared/api'
 import type { PassengerAddressEntity, PassengerRouteEntity, PriceListEntryEntity, TripEntity } from '@cockpit/shared/api'
-import { formatPhoneDisplay, retailCurrency } from '@cockpit/shared'
+import { billedAmount, formatPhoneDisplay, invoiceAmounts, isOutsideFrance, isVatExempt, retailCurrency } from '@cockpit/shared'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
@@ -365,8 +365,8 @@ export function TripFormFields({
     const routeChanged = !first && seenRouteKey.current !== routeKey
     seenRouteKey.current = routeKey
     if (trip && first) return
-    const proposed =
-      findMatchingRoute(pickupLocation, dropoffLocation, vehicleType)?.priceEur ??
+    const proposedEntry =
+      findMatchingRoute(pickupLocation, dropoffLocation, vehicleType) ??
       findMatchingPriceListEntry(
         pickupLocation,
         pickupPostalCode,
@@ -375,13 +375,19 @@ export function TripFormFields({
         dropoffPostalCode,
         dropoffCountryCode,
         vehicleType,
-      )?.priceEur
+      )
+    const proposed = proposedEntry?.priceEur
     if (proposed !== undefined) {
       if (routeChanged || form.getValues('priceEur') === undefined) {
         form.setValue('priceEur', Number(proposed), { shouldDirty: true })
+        // Saved rates are entered excluding VAT, with their own "No VAT" choice.
+        form.setValue('noVat', !!proposedEntry?.noVat, { shouldDirty: true })
+        form.setValue('priceExVat', true, { shouldDirty: true })
       }
     } else if (routeChanged) {
       form.setValue('priceEur', undefined, { shouldDirty: true })
+      form.setValue('noVat', false, { shouldDirty: true })
+      form.setValue('priceExVat', true, { shouldDirty: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey, rateDataKey])
@@ -418,6 +424,8 @@ export function TripFormFields({
     form.setValue('pickupLocation', routeSuggestion.pickupLocation, { shouldDirty: true })
     form.setValue('dropoffLocation', routeSuggestion.dropoffLocation ?? '', { shouldDirty: true })
     form.setValue('priceEur', Number(routeSuggestion.priceEur), { shouldDirty: true })
+    form.setValue('noVat', !!routeSuggestion.noVat, { shouldDirty: true })
+    form.setValue('priceExVat', true, { shouldDirty: true })
     if (routeSuggestion.vehicleType) form.setValue('vehicleType', routeSuggestion.vehicleType.name, { shouldDirty: true })
     setRouteSuggestion(null)
     void geocodeEnds()
@@ -608,6 +616,8 @@ export function TripFormFields({
     : (regNbrSeedOption?.label ?? undefined)
 
   const priceEur = form.watch('priceEur')
+  const priceExVat = form.watch('priceExVat')
+  const noVat = form.watch('noVat')
   const partnerRateEur = form.watch('partnerRateEur')
   const hours = form.watch('hours')
 
@@ -618,7 +628,7 @@ export function TripFormFields({
   const rules = tripFormRules(
     { service, countryCode, area, pickupLocation, dropoffLocation, pickupIata, dropoffIata,
       pickupIsAirport, dropoffIsAirport, flightNumber, tailNbr,
-      pickupDate, pickupTime, pickupTimezone, priceEur, partnerRateEur, hours },
+      pickupDate, pickupTime, pickupTimezone, priceEur, priceExVat, partnerRateEur, hours },
     trip,
   )
 
@@ -1361,7 +1371,7 @@ export function TripFormFields({
           <PriceField
             form={form}
             name="priceEur"
-            label={service === TripEntityService.ASD ? 'Retail net / hour' : 'Retail net'}
+            label={retailLabel(service === TripEntityService.ASD, priceExVat !== false)}
             // What we charge is quoted in one of four currencies whatever the
             // country's own (bookingCurrency, common.js:1193-1201) — unlike the
             // Partner rate below, quoted in the currency of the country the job
@@ -1374,6 +1384,30 @@ export function TripFormFields({
             required
             className="col-span-3 lg:col-span-4"
           />
+          <FormField
+            control={form.control}
+            name="noVat"
+            render={({ field }) => (
+              <FormItem className="col-span-3 flex flex-row items-center gap-2 lg:col-span-4">
+                <FormControl>
+                  <Checkbox
+                    checked={!!field.value || isOutsideFrance(countryCode)}
+                    disabled={priceDisabled || isOutsideFrance(countryCode)}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                </FormControl>
+                <span className="text-sm">No VAT</span>
+                <span className="text-muted-foreground text-xs">
+                  {isOutsideFrance(countryCode)
+                    ? '(automatic outside France — art. 259 A, 4° CGI)'
+                    : '(art. 259 A, 4° CGI — the price is final, no VAT is added)'}
+                </span>
+              </FormItem>
+            )}
+          />
+          <p className="text-muted-foreground col-span-3 text-xs lg:col-span-4">
+            {invoicePreview(priceEur, hours, service, priceExVat, noVat, countryCode)}
+          </p>
           {subContractor && (
             <PriceField
               form={form}
@@ -1752,6 +1786,31 @@ function FlightInfoFields({
       )}
     </div>
   )
+}
+
+/** What this booking will be invoiced at, so the VAT rule can be checked before saving. */
+function invoicePreview(
+  rate: number | undefined,
+  hours: number | undefined,
+  service: TripEntityService,
+  priceExVat: boolean | undefined,
+  noVat: boolean | undefined,
+  countryCode: string | undefined,
+): string {
+  const amount = billedAmount({ rate: rate ?? null, hours: hours ?? null, service })
+  if (amount == null) return 'Enter the retail price to see what is invoiced.'
+  const exempt = isVatExempt({ noVat, countryCode })
+  const { net, vat, gross } = invoiceAmounts(amount, { noVat: exempt, priceExVat: priceExVat !== false })
+  if (exempt) {
+    const why = isOutsideFrance(countryCode) ? 'booking outside France' : 'No VAT ticked'
+    return `Invoiced: ${gross.toFixed(2)} € with no VAT (${why}); net and VAT are not shown.`
+  }
+  return `Invoiced: ${net.toFixed(2)} € net + ${vat.toFixed(2)} € VAT (10%, France) = ${gross.toFixed(2)} € gross.`
+}
+
+/** What the retail field is called: prices are entered excluding VAT, except on older bookings. */
+function retailLabel(hourly: boolean, exVat: boolean): string {
+  return `${exVat ? 'Retail excl. VAT' : 'Retail incl. VAT'}${hourly ? ' / hour' : ''}`
 }
 
 function PriceField({

@@ -222,6 +222,7 @@ export class PriceListsService {
       dropoffCountryCode: dto.dropoffCountryCode,
       bidirectional: dto.bidirectional,
       priceEur: dto.priceEur as number,
+      ...(dto.noVat !== undefined ? { noVat: dto.noVat } : {}),
       ...(vehicleTypeId !== undefined ? { vehicleTypeId } : {}),
     };
   }

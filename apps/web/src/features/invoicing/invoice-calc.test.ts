@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TripEntityService } from '@cockpit/shared/api'
 import { baseTrip } from '../bookings/test-fixtures'
 import { baseInvoice } from './test-fixtures'
-import { invoiceLineRows, round2 } from './invoice-calc'
+import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
 
 describe('round2', () => {
   it('rounds to 2 decimals', () => {
@@ -13,8 +13,9 @@ describe('round2', () => {
 
 describe('invoiceLineRows', () => {
   it('computes net/vat/gross per trip using the invoice’s own vatRate, sorted by pickup', () => {
-    const t1 = baseTrip({ ref: 'R1', priceEur: '100', pickupAt: '2026-06-02T10:00:00.000Z' })
-    const t2 = baseTrip({ ref: 'R2', priceEur: '50.5', pickupAt: '2026-06-01T10:00:00.000Z' })
+    // Older bookings: their price is VAT-included.
+    const t1 = baseTrip({ ref: 'R1', priceEur: '100', priceExVat: false, pickupAt: '2026-06-02T10:00:00.000Z' })
+    const t2 = baseTrip({ ref: 'R2', priceEur: '50.5', priceExVat: false, pickupAt: '2026-06-01T10:00:00.000Z' })
     const invoice = baseInvoice({
       vatRate: '0.10',
       trips: [
@@ -34,8 +35,8 @@ describe('invoiceLineRows', () => {
   })
 
   it('details a transfer at quantity 1 and an ASD at its hourly rate times the hours', () => {
-    const transfer = baseTrip({ ref: 'R1', priceEur: '120', service: TripEntityService.TSF })
-    const asd = baseTrip({ ref: 'R2', priceEur: '250', hours: 4, service: TripEntityService.ASD })
+    const transfer = baseTrip({ ref: 'R1', priceEur: '120', priceExVat: false, service: TripEntityService.TSF })
+    const asd = baseTrip({ ref: 'R2', priceEur: '250', priceExVat: false, hours: 4, service: TripEntityService.ASD })
     const invoice = baseInvoice({
       trips: [
         { invoiceId: 'invoice-1', tripId: 'trip-1', trip: transfer },
@@ -45,6 +46,57 @@ describe('invoiceLineRows', () => {
     const rows = invoiceLineRows(invoice)
     expect(rows.find((r) => r.ref === 'R1')).toMatchObject({ unitPrice: 109.09, quantity: 1, net: 109.09 })
     expect(rows.find((r) => r.ref === 'R2')).toMatchObject({ unitPrice: 227.27, quantity: 4, net: 909.09 })
+  })
+
+  it('takes a price entered excluding VAT as the net and adds the VAT on top', () => {
+    const trip = baseTrip({ ref: 'R1', priceEur: '100', priceExVat: true })
+    const asd = baseTrip({ ref: 'R2', priceEur: '250', hours: 4, priceExVat: true, service: TripEntityService.ASD })
+    const invoice = baseInvoice({
+      trips: [
+        { invoiceId: 'invoice-1', tripId: 'trip-1', trip },
+        { invoiceId: 'invoice-1', tripId: 'trip-2', trip: asd },
+      ],
+    })
+    const rows = invoiceLineRows(invoice)
+    expect(rows.find((r) => r.ref === 'R1')).toMatchObject({ unitPrice: 100, net: 100, vat: 10, gross: 110, noVat: false })
+    expect(rows.find((r) => r.ref === 'R2')).toMatchObject({ unitPrice: 250, quantity: 4, net: 1000, vat: 100, gross: 1100 })
+  })
+
+  it('bills a "No VAT" amount as it is, with no VAT', () => {
+    const trip = baseTrip({ ref: 'R1', priceEur: '100', priceExVat: true, noVat: true })
+    const invoice = baseInvoice({ trips: [{ invoiceId: 'invoice-1', tripId: 'trip-1', trip }] })
+    const rows = invoiceLineRows(invoice)
+    expect(rows[0]).toMatchObject({ net: 100, vat: 0, gross: 100, noVat: true })
+    expect(allNoVatLines(rows)).toBe(true)
+    expect(hasNoVatLines(rows)).toBe(true)
+  })
+
+  it('bills a booking outside France with no VAT, without anything ticked', () => {
+    const abroad = baseTrip({ ref: 'R1', priceEur: '100', countryCode: 'IT', noVat: false })
+    const monaco = baseTrip({ ref: 'R2', priceEur: '100', countryCode: 'MC', noVat: false })
+    const invoice = baseInvoice({
+      trips: [
+        { invoiceId: 'invoice-1', tripId: 'trip-1', trip: abroad },
+        { invoiceId: 'invoice-1', tripId: 'trip-2', trip: monaco },
+      ],
+    })
+    const rows = invoiceLineRows(invoice)
+    expect(rows.find((r) => r.ref === 'R1')).toMatchObject({ net: 100, vat: 0, gross: 100, noVat: true })
+    expect(rows.find((r) => r.ref === 'R2')).toMatchObject({ net: 100, vat: 10, gross: 110, noVat: false })
+  })
+
+  it('tells an all-"No VAT" invoice from a mixed one', () => {
+    const plain = baseTrip({ ref: 'R1', priceEur: '100' })
+    const free = baseTrip({ ref: 'R2', priceEur: '100', noVat: true })
+    const invoice = baseInvoice({
+      trips: [
+        { invoiceId: 'invoice-1', tripId: 'trip-1', trip: plain },
+        { invoiceId: 'invoice-1', tripId: 'trip-2', trip: free },
+      ],
+    })
+    const rows = invoiceLineRows(invoice)
+    expect(hasNoVatLines(rows)).toBe(true)
+    expect(allNoVatLines(rows)).toBe(false)
   })
 
   it('treats a null priceEur as 0', () => {

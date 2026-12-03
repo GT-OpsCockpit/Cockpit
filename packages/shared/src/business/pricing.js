@@ -18,12 +18,14 @@
 const FRANCE_COUNTRY_CODE = 'FR';
 const FRENCH_VAT_MULTIPLIER = 1.1;
 
-export function marginPercent({ priceEur, partnerRateEur, countryCode }) {
+export function marginPercent({ priceEur, partnerRateEur, countryCode, priceExVat }) {
   if (priceEur == null || partnerRateEur == null) return null;
   if (!Number.isFinite(priceEur) || !Number.isFinite(partnerRateEur)) return null;
   if (priceEur === 0) return null;
+  // A price entered excluding VAT is already the base; an older, VAT-included
+  // one has its VAT stripped abroad (see the formulas above).
   const base =
-    countryCode === FRANCE_COUNTRY_CODE ? priceEur : priceEur / FRENCH_VAT_MULTIPLIER;
+    priceExVat || countryCode === FRANCE_COUNTRY_CODE ? priceEur : priceEur / FRENCH_VAT_MULTIPLIER;
   return ((base - partnerRateEur) / base) * 100;
 }
 
@@ -94,3 +96,44 @@ export function formatHours(hours) {
   const minutes = Math.round((value - whole) * 60);
   return minutes ? `${whole}h${String(minutes).padStart(2, '0')}` : `${whole}h`;
 }
+
+/**
+ * French VAT applies to a passenger-transport booking in France — Monaco
+ * counts as France here, as everywhere else we place a booking. Anywhere else
+ * the transport is not taxed in France (CGI art. 259 A, 4°) and is billed with
+ * no VAT. A booking with no country yet is read as French.
+ */
+export function isOutsideFrance(countryCode) {
+  if (!countryCode) return false;
+  const code = String(countryCode).trim().toUpperCase();
+  return code !== 'FR' && code !== 'MC';
+}
+
+/** Whether a booking is billed with no VAT: ticked "No VAT", or done outside France. */
+export function isVatExempt({ noVat, countryCode } = {}) {
+  return !!noVat || isOutsideFrance(countryCode);
+}
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * What a booking's billed amount becomes on an invoice: Net / VAT / Gross.
+ *
+ * - `priceExVat` (every booking entered since the switch to prices excluding
+ *   VAT): the amount IS the net; VAT is added on top.
+ * - otherwise (older bookings): the amount is VAT-included and is divided by
+ *   1 + the VAT rate to get the net.
+ * - `noVat` (CGI art. 259 A, 4°): the amount is final — net = gross, no VAT.
+ */
+export function invoiceAmounts(amount, { noVat, priceExVat } = {}, vatRate = FRENCH_VAT_MULTIPLIER - 1) {
+  if (noVat) {
+    const net = round2(amount);
+    return { net, vat: 0, gross: net };
+  }
+  const net = priceExVat ? round2(amount) : retailNet(amount, 1 + vatRate);
+  const vat = round2(net * vatRate);
+  return { net, vat, gross: round2(net + vat) };
+}
+
+/** The legal mention printed on a recap that carries a "No VAT" amount. */
+export const NO_VAT_MENTION = 'TVA non applicable – article 259 A, 4° du CGI';

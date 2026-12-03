@@ -28,6 +28,19 @@ function values(overrides: Partial<TripFormValues> = {}): TripFormValues {
   }
 }
 
+describe('price flags', () => {
+  it('sends the "No VAT" choice and that the price is entered excluding VAT', () => {
+    const dto = toUpdateTripDto(values({ noVat: true, priceExVat: true }), { notifyDriver: false })
+    expect(dto).toMatchObject({ noVat: true, priceExVat: true })
+  })
+
+  it('keeps an older booking’s price VAT-included when it is saved again', () => {
+    const dto = toUpdateTripDto(values({ priceExVat: false }), { notifyDriver: false })
+    expect(dto.priceExVat).toBe(false)
+    expect(dto.noVat).toBe(false)
+  })
+})
+
 describe('toUpdateTripDto', () => {
   // Un-ticking "Sub-contracted" is how a booking is taken back in-house, and the
   // legacy said so explicitly: quickUpdateTrip(trip, { subContractor: false,

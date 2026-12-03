@@ -74,6 +74,8 @@ export class TripBaseEntity {
   // simplified to a nullable string.
   @ApiProperty({ type: 'string', nullable: true })
   priceEur: Prisma.Decimal | null;
+  noVat: boolean;
+  priceExVat: boolean;
   @ApiProperty({ type: 'string', nullable: true })
   partnerRateEur: Prisma.Decimal | null;
 

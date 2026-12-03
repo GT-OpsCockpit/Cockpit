@@ -101,6 +101,11 @@ describe('buildTripMessageContext', () => {
     const account = buildTripMessageContext({ ...BASE, billing: 'ACCOUNT', priceEur: 100 });
     expect(account.cashAmount).toBeNull();
   });
+
+  it('collects the price as it is, with no 10% on top, for a "No VAT" cash booking', () => {
+    const cash = buildTripMessageContext({ ...BASE, billing: 'CASH', priceEur: 100, noVat: true });
+    expect(cash.cashAmount).toBeCloseTo(100);
+  });
 });
 
 describe('pocRelevantChange', () => {

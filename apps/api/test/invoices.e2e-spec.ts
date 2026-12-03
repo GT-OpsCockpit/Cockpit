@@ -68,11 +68,12 @@ describe('Invoices (e2e)', () => {
   async function createTrip(
     client: ClientBody,
     priceEur: number,
+    extra: { noVat?: boolean; priceExVat?: boolean } = {},
   ): Promise<TripBody> {
     const res = await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref, priceEur })
+      .send({ ...BASE_TRIP, clientRef: client.ref, priceEur, ...extra })
       .expect(201);
     return res.body as TripBody;
   }
@@ -89,10 +90,10 @@ describe('Invoices (e2e)', () => {
       .expect(201);
     const invoice = res.body as InvoiceBody;
     expect(invoice.ref).toBe('INV1');
-    // Retail is quoted VAT-included: 100 → 90.91 net, 50.5 → 45.91 net.
-    expect(Number(invoice.totalHT)).toBeCloseTo(136.82);
+    // Retail is entered excluding VAT: 100 + 50.5 = 150.5 net, VAT on top.
+    expect(Number(invoice.totalHT)).toBeCloseTo(150.5);
     expect(Number(invoice.vatRate)).toBeCloseTo(0.1);
-    expect(Number(invoice.totalTTC)).toBeCloseTo(150.5);
+    expect(Number(invoice.totalTTC)).toBeCloseTo(165.55);
 
     // period=all: BASE_TRIP's fixed pickupAt is unrelated to "is this trip
     // recent" — the default (period=upcoming) would drop it out of view
@@ -105,6 +106,22 @@ describe('Invoices (e2e)', () => {
     const trips = listRes.body as TripBody[];
     expect(trips.find((t) => t.ref === t1.ref)?.invoiced).toBe(true);
     expect(trips.find((t) => t.ref === t2.ref)?.invoiced).toBe(true);
+  });
+
+  it('still reads an older, VAT-included booking as such, and bills a "No VAT" one as it is', async () => {
+    const client = await createClient();
+    const older = await createTrip(client, 100, { priceExVat: false });
+    const free = await createTrip(client, 50, { noVat: true });
+
+    const res = await request(server())
+      .post('/api/invoices')
+      .set('Cookie', cookie)
+      .send({ tripRefs: [older.ref, free.ref], clientRef: client.ref })
+      .expect(201);
+    const invoice = res.body as InvoiceBody;
+    // 100 VAT-included → 90.91 net (100 gross); 50 with no VAT → 50 net, 50 gross.
+    expect(Number(invoice.totalHT)).toBeCloseTo(140.91);
+    expect(Number(invoice.totalTTC)).toBeCloseTo(150);
   });
 
   it('silently drops stale/already-invoiced trip refs, and 400s if nothing is left to invoice', async () => {
