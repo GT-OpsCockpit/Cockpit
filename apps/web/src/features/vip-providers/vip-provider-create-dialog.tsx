@@ -39,8 +39,9 @@ export function VipProviderCreateDialog() {
         </Button>
       }
       record={record}
-      contentClassName="sm:max-w-xl"
+      contentClassName="sm:max-w-2xl"
       submitLabel="Create"
+      submitIcon={<Plus className="size-4" />}
     >
       <VipProviderFormFields form={record.form} />
     </RecordFormDialog>

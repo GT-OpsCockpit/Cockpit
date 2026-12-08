@@ -4,16 +4,18 @@ import type { VipProviderFormValues } from './vip-provider-form-schema'
 export function vipProviderToFormValues(provider: VipProviderEntity): VipProviderFormValues {
   return {
     name: provider.name,
+    countryCode: provider.countryCode,
     email: provider.email,
     phone: provider.phone,
-    countryCode: provider.countryCode,
-    airports: provider.airports.length > 0 ? provider.airports : [''],
-    baseRate: String(provider.baseRate),
-    paxIncluded: String(provider.paxIncluded),
-    luggageIncluded: String(provider.luggageIncluded),
-    extraPaxRate: String(provider.extraPaxRate),
-    extraLuggageRate: String(provider.extraLuggageRate),
-    markUpPercent: String(provider.markUpPercent),
+    rates: provider.rates.map((rate) => ({
+      airportIata: rate.airportIata,
+      baseRate: String(rate.baseRate),
+      paxIncluded: String(rate.paxIncluded),
+      luggageIncluded: String(rate.luggageIncluded),
+      extraPaxRate: String(rate.extraPaxRate),
+      extraLuggageRate: String(rate.extraLuggageRate),
+      markUpPercent: String(rate.markUpPercent),
+    })),
   }
 }
 
@@ -21,15 +23,17 @@ export function vipProviderToFormValues(provider: VipProviderEntity): VipProvide
 export function toVipProviderDto(values: VipProviderFormValues): VipProviderDto {
   return {
     name: values.name.trim(),
+    countryCode: values.countryCode,
     email: values.email,
     phone: values.phone,
-    countryCode: values.countryCode,
-    airports: [...new Set(values.airports.map((a) => a.trim().toUpperCase()))],
-    baseRate: Number(values.baseRate),
-    paxIncluded: Number(values.paxIncluded),
-    luggageIncluded: Number(values.luggageIncluded),
-    extraPaxRate: Number(values.extraPaxRate),
-    extraLuggageRate: Number(values.extraLuggageRate),
-    markUpPercent: Number(values.markUpPercent),
+    rates: values.rates.map((rate) => ({
+      airportIata: rate.airportIata.trim().toUpperCase(),
+      baseRate: Number(rate.baseRate),
+      paxIncluded: Number(rate.paxIncluded),
+      luggageIncluded: Number(rate.luggageIncluded),
+      extraPaxRate: Number(rate.extraPaxRate),
+      extraLuggageRate: Number(rate.extraLuggageRate),
+      markUpPercent: Number(rate.markUpPercent),
+    })),
   }
 }

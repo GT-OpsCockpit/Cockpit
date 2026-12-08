@@ -1,6 +1,6 @@
-import type { UseFormReturn } from 'react-hook-form'
-import { Minus, Plus } from 'lucide-react'
-import { priceWithMarkUp } from '@cockpit/shared'
+import { useFieldArray, type UseFormReturn } from 'react-hook-form'
+import { Plane, Plus, Trash2 } from 'lucide-react'
+import { useMetaControllerGetMeta } from '@cockpit/shared/api'
 import { EmailInput } from '@/components/email-input'
 import { PhoneInput } from '@/components/phone-input'
 import { SearchCombobox } from '@/components/search-combobox'
@@ -9,48 +9,68 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { MARK_UP_PERCENTS, type VipProviderFormValues } from './vip-provider-form-schema'
+import { blankRate, MARK_UP_PERCENTS, type VipProviderFormValues } from './vip-provider-form-schema'
+import { currencySymbol, formatAmount, retailPrice, vipCurrency } from './vip-money'
+import { useVipAirports } from './vip-providers-api'
 
 const REQUIRED_MARK = "after:text-destructive after:-ml-1 after:content-['*']"
 
-type RateName = 'baseRate' | 'paxIncluded' | 'luggageIncluded' | 'extraPaxRate' | 'extraLuggageRate'
+type RateAmountName = 'baseRate' | 'extraPaxRate' | 'extraLuggageRate'
+type RateCountName = 'paxIncluded' | 'luggageIncluded'
 
 /**
- * Field order, which is also the Tab order: Name; Email, Phone; Country;
- * Airport(s) with a "+" for another; then the prices — Base rate, Nb Pax incl.,
- * Nb Lugg. incl. / Extra Pax rate, Extra Lugg. rate, Mark Up %. Every field is
- * required to save.
+ * Field order, which is also the Tab order: Name; Country; Email, Phone; then
+ * one block per airport — Airport; Base rate, Nb Pax incl., Nb Lugg. incl.;
+ * Extra Pax rate, Extra Lugg. rate, Mark Up %. Every field is required to save.
  */
 export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProviderFormValues> }) {
   const countryCode = form.watch('countryCode') ?? ''
   const countryOptions = useCountryOptions()
-  const airports = form.watch('airports') ?? ['']
-  const airportsError = form.formState.errors.airports
+  const meta = useMetaControllerGetMeta()
+  const airports = useVipAirports()
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: 'rates' })
 
-  // What will be quoted: each rate plus the mark-up, rounded up to a multiple of 5 €.
-  const [baseRate, extraPaxRate, extraLuggageRate, markUp] = form.watch([
-    'baseRate',
-    'extraPaxRate',
-    'extraLuggageRate',
-    'markUpPercent',
-  ])
-  const quote = (value: string) => `${priceWithMarkUp(Number(value), Number(markUp))} €`
-  const quoteReady = [baseRate, extraPaxRate, extraLuggageRate, markUp].every(
-    (v) => v !== '' && v !== undefined && Number.isFinite(Number(v)),
-  )
+  const country = (meta.data?.countries ?? []).find((c) => c.code === countryCode)
+  const currency = vipCurrency(country?.currency)
+  const airportOptions = (airports.data ?? []).map((a) => ({ value: a.iata, label: `${a.name} (${a.iata})` }))
+  const rootError = form.formState.errors.rates?.root?.message ?? form.formState.errors.rates?.message
 
-  const setAirports = (next: string[]) =>
-    form.setValue('airports', next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+  const amountField = (index: number, name: RateAmountName, label: string) => {
+    const retail = retailPrice(form.watch(`rates.${index}.${name}`), form.watch(`rates.${index}.markUpPercent`))
+    return (
+      <FormField
+        control={form.control}
+        name={`rates.${index}.${name}`}
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className={REQUIRED_MARK}>{label} (HT)</FormLabel>
+            <div className="relative">
+              <FormControl>
+                <Input type="number" inputMode="decimal" min={0} step="0.01" placeholder="—" className="pr-7" {...field} />
+              </FormControl>
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center text-sm">
+                {currencySymbol(currency)}
+              </span>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              Retail price: {retail === null ? '—' : formatAmount(retail, currency)}
+            </p>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    )
+  }
 
-  const rate = (name: RateName, label: string, step: string) => (
+  const countField = (index: number, name: RateCountName, label: string) => (
     <FormField
       control={form.control}
-      name={name}
+      name={`rates.${index}.${name}`}
       render={({ field }) => (
         <FormItem>
           <FormLabel className={REQUIRED_MARK}>{label}</FormLabel>
           <FormControl>
-            <Input type="number" inputMode="decimal" min={0} step={step} {...field} />
+            <Input type="number" inputMode="numeric" min={0} step="1" placeholder="—" {...field} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -59,7 +79,7 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
   )
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       <FormField
         control={form.control}
         name="name"
@@ -67,14 +87,35 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
           <FormItem>
             <FormLabel className={REQUIRED_MARK}>Name</FormLabel>
             <FormControl>
-              <Input placeholder="Company providing the VIP Meet & Greet" {...field} />
+              <Input placeholder="e.g. Riviera VIP Services" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
         )}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <FormField
+        control={form.control}
+        name="countryCode"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className={REQUIRED_MARK}>Country</FormLabel>
+            <FormControl>
+              <SearchCombobox
+                className="sm:max-w-xs"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                options={countryOptions}
+                placeholder="Country…"
+                searchPlaceholder="Search country…"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr]">
         <FormField
           control={form.control}
           name="email"
@@ -103,121 +144,102 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
         />
       </div>
 
-      <FormField
-        control={form.control}
-        name="countryCode"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className={REQUIRED_MARK}>Country</FormLabel>
-            <FormControl>
-              <SearchCombobox
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                options={countryOptions}
-                placeholder="Country…"
-                searchPlaceholder="Search country…"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <div className="grid gap-1 border-t pt-4">
+        <h3 className="text-sm font-semibold">Airports &amp; rates</h3>
+        <p className="text-muted-foreground text-xs">
+          One rate grid and mark-up per airport, rates net of VAT (HT) in the country&apos;s currency. Retail price =
+          rate ÷ (1 − mark-up), rounded up.
+        </p>
+      </div>
 
-      <div className="grid gap-1.5">
-        <span className={`text-sm leading-none font-medium ${REQUIRED_MARK}`}>Airport(s)</span>
-        <div className="flex flex-wrap items-start gap-2">
-          {airports.map((_, index) => (
+      {fields.map((item, index) => (
+        <div key={item.id} className="bg-muted/30 grid gap-3 rounded-lg border p-4">
+          <div className="flex items-start justify-between gap-2">
             <FormField
-              key={index}
               control={form.control}
-              name={`airports.${index}`}
+              name={`rates.${index}.airportIata`}
               render={({ field }) => (
-                <FormItem className="w-24">
-                  <div className="flex items-center gap-1">
-                    <FormControl>
-                      <Input
-                        aria-label={`Airport ${index + 1}`}
-                        placeholder="CDG"
-                        maxLength={3}
-                        className="uppercase"
-                        {...field}
-                        onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                      />
-                    </FormControl>
-                    {airports.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 shrink-0"
-                        title="Remove this airport"
-                        onClick={() => setAirports(airports.filter((_, i) => i !== index))}
-                      >
-                        <Minus className="size-3.5" />
-                      </Button>
-                    )}
-                  </div>
+                <FormItem className="min-w-0 flex-1">
+                  <FormLabel className={`flex items-center gap-1.5 ${REQUIRED_MARK}`}>
+                    <Plane className="size-3.5" aria-hidden="true" />
+                    Airport
+                  </FormLabel>
+                  <FormControl>
+                    <SearchCombobox
+                      value={field.value ?? ''}
+                      onChange={(value) => field.onChange(value.toUpperCase())}
+                      options={airportOptions}
+                      placeholder="Airport or IATA code…"
+                      searchPlaceholder="Search airport or type its IATA code…"
+                      allowCustomValue
+                      customValueLabel={(search) => `Use code ${search.toUpperCase()}`}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            title="Add another airport"
-            onClick={() => setAirports([...airports, ''])}
-          >
-            <Plus className="size-4" />
-          </Button>
-        </div>
-        {airportsError?.message && <p className="text-destructive text-sm">{airportsError.message}</p>}
-        {airportsError?.root?.message && <p className="text-destructive text-sm">{airportsError.root.message}</p>}
-      </div>
-
-      <div className="grid gap-3 border-t pt-3">
-        <span className="text-sm font-semibold">Prices</span>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {rate('baseRate', 'Base rate (€)', '0.01')}
-          {rate('paxIncluded', 'Nb Pax incl.', '1')}
-          {rate('luggageIncluded', 'Nb Lugg. incl.', '1')}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {rate('extraPaxRate', 'Extra Pax rate (€)', '0.01')}
-          {rate('extraLuggageRate', 'Extra Lugg. rate (€)', '0.01')}
-          <FormField
-            control={form.control}
-            name="markUpPercent"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className={REQUIRED_MARK}>Mark Up %</FormLabel>
-                <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select…" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {MARK_UP_PERCENTS.map((percent) => (
-                      <SelectItem key={percent} value={String(percent)}>
-                        {percent}%
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
+            {fields.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="mt-6 shrink-0"
+                title="Remove this airport"
+                onClick={() => remove(index)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
             )}
-          />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {amountField(index, 'baseRate', 'Base rate')}
+            {countField(index, 'paxIncluded', 'Nb Pax incl.')}
+            {countField(index, 'luggageIncluded', 'Nb Lugg. incl.')}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {amountField(index, 'extraPaxRate', 'Extra Pax rate')}
+            {amountField(index, 'extraLuggageRate', 'Extra Lugg. rate')}
+            <FormField
+              control={form.control}
+              name={`rates.${index}.markUpPercent`}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={REQUIRED_MARK}>Mark Up %</FormLabel>
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="—" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {MARK_UP_PERCENTS.map((percent) => (
+                        <SelectItem key={percent} value={String(percent)}>
+                          {percent}%
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
-        {quoteReady && (
-          <p className="text-muted-foreground text-xs">
-            Quoted with Mark Up, rounded up to a multiple of 5 €: base {quote(baseRate)} · extra pax{' '}
-            {quote(extraPaxRate)} · extra lugg. {quote(extraLuggageRate)}
-          </p>
-        )}
-      </div>
+      ))}
+
+      {rootError && <p className="text-destructive text-sm">{rootError}</p>}
+
+      <Button
+        type="button"
+        variant="outline"
+        className="border-dashed font-normal"
+        onClick={() => append(blankRate())}
+      >
+        <Plus className="size-4" />
+        Add another airport
+      </Button>
     </div>
   )
 }

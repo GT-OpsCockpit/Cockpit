@@ -16,15 +16,9 @@ function amount(label: string, whole = false) {
     .refine((v) => !whole || v === '' || Number.isInteger(Number(v)), `${label} must be a whole number.`)
 }
 
-// Every field is required to save a provider: each one reports its own message.
-export const vipProviderFormSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required.'),
-  email: requiredEmail('Email is required.'),
-  phone: requiredPhone('Phone is required.'),
-  countryCode: z.string().min(1, 'Country is required.'),
-  airports: z
-    .array(z.string().trim().regex(IATA, 'Enter a 3-letter IATA code (e.g. CDG).'))
-    .min(1, 'At least one airport is required.'),
+/** One airport and its rate grid — all required. */
+export const vipRateFormSchema = z.object({
+  airportIata: z.string().trim().min(1, 'Airport is required.').regex(IATA, 'Enter a 3-letter IATA code (e.g. CDG).'),
   baseRate: amount('Base rate'),
   paxIncluded: amount('Nb Pax incl.', true),
   luggageIncluded: amount('Nb Lugg. incl.', true),
@@ -33,15 +27,34 @@ export const vipProviderFormSchema = z.object({
   markUpPercent: z.string().min(1, 'Mark Up % is required.'),
 })
 
+export type VipRateFormValues = z.infer<typeof vipRateFormSchema>
+
+// Every field is required to save a provider: each one reports its own message.
+export const vipProviderFormSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required.'),
+    countryCode: z.string().min(1, 'Country is required.'),
+    email: requiredEmail('Email is required.'),
+    phone: requiredPhone('Phone is required.'),
+    rates: z.array(vipRateFormSchema).min(1, 'At least one airport is required.'),
+  })
+  .superRefine((data, ctx) => {
+    const seen = new Set<string>()
+    data.rates.forEach((rate, index) => {
+      const code = rate.airportIata.trim().toUpperCase()
+      if (!code) return
+      if (seen.has(code)) {
+        ctx.addIssue({ code: 'custom', path: ['rates', index, 'airportIata'], message: 'This airport is already listed.' })
+      }
+      seen.add(code)
+    })
+  })
+
 export type VipProviderFormValues = z.infer<typeof vipProviderFormSchema>
 
-export function vipProviderFormDefaults(): VipProviderFormValues {
+export function blankRate(): VipRateFormValues {
   return {
-    name: '',
-    email: '',
-    phone: '',
-    countryCode: '',
-    airports: [''],
+    airportIata: '',
     baseRate: '',
     paxIncluded: '',
     luggageIncluded: '',
@@ -49,4 +62,8 @@ export function vipProviderFormDefaults(): VipProviderFormValues {
     extraLuggageRate: '',
     markUpPercent: '',
   }
+}
+
+export function vipProviderFormDefaults(): VipProviderFormValues {
+  return { name: '', countryCode: '', email: '', phone: '', rates: [blankRate()] }
 }

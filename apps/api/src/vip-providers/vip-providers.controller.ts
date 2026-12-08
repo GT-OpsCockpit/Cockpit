@@ -3,13 +3,18 @@ import { VipProvidersService } from './vip-providers.service';
 import { CreateVipProviderDto } from './dto/create-vip-provider.dto';
 import { UpdateVipProviderDto } from './dto/update-vip-provider.dto';
 import { ListVipProvidersQueryDto } from './dto/list-vip-providers-query.dto';
-import { VipProviderEntity } from './dto/vip-provider.entity';
+import { VipAirportEntity, VipProviderEntity } from './dto/vip-provider.entity';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 
 @Controller('vip-providers')
 export class VipProvidersController {
   constructor(private readonly vipProviders: VipProvidersService) {}
+
+  @Get('airports')
+  airports(): VipAirportEntity[] {
+    return this.vipProviders.airports();
+  }
 
   @Get()
   list(@Query() query: ListVipProvidersQueryDto): Promise<VipProviderEntity[]> {

@@ -6,30 +6,49 @@ import type { VipProviderEntity } from './vip-providers-api'
 const provider: VipProviderEntity = {
   id: 'p1',
   name: 'Paris VIP Services',
+  countryCode: 'FR',
   email: 'contact@parisvip.fr',
   phone: '+33612345678',
-  countryCode: 'FR',
-  airports: ['CDG', 'ORY'],
-  baseRate: 250,
-  paxIncluded: 2,
-  luggageIncluded: 3,
-  extraPaxRate: 50,
-  extraLuggageRate: 20.5,
-  markUpPercent: 15,
+  rates: [
+    {
+      airportIata: 'CDG',
+      baseRate: 250,
+      paxIncluded: 2,
+      luggageIncluded: 3,
+      extraPaxRate: 50,
+      extraLuggageRate: 20.5,
+      markUpPercent: 15,
+    },
+    {
+      airportIata: 'ORY',
+      baseRate: 180,
+      paxIncluded: 2,
+      luggageIncluded: 2,
+      extraPaxRate: 40,
+      extraLuggageRate: 15,
+      markUpPercent: 20,
+    },
+  ],
   createdAt: '2026-12-08T00:00:00.000Z',
   updatedAt: '2026-12-08T00:00:00.000Z',
 }
 
 describe('VIP provider form', () => {
-  it('round-trips a provider through the form', () => {
+  it('round-trips a provider, each airport keeping its own rates', () => {
     const dto = toVipProviderDto(vipProviderToFormValues(provider))
-    const { id: _id, createdAt: _c, updatedAt: _u, ...expected } = provider
-    expect(dto).toEqual(expected)
+    expect(dto).toEqual({
+      name: provider.name,
+      countryCode: provider.countryCode,
+      email: provider.email,
+      phone: provider.phone,
+      rates: provider.rates,
+    })
   })
 
-  it('sends the airports upper-case and without duplicates', () => {
-    const dto = toVipProviderDto({ ...vipProviderToFormValues(provider), airports: [' cdg ', 'ory', 'CDG'] })
-    expect(dto.airports).toEqual(['CDG', 'ORY'])
+  it('sends the airport codes upper-case', () => {
+    const values = vipProviderToFormValues(provider)
+    values.rates[0].airportIata = ' cdg '
+    expect(toVipProviderDto(values).rates[0].airportIata).toBe('CDG')
   })
 
   it('accepts a complete provider', () => {
@@ -39,28 +58,33 @@ describe('VIP provider form', () => {
   it('reports every missing field with its own message', () => {
     const result = vipProviderFormSchema.safeParse(vipProviderFormDefaults())
     expect(result.success).toBe(false)
-    const paths = result.success ? [] : result.error.issues.map((i) => String(i.path[0]))
+    const paths = result.success ? [] : result.error.issues.map((i) => i.path.join('.'))
     expect(paths).toEqual(
       expect.arrayContaining([
         'name',
+        'countryCode',
         'email',
         'phone',
-        'countryCode',
-        'airports',
-        'baseRate',
-        'paxIncluded',
-        'luggageIncluded',
-        'extraPaxRate',
-        'extraLuggageRate',
-        'markUpPercent',
+        'rates.0.airportIata',
+        'rates.0.baseRate',
+        'rates.0.paxIncluded',
+        'rates.0.luggageIncluded',
+        'rates.0.extraPaxRate',
+        'rates.0.extraLuggageRate',
+        'rates.0.markUpPercent',
       ]),
     )
   })
 
-  it('refuses an airport row left blank or not a 3-letter code', () => {
-    const base = vipProviderToFormValues(provider)
-    expect(vipProviderFormSchema.safeParse({ ...base, airports: ['CDG', ''] }).success).toBe(false)
-    expect(vipProviderFormSchema.safeParse({ ...base, airports: ['PARIS'] }).success).toBe(false)
+  it('refuses an airport that is not a 3-letter code, or listed twice', () => {
+    const values = vipProviderToFormValues(provider)
+    expect(
+      vipProviderFormSchema.safeParse({ ...values, rates: [{ ...values.rates[0], airportIata: 'PARIS' }] }).success,
+    ).toBe(false)
+    expect(
+      vipProviderFormSchema.safeParse({ ...values, rates: [values.rates[0], { ...values.rates[1], airportIata: 'cdg' }] })
+        .success,
+    ).toBe(false)
   })
 
   it('offers the mark-up from 5 to 50 in steps of 5', () => {

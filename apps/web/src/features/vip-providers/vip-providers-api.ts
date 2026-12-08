@@ -6,12 +6,9 @@ import { fetcher } from '@cockpit/shared/api'
  * generated, like the nameboard upload: a few small calls, no reason to wait
  * for the next `api:generate` run.
  */
-export interface VipProviderDto {
-  name: string
-  email: string
-  phone: string
-  countryCode: string
-  airports: string[]
+/** One airport a provider serves, with its rate grid (net of VAT) and mark-up. */
+export interface VipProviderRateDto {
+  airportIata: string
   baseRate: number
   paxIncluded: number
   luggageIncluded: number
@@ -20,10 +17,23 @@ export interface VipProviderDto {
   markUpPercent: number
 }
 
+export interface VipProviderDto {
+  name: string
+  countryCode: string
+  email: string
+  phone: string
+  rates: VipProviderRateDto[]
+}
+
 export interface VipProviderEntity extends VipProviderDto {
   id: string
   createdAt: string
   updatedAt: string
+}
+
+export interface VipAirport {
+  iata: string
+  name: string
 }
 
 export interface VipProvidersListParams {
@@ -78,5 +88,14 @@ export function useVipProviderUpdate() {
 export function useVipProviderDelete() {
   return useMutation({
     mutationFn: ({ id }: { id: string }) => fetcher<{ ok: boolean }>(`${BASE}/${id}`, { method: 'DELETE' }),
+  })
+}
+
+/** The airports the form offers. A code outside the list can still be typed. */
+export function useVipAirports() {
+  return useQuery({
+    queryKey: [BASE, 'airports'],
+    queryFn: ({ signal }) => fetcher<VipAirport[]>(`${BASE}/airports`, { method: 'GET', signal }),
+    staleTime: Infinity,
   })
 }

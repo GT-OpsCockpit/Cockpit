@@ -530,25 +530,36 @@ model RefCounter {
 }
 
 /**
- * A provider of VIP Meet & Greet service at one or more commercial airports,
- * with its rates. A directory of who to call and what they charge; not tied to
- * a booking. Every field is required.
+ * A provider of VIP Meet & Greet service at commercial airports. Each airport it
+ * serves has its own rate grid and mark-up (VipProviderRate). A directory of who
+ * to call and what they charge; not tied to a booking. Every field is required.
  */
 model VipProvider {
-  id                String   @id @default(cuid())
-  name              String
-  email             String
-  phone             String
-  countryCode       String
-  airports          String[] // IATA codes, upper case: ["CDG", "ORY"]
-  baseRate          Float    // € for the base service
-  paxIncluded       Int      // passengers covered by the base rate
-  luggageIncluded   Int      // luggage pieces covered by the base rate
-  extraPaxRate      Float    // € per extra passenger
-  extraLuggageRate  Float    // € per extra luggage piece
-  markUpPercent     Int      // 5 to 50, in steps of 5
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id          String            @id @default(cuid())
+  name        String
+  email       String
+  phone       String
+  countryCode String
+  rates       VipProviderRate[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 
   @@index([countryCode])
+}
+
+/** One airport served by a provider, with its rates (net of VAT, in the country's currency). */
+model VipProviderRate {
+  id               String      @id @default(cuid())
+  providerId       String
+  provider         VipProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  airportIata      String      // upper case: "CDG"
+  baseRate         Float       // base service, HT
+  paxIncluded      Int         // passengers covered by the base rate
+  luggageIncluded  Int         // luggage pieces covered by the base rate
+  extraPaxRate     Float       // per extra passenger, HT
+  extraLuggageRate Float       // per extra luggage piece, HT
+  markUpPercent    Int         // 5 to 50, in steps of 5
+
+  @@unique([providerId, airportIata])
+  @@index([airportIata])
 }

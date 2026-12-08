@@ -38,7 +38,7 @@ export function VipProviderEditDialog({
       onOpenChange={onOpenChange}
       title={`Edit VIP M&G provider${provider ? ` — ${provider.name}` : ''}`}
       record={record}
-      contentClassName="sm:max-w-xl"
+      contentClassName="sm:max-w-2xl"
       actions={
         provider && (
           <PermanentDeleteAction
