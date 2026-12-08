@@ -13,6 +13,7 @@ export function baseClient(overrides: Partial<ClientBaseEntity> = {}): ClientBas
     company: 'Acme Corp',
     acronym: 'ACM',
     refPoOther: null,
+    customerType: null,
     address: null,
     postalCode: null,
     city: null,

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_CUSTOMER_TYPE } from '@cockpit/shared'
 import { ClientEntityBilling, ClientEntityClientType } from '@cockpit/shared/api'
 import { optionalEmail } from '@/lib/contact-fields'
 import { addRequiredFieldIssues } from '@/lib/required-fields-issues'
@@ -25,6 +26,8 @@ export const clientFormSchema = z
     company: z.string().optional(),
     acronym: z.string().max(4, 'Acronym must be 4 characters or fewer.').optional(),
     refPoOther: z.string().optional(),
+    // One list for every account type (MICE, DMC, Private Jet Company, Airline…).
+    customerType: z.string().optional(),
     address: z.string().optional(),
     postalCode: z.string().optional(),
     city: z.string().optional(),
@@ -49,6 +52,7 @@ export function clientFormDefaults(): ClientFormValues {
     company: '',
     acronym: '',
     refPoOther: '',
+    customerType: DEFAULT_CUSTOMER_TYPE,
     address: '',
     postalCode: '',
     city: '',

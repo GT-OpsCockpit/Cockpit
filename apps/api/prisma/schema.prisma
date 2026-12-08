@@ -118,6 +118,7 @@ model Client {
   company          String?
   acronym          String?
   refPoOther       String?
+  customerType     String?   // MICE / DMC / Private Jet Company / Airline… — see packages/shared customer-types
   address          String?
   postalCode       String?
   city             String?
@@ -526,4 +527,29 @@ model ReleasedTripSeq {
 model RefCounter {
   scope     String @id // ex: "trip:C00001:26", "invoice", "client:individual"
   lastValue Int    @default(0)
+}
+
+/**
+ * A provider of VIP Meet & Greet service at a commercial airport — who welcomes
+ * the passenger at the aircraft door / in the terminal. A directory of who to
+ * call per airport; not tied to a booking.
+ */
+model VipProvider {
+  id          String   @id @default(cuid())
+  name        String
+  airportIata String   // 3 letters, upper case: "CDG"
+  airportName String?
+  city        String?
+  countryCode String?
+  contactName String?
+  email       String
+  phone       String?
+  website     String?
+  services    String?  // what they offer: meet & greet, fast track, lounge…
+  notes       String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([airportIata])
 }

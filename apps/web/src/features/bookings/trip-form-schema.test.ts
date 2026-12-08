@@ -55,12 +55,12 @@ describe('tripFormSchema — conditional validation', () => {
     })
 
     it('accepts a commercial flight number alone', () => {
-      expect(tripFormSchema.safeParse(validBase({ pickupIsAirport: true, flightNumber: 'AF1234' })).success).toBe(true)
+      expect(tripFormSchema.safeParse(validBase({ pickupIsAirport: true, flightNumber: 'AF1234', nameboard: 'Jane Doe' })).success).toBe(true)
     })
 
     it('needs both the tail number and the FBO address for a private flight', () => {
       expect(issuePaths(validBase({ pickupIsAirport: true, tailNbr: 'N123AB' }))).toEqual(['fboAddress'])
-      expect(issuePaths(validBase({ pickupIsAirport: true, fboAddress: 'Signature, Le Bourget' }))).toEqual(['flightNumber'])
+      expect(issuePaths(validBase({ pickupIsAirport: true, fboAddress: 'Signature, Le Bourget' }))).toEqual(['flightNumber', 'nameboard'])
       expect(
         tripFormSchema.safeParse(
           validBase({ pickupIsAirport: true, tailNbr: 'N123AB', fboAddress: 'Signature, Le Bourget' }),
@@ -70,6 +70,36 @@ describe('tripFormSchema — conditional validation', () => {
 
     it('asks for nothing when the pickup is not an airport', () => {
       expect(tripFormSchema.safeParse(validBase({ pickupIsAirport: false })).success).toBe(true)
+    })
+  })
+
+  describe('nameboard — required for an airport or train station pickup, not for a private jet', () => {
+    it('is required for a commercial airport pickup', () => {
+      expect(issuePaths(validBase({ pickupIsAirport: true, flightNumber: 'AF1234', nameboard: '' }))).toEqual(['nameboard'])
+      expect(issuePaths(validBase({ pickupIsAirport: true, flightNumber: 'AF1234', nameboard: '  ' }))).toEqual(['nameboard'])
+    })
+
+    it('is required for a train station pickup', () => {
+      expect(issuePaths(validBase({ pickupIsTrainStation: true, nameboard: '' }))).toEqual(['nameboard'])
+      expect(tripFormSchema.safeParse(validBase({ pickupIsTrainStation: true, nameboard: 'Jane Doe' })).success).toBe(true)
+    })
+
+    it('is not required for a private jet', () => {
+      expect(
+        tripFormSchema.safeParse(
+          validBase({ pickupIsAirport: true, tailNbr: 'N123AB', fboAddress: 'Signature, Le Bourget', nameboard: '' }),
+        ).success,
+      ).toBe(true)
+    })
+
+    it('is not asked for a drop-off at an airport or station', () => {
+      expect(tripFormSchema.safeParse(validBase({ dropoffIsAirport: true, dropoffIata: 'NCE', nameboard: '' })).success).toBe(true)
+    })
+  })
+
+  describe('payment — no longer asked in a booking', () => {
+    it('accepts a booking with no payment: the customer\'s is used', () => {
+      expect(tripFormSchema.safeParse(validBase({ billing: undefined })).success).toBe(true)
     })
   })
 

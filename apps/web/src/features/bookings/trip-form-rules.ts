@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import { asdTotal, isLocalTrip, marginPercent } from '@cockpit/shared'
+import { nameboardApplies, nameboardRequired } from './nameboard-rules'
 import { TripEntityService } from '@cockpit/shared/api'
 import type { TripEntity } from '@cockpit/shared/api'
 import { isBeforeArrival } from '@cockpit/shared'
@@ -48,8 +49,8 @@ export interface TripFormRules {
   pocLocked: boolean
   /** The pickup time restated in Paris, for a Paris-based dispatcher. */
   parisHint: string
-  /** An at-disposal booking has no drop-off — the car stays with the passenger. */
-  dropoffApplies: boolean
+  /** The drop-off is shown for every service, but only mandatory outside an at-disposal booking. */
+  dropoffRequired: boolean
   /** The flight block shows as soon as either end is known to be an airport. */
   showAirportInfo: boolean
   /** The train block shows as soon as the pickup is known to be a train station. */
@@ -58,6 +59,8 @@ export interface TripFormRules {
    * train station — so the Nameboard field stays locked otherwise, rather
    * than inviting a name/file that has nowhere to be held up. */
   nameboardApplies: boolean
+  /** The nameboard must be filled in to save: an airport / train station pickup, not a private flight. */
+  nameboardRequired: boolean
   /**
    * A flight number was entered, so this is a commercial arrival — FBO and
    * Tail nbr belong to private aviation and are locked out.
@@ -138,7 +141,7 @@ export function tripFormRules(values: TripFormRulesInput, trip?: TripEntity | nu
     pocLocked: !!trip && !isBeforeArrival(trip),
     parisHint: parisHintFor(values),
     // The schema mirrors this (trip-form-schema.ts's superRefine).
-    dropoffApplies: service !== TripEntityService.ASD,
+    dropoffRequired: service !== TripEntityService.ASD,
     // Not gated on the IATA code alone: geocoding recognises an airport more
     // often than it can name one, and an airport pickup whose code came back
     // empty then had nowhere to enter its flight number. The legacy opened the
@@ -160,8 +163,9 @@ export function tripFormRules(values: TripFormRulesInput, trip?: TripEntity | nu
     // live isTrainStation flag has no such persisted equivalent (no code to
     // fall back on), so a saved trip instead falls back on tripToFormValues'
     // own text-pattern check on the pickup address.
-    nameboardApplies:
-      !!values.pickupIata || !!values.pickupIsAirport || !!values.pickupIsTrainStation,
+    nameboardApplies: nameboardApplies(values),
+    // Mandatory for an airport or train station pickup — not for a private jet.
+    nameboardRequired: nameboardRequired(values),
     // A flight number is only ever a commercial one — private aviation has
     // none to look up — and the handling agent and tail number only describe
     // the private case. The legacy locked them out rather than leaving them

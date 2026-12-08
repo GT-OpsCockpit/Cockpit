@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
 import { optionalPhone } from '@/lib/contact-fields'
+import { nameboardRequired } from './nameboard-rules'
 
 // Bounds whose message is shown verbatim by <FormMessage>, so they say what
 // the field is rather than what the constraint is — Zod's own default
@@ -20,7 +21,10 @@ export const tripFormSchema = z
     vehicleType: z.string().min(1, 'Vehicle is required.'),
     paxCount: z.number().int(PAX_RANGE).min(1, PAX_RANGE).max(50, PAX_RANGE),
     clientRef: z.string().min(1, 'Customer is required.'),
-    billing: z.enum([TripEntityBilling.ACCOUNT, TripEntityBilling.CASH, TripEntityBilling.CARD]),
+    // Not asked in a booking: how a customer pays is decided once, when the customer is
+    // created. Left out on a new booking, the server takes the customer's; a saved
+    // booking keeps its own.
+    billing: z.enum([TripEntityBilling.ACCOUNT, TripEntityBilling.CASH, TripEntityBilling.CARD]).optional(),
     passengerName: z.string().min(1, 'Passenger name is required.'),
     pickupLocation: z.string().min(1, 'Pickup location is required.'),
     dropoffLocation: z.string().optional(),
@@ -117,6 +121,16 @@ export const tripFormSchema = z
         })
       }
     }
+    // The meet-and-greet sign: mandatory for an airport or train station
+    // PICKUP (not a drop-off), and not for a private jet. It starts out as the
+    // passenger's name, so this only fires when it was cleared.
+    if (nameboardRequired(data) && !data.nameboard?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nameboard'],
+        message: 'Nameboard is required for an airport or station pickup (not for a private flight).',
+      })
+    }
     if (data.service === TripEntityService.SPEC && !data.instructions?.trim()) {
       ctx.addIssue({
         code: 'custom',
@@ -173,7 +187,7 @@ export function tripFormDefaults(): TripFormValues {
     vehicleType: '',
     paxCount: 1,
     clientRef: '',
-    billing: TripEntityBilling.ACCOUNT,
+    billing: undefined,
     passengerName: '',
     pickupLocation: '',
     dropoffLocation: '',

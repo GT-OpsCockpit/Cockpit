@@ -22,6 +22,8 @@ export interface UpdateClientDto {
      */
   acronym?: string;
   refPoOther?: string;
+  /** Kind of customer, beside the account type. An empty string clears it. */
+  customerType?: string;
   address?: string;
   postalCode?: string;
   city?: string;

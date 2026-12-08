@@ -168,6 +168,7 @@ export class ClientsService {
         company: dto.company || null,
         acronym: dto.acronym || null,
         refPoOther: dto.refPoOther || null,
+        customerType: dto.customerType || null,
         address: dto.address || null,
         postalCode: dto.postalCode || null,
         city: dto.city || null,
@@ -268,6 +269,9 @@ export class ClientsService {
         ...(dto.acronym !== undefined && { acronym: dto.acronym || null }),
         ...(dto.refPoOther !== undefined && {
           refPoOther: dto.refPoOther || null,
+        }),
+        ...(dto.customerType !== undefined && {
+          customerType: dto.customerType || null,
         }),
         ...(dto.address !== undefined && { address: dto.address || null }),
         ...(dto.postalCode !== undefined && {

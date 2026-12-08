@@ -1,5 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form'
 import { ClientEntityBilling, ClientEntityClientType } from '@cockpit/shared/api'
+import { CUSTOMER_TYPES } from '@cockpit/shared'
 import { SearchCombobox } from '@/components/search-combobox'
 import { AreaField } from '@/components/area-field'
 import { EmailInput } from '@/components/email-input'
@@ -53,6 +54,32 @@ export function ClientFormFields({
               </FormItem>
             )}
           />
+          {(
+            <FormField
+              control={form.control}
+              name="customerType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer type</FormLabel>
+                  <Select value={field.value || undefined} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select a customer type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {CUSTOMER_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name="billing"

@@ -10,6 +10,7 @@ export class ClientBaseEntity {
   company: string | null;
   acronym: string | null;
   refPoOther: string | null;
+  customerType: string | null;
   address: string | null;
   postalCode: string | null;
   city: string | null;

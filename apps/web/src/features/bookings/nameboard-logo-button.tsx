@@ -1,0 +1,73 @@
+import { useRef, useState, type ChangeEvent } from 'react'
+import { toast } from 'sonner'
+import { getTripsControllerListQueryKey, type TripEntity } from '@cockpit/shared/api'
+import { queryClient } from '@/lib/query-client'
+import { getApiErrorMessage } from '@/lib/api-error'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { composeNameboardFile } from './nameboard-compose'
+import { MAX_FILE_SIZE, uploadNameboard } from './nameboard-upload-dialog'
+
+/**
+ * "Upload logo": the picked logo and the booking's passenger name become the
+ * nameboard. On a saved booking it is uploaded straight away; on a booking
+ * being created it is held by the dialog and attached once the booking exists.
+ */
+export function NameboardLogoButton({
+  trip,
+  passengerName,
+  onPending,
+}: {
+  trip?: TripEntity | null
+  passengerName: string
+  onPending?: (file: File | null) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  const onPick = async (event: ChangeEvent<HTMLInputElement>) => {
+    const logo = event.target.files?.[0] ?? null
+    event.target.value = ''
+    if (!logo) return
+    if (!passengerName.trim()) {
+      toast.error('Enter the passenger name first: it is printed under the logo.')
+      return
+    }
+    if (logo.size > MAX_FILE_SIZE) {
+      toast.error('File too large (10MB max).')
+      return
+    }
+    setBusy(true)
+    try {
+      const board = await composeNameboardFile(logo, passengerName)
+      if (trip) {
+        await uploadNameboard(trip.ref, board)
+        toast.success(`Nameboard uploaded for trip ${trip.ref}.`)
+        void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
+      } else {
+        onPending?.(board)
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Error creating the nameboard.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        title="Upload a logo: it is printed with the passenger name"
+        disabled={busy || (!trip && !onPending)}
+        onClick={() => input.current?.click()}
+      >
+        {busy ? <Spinner /> : <span aria-hidden="true">🎯</span>}
+        Upload logo
+      </Button>
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => void onPick(e)} />
+    </>
+  )
+}

@@ -15,6 +15,7 @@ import { FleetModule } from './fleet/fleet.module';
 import { PartnersModule } from './partners/partners.module';
 import { PassengersModule } from './passengers/passengers.module';
 import { PriceListsModule } from './price-lists/price-lists.module';
+import { VipProvidersModule } from './vip-providers/vip-providers.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { GeoModule } from './geo/geo.module';
 import { TripsModule } from './trips/trips.module';
@@ -54,6 +55,7 @@ import { validateEnv, EnvironmentVariables } from './config/env.validation';
     PartnersModule,
     PassengersModule,
     PriceListsModule,
+    VipProvidersModule,
     NotificationsModule,
     GeoModule,
     TripsModule,

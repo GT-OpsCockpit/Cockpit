@@ -95,10 +95,10 @@ describe('nameboardApplies', () => {
   })
 })
 
-describe('dropoffApplies / showAirportInfo', () => {
-  it('drops the drop-off for an at-disposal booking — the car stays with the passenger', () => {
-    expect(tripFormRules(values({ service: TripEntityService.ASD })).dropoffApplies).toBe(false)
-    expect(tripFormRules(values({ service: TripEntityService.TSF })).dropoffApplies).toBe(true)
+describe('dropoffRequired / showAirportInfo', () => {
+  it('keeps the drop-off optional for an at-disposal booking — the car stays with the passenger', () => {
+    expect(tripFormRules(values({ service: TripEntityService.ASD })).dropoffRequired).toBe(false)
+    expect(tripFormRules(values({ service: TripEntityService.TSF })).dropoffRequired).toBe(true)
   })
 
   it('reveals the flight block as soon as either IATA code is known', () => {

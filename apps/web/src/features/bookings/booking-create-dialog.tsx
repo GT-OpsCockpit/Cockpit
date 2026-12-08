@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { RecordFormDialog } from '@/components/record-form-dialog'
 import { TripFormFields } from './trip-form-fields'
+import { uploadNameboard } from './nameboard-upload-dialog'
 import { tripFormDefaults, tripFormSchema, type TripFormValues } from './trip-form-schema'
 import { dispatchReadiness } from './booking-draft'
 import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
@@ -119,6 +120,21 @@ export function BookingCreateDialog({
     return () => subscription.unsubscribe()
   }, [form, draftKey])
 
+  // A pre-made nameboard (or a logo-built one) picked before the booking exists:
+  // held here, attached to the booking once it has a ref.
+  const [nameboardFile, setNameboardFile] = useState<File | null>(null)
+  useEffect(() => {
+    if (open) setNameboardFile(null)
+  }, [open])
+  const attachNameboard = async (ref: string) => {
+    if (!nameboardFile) return
+    try {
+      await uploadNameboard(ref, nameboardFile)
+    } catch (error) {
+      toast.error(`Trip ${ref} created, but its nameboard was not uploaded: ${getApiErrorMessage(error, 'unknown error')}`)
+    }
+  }
+
   const createTrip = useTripsControllerCreate()
   const dispatchDriver = useTripsControllerDispatchDriver()
   // Outlives afterCreate()'s onOpenChange(false) — see SubcontractEmailDialog.
@@ -139,6 +155,7 @@ export function BookingCreateDialog({
   const onCreate = form.handleSubmit(async (values) => {
     try {
       const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values, { dispatch: false }) })
+      await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
       if (values.subContractor) {
         setEmailTarget({ ref: trip.ref, kind: 'assigned' })
@@ -152,6 +169,7 @@ export function BookingCreateDialog({
   const onCreateAndDispatch = form.handleSubmit(async (values) => {
     try {
       const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values, { dispatch: true }) })
+      await attachNameboard(trip.ref)
       try {
         await dispatchDriver.mutateAsync({ ref: trip.ref })
         toast.success(`Trip ${trip.ref} created and dispatched.`)
@@ -179,6 +197,7 @@ export function BookingCreateDialog({
     if (!copySource) return
     try {
       const trip = await createTrip.mutateAsync({ data: toCreateTripDto(copySource, { dispatch: false }) })
+      await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
       if (copySource.subContractor) setEmailTarget({ ref: trip.ref, kind: 'assigned' })
       try {
@@ -201,6 +220,7 @@ export function BookingCreateDialog({
   // dialog opens) — a fresh sheet, not just a visual reset. No confirmation
   // step — the eraser is deliberately a single click.
   const onClear = () => {
+    setNameboardFile(null)
     form.reset(withPrefill(tripFormDefaults(), prefill))
     clearDraft(draftKey)
   }
@@ -252,6 +272,8 @@ export function BookingCreateDialog({
         driverSeedOption={prefill?.driverRef ? { value: prefill.driverRef, label: prefill.driverLabel ?? prefill.driverRef } : null}
         partnerSeedOption={prefill?.partnerRef ? { value: prefill.partnerRef, label: prefill.partnerLabel ?? prefill.partnerRef } : null}
         regNbrSeedOption={prefill?.fleetRegNbr ? { value: prefill.fleetRegNbr, label: prefill.regNbrLabel ?? prefill.fleetRegNbr } : null}
+        pendingNameboardFile={nameboardFile}
+        onPendingNameboardFileChange={setNameboardFile}
       />
     </RecordFormDialog>
     <DuplicateReturnDialog

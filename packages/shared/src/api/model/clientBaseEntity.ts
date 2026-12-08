@@ -23,6 +23,8 @@ export interface ClientBaseEntity {
   /** @nullable */
   refPoOther: string | null;
   /** @nullable */
+  customerType: string | null;
+  /** @nullable */
   address: string | null;
   /** @nullable */
   postalCode: string | null;

@@ -10,6 +10,7 @@ export function clientToFormValues(client: ClientEntity): ClientFormValues {
     company: client.company ?? '',
     acronym: client.acronym ?? '',
     refPoOther: client.refPoOther ?? '',
+    customerType: client.customerType ?? '',
     address: client.address ?? '',
     postalCode: client.postalCode ?? '',
     city: client.city ?? '',
@@ -44,6 +45,8 @@ function toClientDto(values: ClientFormValues): CreateClientDto {
     company: values.company || undefined,
     acronym: values.acronym || undefined,
     refPoOther: values.refPoOther || undefined,
+    // Always sent, empty included: an empty string clears it.
+    customerType: values.customerType ?? '',
     address: values.address || undefined,
     postalCode: values.postalCode || undefined,
     city: values.city || undefined,

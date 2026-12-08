@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ClientEntityClientType } from '@cockpit/shared/api'
 import { baseClient } from './test-fixtures'
-import { clientToFormValues } from './client-form-mapping'
+import { clientToFormValues, toCreateClientDto } from './client-form-mapping'
+import { clientFormDefaults } from './client-form-schema'
 
 describe('clientToFormValues', () => {
   it('reduces eventStartDate/eventEndDate to a plain date, not the full ISO instant Prisma serializes them as', () => {
@@ -22,5 +23,23 @@ describe('clientToFormValues', () => {
     const values = clientToFormValues(client)
     expect(values.eventStartDate).toBe('')
     expect(values.eventEndDate).toBe('')
+  })
+})
+
+describe('customer type', () => {
+  it('loads a saved customer type into the form, empty when there is none', () => {
+    expect(clientToFormValues(baseClient({ customerType: 'Airline' })).customerType).toBe('Airline')
+    expect(clientToFormValues(baseClient({ customerType: null })).customerType).toBe('')
+  })
+
+  it('sends the chosen customer type, whatever the account type', () => {
+    const individual = { ...clientFormDefaults(), customerType: 'Airline' }
+    expect(toCreateClientDto(individual).customerType).toBe('Airline')
+    const events = { ...clientFormDefaults(), clientType: ClientEntityClientType.EVENT, customerType: 'MICE' }
+    expect(toCreateClientDto(events).customerType).toBe('MICE')
+  })
+
+  it('starts a new account as a Private Jet Company', () => {
+    expect(clientFormDefaults().customerType).toBe('Private Jet Company')
   })
 })

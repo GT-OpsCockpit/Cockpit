@@ -7,7 +7,6 @@ import {
   geoControllerFlightCheck,
   geoControllerFxRate,
   geoControllerGeocodeTz,
-  TripEntityBilling,
   TripEntityService,
   useClientsControllerList,
   useDriversControllerList,
@@ -52,6 +51,7 @@ import type { TripFormValues } from './trip-form-schema'
 import { flightCheckBlocker, tripFormRules } from './trip-form-rules'
 import { MAX_FILE_SIZE, NameboardUploadDialog } from './nameboard-upload-dialog'
 import { NameboardPreviewDialog } from './nameboard-preview-dialog'
+import { NameboardLogoButton } from './nameboard-logo-button'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
 import { clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
@@ -632,6 +632,22 @@ export function TripFormFields({
     trip,
   )
 
+  // The nameboard starts out as the passenger's name and follows it until it is
+  // typed over (or a file / logo is used instead).
+  const passengerNameValue = form.watch('passengerName')
+  const nameboardValue = form.watch('nameboard')
+  const lastAutoNameboard = useRef('')
+  useEffect(() => {
+    if (!rules.nameboardApplies) return
+    const typed = (nameboardValue ?? '').trim()
+    const name = (passengerNameValue ?? '').trim()
+    if (typed === '' || typed === lastAutoNameboard.current) {
+      if (name !== typed) form.setValue('nameboard', name, { shouldDirty: true })
+      lastAutoNameboard.current = name
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rules.nameboardApplies, passengerNameValue])
+
   return (
     <>
     <fieldset disabled={disabled} className="contents">
@@ -673,28 +689,6 @@ export function TripFormFields({
                     disabled={clientFieldDisabled}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="billing"
-            render={({ field }) => (
-              <FormItem className="col-span-3 lg:col-span-2">
-                <FormLabel>Payment</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value={TripEntityBilling.ACCOUNT}>Central</SelectItem>
-                    <SelectItem value={TripEntityBilling.CARD}>Card</SelectItem>
-                    <SelectItem value={TripEntityBilling.CASH}>Cash</SelectItem>
-                  </SelectContent>
-                </Select>
                 <FormMessage />
               </FormItem>
             )}
@@ -1011,9 +1005,10 @@ export function TripFormFields({
             required
             extraOptions={passengerAddressOptions}
             onExtraOptionPicked={offerRouteFor}
-            className={rules.dropoffApplies ? 'col-span-6 lg:col-span-5' : 'col-span-6 lg:col-span-12'}
+            className="col-span-6 lg:col-span-5"
           />
-          {rules.dropoffApplies && (
+          {/* Shown for an at-disposal booking too, where it is optional. */}
+          {(
             <>
               <div className="col-span-6 flex flex-col lg:col-span-2">
                 <span className="invisible flex items-center gap-2 text-sm leading-none font-medium">
@@ -1026,6 +1021,7 @@ export function TripFormFields({
                     variant="outline"
                     size="icon"
                     title="Swap pickup and drop-off"
+                    disabled={!rules.dropoffRequired && !dropoffLocation?.trim()}
                     onClick={() => {
                       const pickup = form.getValues('pickupLocation')
                       const dropoff = form.getValues('dropoffLocation')
@@ -1067,7 +1063,7 @@ export function TripFormFields({
                 name="dropoffLocation"
                 label="DO"
                 applyEdit={applyEdit}
-                required
+                required={rules.dropoffRequired}
                 extraOptions={passengerAddressOptions}
                 onExtraOptionPicked={offerRouteFor}
                 className="col-span-6 lg:col-span-5"
@@ -1109,23 +1105,63 @@ export function TripFormFields({
             name="nameboard"
             render={({ field }) => (
               <FormItem className="col-span-6 lg:col-span-12">
-                <FormLabel>Nameboard</FormLabel>
+                <FormLabel className={cn(rules.nameboardRequired && REQUIRED_MARK)}>Nameboard</FormLabel>
                 <div className="flex flex-wrap items-center gap-2">
                   <FormControl>
-                    <Input placeholder="Name on the sign" disabled={!rules.nameboardApplies} {...field} />
+                    <Input
+                      className="w-auto min-w-48 flex-1"
+                      placeholder="Name on the sign"
+                      disabled={!rules.nameboardApplies}
+                      {...field}
+                    />
                   </FormControl>
-                  {rules.nameboardApplies && trip && (
+                  {rules.nameboardApplies && (
                     <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        title={trip.nameboardUrl ? 'Replace file' : 'Upload file'}
-                        onClick={() => setNameboardUploadOpen(true)}
-                      >
-                        <span aria-hidden="true">📁</span>
-                      </Button>
-                      {trip.nameboardUrl && (
+                      {/* A pre-made sign. A saved booking uploads it at once;
+                          a booking being created holds it until it exists. */}
+                      {trip ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          title={trip.nameboardUrl ? 'Replace the uploaded nameboard' : 'Upload a pre-made nameboard'}
+                          onClick={() => setNameboardUploadOpen(true)}
+                        >
+                          <span aria-hidden="true">📁</span>
+                          Upload
+                        </Button>
+                      ) : (
+                        onPendingNameboardFileChange && (
+                          <Button type="button" variant="outline" size="sm" title="Upload a pre-made nameboard" asChild>
+                            <label className="cursor-pointer">
+                              <span aria-hidden="true">📁</span>
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*,.pdf"
+                                className="hidden"
+                                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                                  const picked = event.target.files?.[0] ?? null
+                                  if (picked && picked.size > MAX_FILE_SIZE) {
+                                    toast.error('File too large (10MB max).')
+                                    event.target.value = ''
+                                    onPendingNameboardFileChange(null)
+                                    return
+                                  }
+                                  onPendingNameboardFileChange(picked)
+                                }}
+                              />
+                            </label>
+                          </Button>
+                        )
+                      )}
+                      {/* A logo only: the sign is the logo plus this booking's passenger name. */}
+                      <NameboardLogoButton
+                        trip={trip}
+                        passengerName={form.watch('passengerName')}
+                        onPending={onPendingNameboardFileChange}
+                      />
+                      {trip?.nameboardUrl && (
                         <button
                           type="button"
                           className="text-primary text-sm underline"
@@ -1134,40 +1170,14 @@ export function TripFormFields({
                           View file
                         </button>
                       )}
-                    </>
-                  )}
-                  {rules.nameboardApplies && !trip && onPendingNameboardFileChange && (
-                    <>
-                      <Button type="button" variant="outline" size="icon" title="Attach file" asChild>
-                        <label className="cursor-pointer">
-                          <span aria-hidden="true">📁</span>
-                          <input
-                            type="file"
-                            accept="image/*,.pdf"
-                            className="hidden"
-                            onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                              const picked = event.target.files?.[0] ?? null
-                              if (picked && picked.size > MAX_FILE_SIZE) {
-                                toast.error('File too large (10MB max).')
-                                event.target.value = ''
-                                onPendingNameboardFileChange(null)
-                                return
-                              }
-                              onPendingNameboardFileChange(picked)
-                            }}
-                          />
-                        </label>
-                      </Button>
-                      {pendingNameboardFile && (
+                      {!trip && pendingNameboardFile && (
                         <span className="text-muted-foreground text-sm">{pendingNameboardFile.name}</span>
                       )}
                     </>
                   )}
                 </div>
-                {!rules.nameboardApplies && (
-                  <FormDescription>Only for an airport or train station pickup.</FormDescription>
-                )}
-                {rules.nameboardApplies && !trip && (
+                <FormMessage />
+                {rules.nameboardApplies && !trip && pendingNameboardFile && (
                   <FormDescription>The file is attached once the booking is created.</FormDescription>
                 )}
               </FormItem>

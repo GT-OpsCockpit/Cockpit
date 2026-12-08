@@ -13,6 +13,7 @@ import { EventsPage } from '@/features/events/events-page'
 import { InvoicingPage } from '@/features/invoicing/invoicing-page'
 import { FinancePage } from '@/features/finance/finance-page'
 import { PriceListsPage } from '@/features/price-lists/price-lists-page'
+import { VipProvidersPage } from '@/features/vip-providers/vip-providers-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { DriverPage } from '@/features/public-tracking/driver-page'
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
       { path: 'events', element: <EventsPage /> },
       { path: 'invoicing', element: <InvoicingPage /> },
       { path: 'price-lists', element: <PriceListsPage /> },
+      { path: 'vip-mg', element: <VipProvidersPage /> },
       { path: 'finance', element: <FinancePage /> },
       { path: 'settings', element: <SettingsPage /> },
       // Anything else, inside the shell so the nav and the way back survive.

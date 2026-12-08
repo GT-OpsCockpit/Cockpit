@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { TripEntityBilling, type CreateTripDto, type TripEntity, type UpdateTripDto } from '@cockpit/shared/api'
+import { type CreateTripDto, type TripEntity, type UpdateTripDto } from '@cockpit/shared/api'
 import { pickupLocalInstant } from './trip-display'
 import type { TripFormValues } from './trip-form-schema'
 
@@ -31,7 +31,7 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
     vehicleType: trip.vehicleType?.name ?? '',
     paxCount: trip.paxCount ?? 1,
     clientRef: trip.client.ref,
-    billing: trip.billing ?? TripEntityBilling.ACCOUNT,
+    billing: trip.billing ?? undefined,
     passengerName: trip.passengerName,
     pickupLocation: trip.pickupLocation,
     dropoffLocation: trip.dropoffLocation ?? '',

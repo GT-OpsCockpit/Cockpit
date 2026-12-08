@@ -1,10 +1,12 @@
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
 } from 'class-validator';
+import { CUSTOMER_TYPES } from '@cockpit/shared';
 import { ClientType, Billing } from '../../../generated/prisma/enums';
 import {
   IsCountryCode,
@@ -42,6 +44,15 @@ export class CreateClientDto {
   @IsOptional()
   @IsString()
   refPoOther?: string;
+
+  /**
+   * Kind of customer, beside the account type (MICE, DMC, Private Jet
+   * Company, Airline…): one list for every account type. An empty string
+   * clears it.
+   */
+  @IsOptional()
+  @IsIn(['', ...CUSTOMER_TYPES])
+  customerType?: string;
 
   @IsOptional()
   @IsString()
