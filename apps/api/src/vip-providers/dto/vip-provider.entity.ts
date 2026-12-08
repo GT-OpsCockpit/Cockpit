@@ -1,17 +1,16 @@
 export class VipProviderEntity {
   id: string;
   name: string;
-  airportIata: string;
-  airportName: string | null;
-  city: string | null;
-  countryCode: string | null;
-  contactName: string | null;
   email: string;
-  phone: string | null;
-  website: string | null;
-  services: string | null;
-  notes: string | null;
-  active: boolean;
+  phone: string;
+  countryCode: string;
+  airports: string[];
+  baseRate: number;
+  paxIncluded: number;
+  luggageIncluded: number;
+  extraPaxRate: number;
+  extraLuggageRate: number;
+  markUpPercent: number;
   createdAt: Date;
   updatedAt: Date;
 }

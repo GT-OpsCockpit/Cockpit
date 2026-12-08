@@ -3,40 +3,27 @@ import { fetcher } from '@cockpit/shared/api'
 
 /**
  * The VIP Meet & Greet providers endpoints. Written by hand rather than
- * generated, like the nameboard upload: three small calls, no reason to wait
+ * generated, like the nameboard upload: a few small calls, no reason to wait
  * for the next `api:generate` run.
  */
-export interface VipProviderEntity {
-  id: string
-  name: string
-  airportIata: string
-  airportName: string | null
-  city: string | null
-  countryCode: string | null
-  contactName: string | null
-  email: string
-  phone: string | null
-  website: string | null
-  services: string | null
-  notes: string | null
-  active: boolean
-  createdAt: string
-  updatedAt: string
-}
-
 export interface VipProviderDto {
   name: string
-  airportIata: string
-  airportName?: string
-  city?: string
-  countryCode?: string
-  contactName?: string
   email: string
-  phone?: string
-  website?: string
-  services?: string
-  notes?: string
-  active?: boolean
+  phone: string
+  countryCode: string
+  airports: string[]
+  baseRate: number
+  paxIncluded: number
+  luggageIncluded: number
+  extraPaxRate: number
+  extraLuggageRate: number
+  markUpPercent: number
+}
+
+export interface VipProviderEntity extends VipProviderDto {
+  id: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface VipProvidersListParams {
@@ -79,7 +66,7 @@ export function useVipProviderCreate() {
 
 export function useVipProviderUpdate() {
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<VipProviderDto> }) =>
+    mutationFn: ({ id, data }: { id: string; data: VipProviderDto }) =>
       fetcher<VipProviderEntity>(`${BASE}/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

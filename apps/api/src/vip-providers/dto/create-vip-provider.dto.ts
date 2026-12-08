@@ -1,64 +1,71 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsString,
+  Matches,
+  Min,
+  MinLength,
+} from 'class-validator';
 import {
   IsCountryCode,
   IsEmailFormat,
   IsPhone,
 } from '../../common/validators/contact.validators';
 
-/** A provider of VIP Meet & Greet service at a commercial airport. */
+/** The mark-up choices: 5 % to 50 %, in steps of 5. */
+export const MARK_UP_PERCENTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+
+const toIataList = ({ value }: { value: unknown }): unknown =>
+  Array.isArray(value)
+    ? [...new Set(value.map((v) => (typeof v === 'string' ? v.trim().toUpperCase() : v)))]
+    : value;
+
+/** A provider of VIP Meet & Greet service at commercial airports. Every field is required. */
 export class CreateVipProviderDto {
   @IsString()
   @MinLength(1)
   name: string;
 
-  /** The airport's IATA code ("CDG"); stored upper-case. */
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  )
-  @Matches(/^[A-Z]{3}$/, { message: 'airportIata must be a 3-letter IATA code.' })
-  airportIata: string;
-
-  @IsOptional()
-  @IsString()
-  airportName?: string;
-
-  @IsOptional()
-  @IsString()
-  city?: string;
-
-  @IsOptional()
-  @ValidateIf((o: CreateVipProviderDto) => o.countryCode !== '')
-  @IsCountryCode()
-  countryCode?: string;
-
-  @IsOptional()
-  @IsString()
-  contactName?: string;
-
   @IsEmailFormat()
   email: string;
 
-  // Blank accepted: the edit form sends '' to clear the number.
-  @IsOptional()
-  @ValidateIf((o: CreateVipProviderDto) => o.phone !== '')
   @IsPhone()
-  phone?: string;
+  phone: string;
 
-  @IsOptional()
-  @IsString()
-  website?: string;
+  @IsCountryCode()
+  countryCode: string;
 
-  /** What the provider offers (meet & greet, fast track, lounge…). */
-  @IsOptional()
-  @IsString()
-  services?: string;
+  /** The airports served, as IATA codes ("CDG"); stored upper-case, without duplicates. */
+  @Transform(toIataList)
+  @IsArray()
+  @ArrayMinSize(1, { message: 'At least one airport is required.' })
+  @Matches(/^[A-Z]{3}$/, { each: true, message: 'Each airport must be a 3-letter IATA code.' })
+  airports: string[];
 
-  @IsOptional()
-  @IsString()
-  notes?: string;
+  @IsNumber()
+  @Min(0)
+  baseRate: number;
 
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
+  @IsInt()
+  @Min(0)
+  paxIncluded: number;
+
+  @IsInt()
+  @Min(0)
+  luggageIncluded: number;
+
+  @IsNumber()
+  @Min(0)
+  extraPaxRate: number;
+
+  @IsNumber()
+  @Min(0)
+  extraLuggageRate: number;
+
+  @IsIn(MARK_UP_PERCENTS)
+  markUpPercent: number;
 }

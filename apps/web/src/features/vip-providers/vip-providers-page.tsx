@@ -29,7 +29,7 @@ export function VipProvidersPage() {
         <FilterField label="Search" htmlFor="vip-filter-search" className="w-80">
           <Input
             id="vip-filter-search"
-            placeholder="Provider, airport (CDG), city or contact…"
+            placeholder="Name, email or airport (CDG)…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

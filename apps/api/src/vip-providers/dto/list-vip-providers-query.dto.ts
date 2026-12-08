@@ -1,12 +1,12 @@
 import { IsOptional, IsString } from 'class-validator';
 
 export class ListVipProvidersQueryDto {
-  /** Matches the provider's name, airport (code, name, city) or contact. */
+  /** Matches the provider's name, email or one of its airports. */
   @IsOptional()
   @IsString()
   search?: string;
 
-  /** Only the providers of this airport (IATA code). */
+  /** Only the providers serving this airport (IATA code). */
   @IsOptional()
   @IsString()
   airportIata?: string;

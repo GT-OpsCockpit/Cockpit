@@ -1,10 +1,16 @@
 import { Pencil, Plane } from 'lucide-react'
+import { priceWithMarkUp } from '@cockpit/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TableCard } from '@/components/table-card'
 import { EmptyState } from '@/components/empty-state'
 import type { VipProviderEntity } from './vip-providers-api'
+
+const eur = (amount: number) => `${amount.toLocaleString('en-GB', { maximumFractionDigits: 2 })} €`
+
+/** The rate with the mark-up applied, rounded up to a multiple of 5 € — what is quoted. */
+const quoted = (rate: number, markUpPercent: number) => eur(priceWithMarkUp(rate, markUpPercent))
 
 export function VipProvidersTable({
   providers,
@@ -19,37 +25,39 @@ export function VipProvidersTable({
     <TableCard>
       <Table className="table-fixed">
         <colgroup>
-          <col className="w-[16%]" />
-          <col className="w-[8%]" />
-          <col className="w-[16%]" />
-          <col className="w-[18%]" />
           <col className="w-[17%]" />
-          <col className="w-[12%]" />
+          <col className="w-[13%]" />
+          <col className="w-[7%]" />
+          <col className="w-[19%]" />
+          <col className="w-[10%]" />
+          <col className="w-[10%]" />
+          <col className="w-[11%]" />
           <col className="w-[8%]" />
           <col className="w-[5%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
-            <TableHead>Provider</TableHead>
-            <TableHead>Airport</TableHead>
-            <TableHead>City / Country</TableHead>
-            <TableHead>Services</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Airports</TableHead>
+            <TableHead>Country</TableHead>
             <TableHead>Contact</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Base rate (incl. Mark Up)</TableHead>
+            <TableHead className="text-right">Incl. pax / lugg.</TableHead>
+            <TableHead className="text-right">Extra pax / lugg. (incl. Mark Up)</TableHead>
+            <TableHead className="text-right">Mark Up</TableHead>
             <TableHead>Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {loading ? (
             <TableRow>
-              <TableCell colSpan={8} className="text-muted-foreground text-center text-sm">
+              <TableCell colSpan={9} className="text-muted-foreground text-center text-sm">
                 Loading…
               </TableCell>
             </TableRow>
           ) : providers.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8}>
+              <TableCell colSpan={9}>
                 <EmptyState
                   icon={Plane}
                   title="No VIP M&G providers to display"
@@ -62,27 +70,38 @@ export function VipProvidersTable({
               <TableRow key={provider.id}>
                 <TableCell className="text-xs font-medium">{provider.name}</TableCell>
                 <TableCell className="text-xs">
-                  <div className="font-medium">{provider.airportIata}</div>
-                  <div className="text-muted-foreground truncate text-[10px]" title={provider.airportName ?? ''}>
-                    {provider.airportName ?? ''}
+                  <div className="flex flex-wrap gap-1">
+                    {provider.airports.map((iata) => (
+                      <Badge key={iata} variant="secondary">
+                        {iata}
+                      </Badge>
+                    ))}
                   </div>
                 </TableCell>
+                <TableCell className="text-xs">{provider.countryCode || '—'}</TableCell>
                 <TableCell className="text-xs">
-                  {[provider.city, provider.countryCode].filter(Boolean).join(', ') || '—'}
-                </TableCell>
-                <TableCell className="truncate text-xs" title={provider.services ?? ''}>
-                  {provider.services || '—'}
-                </TableCell>
-                <TableCell className="text-xs">
-                  <div className="truncate">{provider.contactName || '—'}</div>
-                  <a className="text-primary block truncate text-[10px] underline" href={`mailto:${provider.email}`}>
+                  <a className="text-primary block truncate underline" href={`mailto:${provider.email}`}>
                     {provider.email}
                   </a>
+                  <div className="text-muted-foreground whitespace-nowrap text-[10px]">{provider.phone}</div>
                 </TableCell>
-                <TableCell className="text-xs whitespace-nowrap">{provider.phone || '—'}</TableCell>
-                <TableCell className="text-xs">
-                  {provider.active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Inactive</Badge>}
+                <TableCell
+                  className="text-right text-xs tabular-nums"
+                  title={`Provider rate ${eur(provider.baseRate)}`}
+                >
+                  {quoted(provider.baseRate, provider.markUpPercent)}
                 </TableCell>
+                <TableCell className="text-right text-xs tabular-nums">
+                  {provider.paxIncluded} / {provider.luggageIncluded}
+                </TableCell>
+                <TableCell
+                  className="text-right text-xs tabular-nums"
+                  title={`Provider rates ${eur(provider.extraPaxRate)} / ${eur(provider.extraLuggageRate)}`}
+                >
+                  {quoted(provider.extraPaxRate, provider.markUpPercent)} /{' '}
+                  {quoted(provider.extraLuggageRate, provider.markUpPercent)}
+                </TableCell>
+                <TableCell className="text-right text-xs tabular-nums">{provider.markUpPercent}%</TableCell>
                 <TableCell>
                   <Button type="button" variant="ghost" size="icon" title="Edit" onClick={() => onEdit(provider)}>
                     <Pencil className="size-3.5" />

@@ -5,8 +5,16 @@ import { CreateVipProviderDto } from './create-vip-provider.dto';
 function base(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     name: 'Paris VIP Services',
-    airportIata: 'CDG',
     email: 'contact@parisvip.fr',
+    phone: '+33612345678',
+    countryCode: 'FR',
+    airports: ['CDG'],
+    baseRate: 250,
+    paxIncluded: 2,
+    luggageIncluded: 3,
+    extraPaxRate: 50,
+    extraLuggageRate: 20,
+    markUpPercent: 15,
     ...overrides,
   };
 }
@@ -17,28 +25,45 @@ async function errorsOf(plain: Record<string, unknown>): Promise<string[]> {
 }
 
 describe('CreateVipProviderDto', () => {
-  it('accepts a provider with just a name, an airport and an email', async () => {
+  it('accepts a complete provider', async () => {
     expect(await errorsOf(base())).toEqual([]);
   });
 
-  it('reads the airport code in lower case, with spaces, as the upper-case code', () => {
-    const dto = plainToInstance(CreateVipProviderDto, base({ airportIata: ' cdg ' }));
-    expect(dto.airportIata).toBe('CDG');
+  it('refuses a provider with any field missing', async () => {
+    for (const field of Object.keys(base())) {
+      const plain = base();
+      delete plain[field];
+      expect(await errorsOf(plain)).toContain(field);
+    }
   });
 
-  it('rejects anything but a 3-letter airport code', async () => {
-    expect(await errorsOf(base({ airportIata: 'PARIS' }))).toContain('airportIata');
-    expect(await errorsOf(base({ airportIata: 'C1G' }))).toContain('airportIata');
+  it('needs at least one airport, each a 3-letter code', async () => {
+    expect(await errorsOf(base({ airports: [] }))).toContain('airports');
+    expect(await errorsOf(base({ airports: ['PARIS'] }))).toContain('airports');
+    expect(await errorsOf(base({ airports: ['CDG', ''] }))).toContain('airports');
   });
 
-  it('needs a name and a valid email', async () => {
-    expect(await errorsOf(base({ name: '' }))).toContain('name');
+  it('reads the airports upper-case, trimmed and without duplicates', () => {
+    const dto = plainToInstance(CreateVipProviderDto, base({ airports: [' cdg ', 'ory', 'CDG'] }));
+    expect(dto.airports).toEqual(['CDG', 'ORY']);
+  });
+
+  it('only accepts a mark-up from 5 to 50 in steps of 5', async () => {
+    expect(await errorsOf(base({ markUpPercent: 5 }))).toEqual([]);
+    expect(await errorsOf(base({ markUpPercent: 50 }))).toEqual([]);
+    expect(await errorsOf(base({ markUpPercent: 12 }))).toContain('markUpPercent');
+    expect(await errorsOf(base({ markUpPercent: 55 }))).toContain('markUpPercent');
+  });
+
+  it('refuses negative rates and a non-whole number of passengers or luggage', async () => {
+    expect(await errorsOf(base({ baseRate: -1 }))).toContain('baseRate');
+    expect(await errorsOf(base({ paxIncluded: 1.5 }))).toContain('paxIncluded');
+    expect(await errorsOf(base({ luggageIncluded: -1 }))).toContain('luggageIncluded');
+  });
+
+  it('needs a valid email, phone and country', async () => {
     expect(await errorsOf(base({ email: 'nope' }))).toContain('email');
-  });
-
-  it('accepts a blank phone and country (the edit form clears them that way), rejects a bad phone', async () => {
-    expect(await errorsOf(base({ phone: '', countryCode: '' }))).toEqual([]);
-    expect(await errorsOf(base({ phone: '0612345678' }))).toContain('phone');
-    expect(await errorsOf(base({ phone: '+33612345678', countryCode: 'FR' }))).toEqual([]);
+    expect(await errorsOf(base({ phone: '' }))).toContain('phone');
+    expect(await errorsOf(base({ countryCode: '' }))).toContain('countryCode');
   });
 });

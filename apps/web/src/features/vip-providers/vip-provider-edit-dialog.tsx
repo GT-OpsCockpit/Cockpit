@@ -38,11 +38,12 @@ export function VipProviderEditDialog({
       onOpenChange={onOpenChange}
       title={`Edit VIP M&G provider${provider ? ` — ${provider.name}` : ''}`}
       record={record}
+      contentClassName="sm:max-w-xl"
       actions={
         provider && (
           <PermanentDeleteAction
             label={`provider ${provider.name}`}
-            description={`${provider.name} (${provider.airportIata}) will be removed from the list for good. Untick Active instead to keep it on file.`}
+            description={`${provider.name} will be removed from the list for good, with its airports and rates.`}
             onDelete={() => deleteProvider.mutateAsync({ id: provider.id })}
             invalidateKey={vipProvidersListQueryKeyPrefix}
             onDeleted={() => onOpenChange(false)}
