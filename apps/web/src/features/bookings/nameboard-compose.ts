@@ -1,7 +1,7 @@
 /**
- * Builds a printable nameboard from a logo and the passenger's name: the logo
- * on top, the name in large letters below, on a white landscape sheet. The
- * result is an ordinary image file, uploaded exactly like a pre-made nameboard.
+ * Builds a printable nameboard from a logo and a name: the logo on top, the
+ * name in large capitals below, on a white landscape A4 sheet. The result is a
+ * PDF, uploaded exactly like a pre-made nameboard.
  */
 export const BOARD_WIDTH = 1754
 export const BOARD_HEIGHT = 1240
@@ -43,7 +43,16 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   })
 }
 
-export async function composeNameboardFile(logo: File, passengerName: string): Promise<File> {
+/** The name as printed on the sign: large capitals. */
+export function boardName(name: string): string {
+  return name.trim().toLocaleUpperCase()
+}
+
+/** Landscape A4, in millimetres. */
+const A4_LANDSCAPE = { width: 297, height: 210 }
+
+/** `name` is the one on the sign, or the passenger's when the sign has none. */
+export async function composeNameboardFile(logo: File, name: string): Promise<File> {
   const image = await loadImage(logo)
   const canvas = document.createElement('canvas')
   canvas.width = BOARD_WIDTH
@@ -57,20 +66,23 @@ export async function composeNameboardFile(logo: File, passengerName: string): P
   const layout = boardLayout(image.naturalWidth || image.width, image.naturalHeight || image.height)
   ctx.drawImage(image, layout.logo.x, layout.logo.y, layout.logo.width, layout.logo.height)
 
-  const name = passengerName.trim()
+  const printed = boardName(name)
   ctx.fillStyle = '#111111'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   let size = 220
   ctx.font = `700 ${size}px Helvetica, Arial, sans-serif`
-  while (size > 40 && ctx.measureText(name).width > layout.textMaxWidth) {
+  while (size > 40 && ctx.measureText(printed).width > layout.textMaxWidth) {
     size -= 8
     ctx.font = `700 ${size}px Helvetica, Arial, sans-serif`
   }
-  ctx.fillText(name, BOARD_WIDTH / 2, layout.textCenterY)
+  ctx.fillText(printed, BOARD_WIDTH / 2, layout.textCenterY)
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) throw new Error('The nameboard could not be created.')
-  const slug = name.replace(/[^\w-]+/g, '_').slice(0, 40) || 'nameboard'
-  return new File([blob], `nameboard-${slug}.png`, { type: 'image/png' })
+  // The sheet is drawn as an image (any alphabet prints the same), then set on an A4 page.
+  const { jsPDF } = await import('jspdf')
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, A4_LANDSCAPE.width, A4_LANDSCAPE.height)
+  const blob = pdf.output('blob')
+  const slug = printed.replace(/[^\w-]+/g, '_').slice(0, 40) || 'NAMEBOARD'
+  return new File([blob], `nameboard-${slug}.pdf`, { type: 'application/pdf' })
 }

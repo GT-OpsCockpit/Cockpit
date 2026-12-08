@@ -9,17 +9,18 @@ import { composeNameboardFile } from './nameboard-compose'
 import { MAX_FILE_SIZE, uploadNameboard } from './nameboard-upload-dialog'
 
 /**
- * "Upload logo": the picked logo and the booking's passenger name become the
- * nameboard. On a saved booking it is uploaded straight away; on a booking
+ * "Upload logo": the picked logo and the name on the sign (the passenger's by
+ * default) become the nameboard, as a landscape A4 PDF. On a saved booking it is uploaded straight away; on a booking
  * being created it is held by the dialog and attached once the booking exists.
  */
 export function NameboardLogoButton({
   trip,
-  passengerName,
+  name,
   onPending,
 }: {
   trip?: TripEntity | null
-  passengerName: string
+  /** The name printed under the logo: the sign's, or the passenger's when it has none. */
+  name: string
   onPending?: (file: File | null) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -29,7 +30,7 @@ export function NameboardLogoButton({
     const logo = event.target.files?.[0] ?? null
     event.target.value = ''
     if (!logo) return
-    if (!passengerName.trim()) {
+    if (!name.trim()) {
       toast.error('Enter the passenger name first: it is printed under the logo.')
       return
     }
@@ -39,7 +40,7 @@ export function NameboardLogoButton({
     }
     setBusy(true)
     try {
-      const board = await composeNameboardFile(logo, passengerName)
+      const board = await composeNameboardFile(logo, name)
       if (trip) {
         await uploadNameboard(trip.ref, board)
         toast.success(`Nameboard uploaded for trip ${trip.ref}.`)
@@ -67,7 +68,7 @@ export function NameboardLogoButton({
         {busy ? <Spinner /> : <span aria-hidden="true">🎯</span>}
         Upload logo
       </Button>
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => void onPick(e)} />
+      <input ref={input} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => void onPick(e)} />
     </>
   )
 }

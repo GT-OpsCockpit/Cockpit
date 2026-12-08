@@ -90,6 +90,7 @@ export interface TripEntity {
   /** @nullable */
   nameboardUrl: string | null;
   /** @nullable */
+  vipProviderId: string | null;
   pickupIata: string | null;
   /** @nullable */
   dropoffIata: string | null;

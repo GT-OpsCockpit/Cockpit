@@ -56,8 +56,9 @@ function listUrl(params?: VipProvidersListParams): string {
   return text ? `${BASE}?${text}` : BASE
 }
 
-export function useVipProvidersList(params?: VipProvidersListParams) {
+export function useVipProvidersList(params?: VipProvidersListParams, options?: { enabled?: boolean }) {
   return useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: [BASE, params ?? {}],
     queryFn: ({ signal }) => fetcher<VipProviderEntity[]>(listUrl(params), { method: 'GET', signal }),
   })

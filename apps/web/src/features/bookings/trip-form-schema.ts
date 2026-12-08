@@ -54,6 +54,8 @@ export const tripFormSchema = z
     fboAddress: z.string().optional(),
     tailNbr: z.string().optional(),
     nameboard: z.string().optional(),
+    // The VIP M&G provider booked for this trip ('' = none).
+    vipProviderId: z.string().optional(),
     pickupIata: z.string().optional(),
     dropoffIata: z.string().optional(),
     pickupTimezone: z.string().optional(),
@@ -210,6 +212,7 @@ export function tripFormDefaults(): TripFormValues {
     fboAddress: '',
     tailNbr: '',
     nameboard: '',
+    vipProviderId: '',
     pickupIata: '',
     dropoffIata: '',
     pickupTimezone: '',

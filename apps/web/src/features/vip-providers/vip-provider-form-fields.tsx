@@ -5,12 +5,14 @@ import { EmailInput } from '@/components/email-input'
 import { PhoneInput } from '@/components/phone-input'
 import { SearchCombobox } from '@/components/search-combobox'
 import { useCountryOptions } from '@/hooks/use-country-options'
+import { CountryFlag } from '@/components/country-flag'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { blankRate, MARK_UP_PERCENTS, type VipProviderFormValues } from './vip-provider-form-schema'
-import { currencySymbol, formatAmount, retailPrice, vipCurrency } from './vip-money'
+import { currencySymbol, formatAmount, needsUsdEquivalent, retailPrice, toUsd, vipCurrency } from './vip-money'
+import { useEurPerUnit } from './vip-fx'
 import { useVipAirports } from './vip-providers-api'
 
 const REQUIRED_MARK = "after:text-destructive after:-ml-1 after:content-['*']"
@@ -30,8 +32,24 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
   const airports = useVipAirports()
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'rates' })
 
-  const country = (meta.data?.countries ?? []).find((c) => c.code === countryCode)
+  const area = form.watch('area') ?? ''
+  const allCountries = meta.data?.countries ?? []
+  const usStates = allCountries.filter((c) => c.code.startsWith('US-'))
+  // One "United States" in the list; its states are picked in Area.
+  const providerCountryOptions = [
+    ...countryOptions.filter((o) => !o.value.startsWith('US-')),
+    ...(usStates.length > 0
+      ? [{ value: 'US', label: 'United States (US)', prefix: <CountryFlag code="US" /> }]
+      : []),
+  ].sort((a, b) => a.label.localeCompare(b.label))
+  const isUs = countryCode === 'US'
+  const country = isUs
+    ? (usStates.find((c) => c.code === area) ?? usStates[0])
+    : allCountries.find((c) => c.code === countryCode)
   const currency = vipCurrency(country?.currency)
+  const withUsd = needsUsdEquivalent(country)
+  const eurPerLocal = useEurPerUnit(currency, withUsd)
+  const eurPerUsd = useEurPerUnit('USD', withUsd)
   const airportOptions = (airports.data ?? []).map((a) => ({ value: a.iata, label: `${a.name} (${a.iata})` }))
   const rootError = form.formState.errors.rates?.root?.message ?? form.formState.errors.rates?.message
 
@@ -54,6 +72,9 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
             </div>
             <p className="text-muted-foreground text-xs">
               Retail price: {retail === null ? '—' : formatAmount(retail, currency)}
+              {retail !== null && withUsd && eurPerLocal && eurPerUsd
+                ? ` (≈ ${toUsd(retail, eurPerLocal, eurPerUsd).toLocaleString('en-GB')} USD)`
+                : ''}
             </p>
             <FormMessage />
           </FormItem>
@@ -104,8 +125,11 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
               <SearchCombobox
                 className="sm:max-w-xs"
                 value={field.value ?? ''}
-                onChange={field.onChange}
-                options={countryOptions}
+                onChange={(value) => {
+                  field.onChange(value)
+                  if (value !== 'US') form.setValue('area', '')
+                }}
+                options={providerCountryOptions}
                 placeholder="Country…"
                 searchPlaceholder="Search country…"
               />
@@ -114,6 +138,32 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
           </FormItem>
         )}
       />
+
+      {isUs && (
+        <FormField
+          control={form.control}
+          name="area"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={REQUIRED_MARK}>Area</FormLabel>
+              <FormControl>
+                <SearchCombobox
+                  className="sm:max-w-xs"
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  options={usStates.map((state) => ({
+                    value: state.code,
+                    label: state.name.replace(/^United States \((.*)\)$/, '$1'),
+                  }))}
+                  placeholder="State…"
+                  searchPlaceholder="Search state…"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr]">
         <FormField

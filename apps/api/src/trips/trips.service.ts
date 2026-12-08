@@ -1151,6 +1151,16 @@ export class TripsService {
         ? await this.findReservedVehicle(driver.id, dto.vehicleType)
         : null;
 
+    if (dto.vipProviderId) {
+      const vipProvider = await this.prisma.vipProvider.findUnique({
+        where: { id: dto.vipProviderId },
+        select: { id: true },
+      });
+      if (!vipProvider) {
+        throw new BadRequestException('VIP M&G provider not found.');
+      }
+    }
+
     const resolved = resolveBookingFields(dto, {
       client,
       driver,

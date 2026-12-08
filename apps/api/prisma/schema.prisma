@@ -410,6 +410,9 @@ model Trip {
   nameboardUrl          String? // fichier stocké (volume Docker), plus de base64 en mémoire
   pickupIata            String?
   dropoffIata           String?
+  /// The VIP Meet & Greet provider booked for this trip (an airport pickup or drop-off one is registered for).
+  vipProviderId         String?
+  vipProvider           VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
   trainNumber           String?
   trainObservation      String?
   subContractor         Boolean          @default(false)
@@ -541,6 +544,7 @@ model VipProvider {
   phone       String
   countryCode String
   rates       VipProviderRate[]
+  trips       Trip[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 

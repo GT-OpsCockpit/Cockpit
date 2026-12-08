@@ -51,6 +51,22 @@ describe('VIP provider form', () => {
     expect(toVipProviderDto(values).rates[0].airportIata).toBe('CDG')
   })
 
+  it('shows the United States as one country with its Area, and stores the state code', () => {
+    const us: VipProviderEntity = { ...provider, countryCode: 'US-CA' }
+    const values = vipProviderToFormValues(us)
+    expect(values.countryCode).toBe('US')
+    expect(values.area).toBe('US-CA')
+    expect(toVipProviderDto(values).countryCode).toBe('US-CA')
+    expect(vipProviderFormSchema.safeParse(values).success).toBe(true)
+  })
+
+  it('needs an Area once the United States is chosen', () => {
+    const values = { ...vipProviderToFormValues(provider), countryCode: 'US', area: '' }
+    const result = vipProviderFormSchema.safeParse(values)
+    expect(result.success).toBe(false)
+    expect(result.success ? [] : result.error.issues.map((i) => i.path.join('.'))).toContain('area')
+  })
+
   it('accepts a complete provider', () => {
     expect(vipProviderFormSchema.safeParse(vipProviderToFormValues(provider)).success).toBe(true)
   })

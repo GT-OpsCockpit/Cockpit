@@ -129,6 +129,11 @@ export class CreateTripDto {
   @IsString()
   nameboard?: string;
 
+  /** The VIP Meet & Greet provider booked for this trip, when one is registered for its airport. */
+  @IsOptional()
+  @IsString()
+  vipProviderId?: string;
+
   @IsOptional()
   @IsString()
   trainNumber?: string;

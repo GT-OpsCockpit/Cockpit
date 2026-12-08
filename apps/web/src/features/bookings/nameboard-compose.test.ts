@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_HEIGHT, BOARD_WIDTH, boardLayout } from './nameboard-compose'
+import { BOARD_HEIGHT, BOARD_WIDTH, boardLayout, boardName } from './nameboard-compose'
 
 describe('boardLayout', () => {
   it('fits a wide logo inside the upper area, centred, without distorting it', () => {
@@ -13,5 +13,12 @@ describe('boardLayout', () => {
     const { logo, textCenterY } = boardLayout(200, 800)
     expect(logo.height).toBeLessThanOrEqual(BOARD_HEIGHT * 0.45)
     expect(logo.y + logo.height).toBeLessThan(textCenterY)
+  })
+})
+
+describe('boardName', () => {
+  it('prints the name in capitals, trimmed', () => {
+    expect(boardName('  Jean Dupont ')).toBe('JEAN DUPONT')
+    expect(boardName('élodie müller')).toBe('ÉLODIE MÜLLER')
   })
 })

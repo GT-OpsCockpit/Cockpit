@@ -56,6 +56,7 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
     trainNumber: trip.trainNumber ?? '',
     trainObservation: trip.trainObservation ?? '',
     nameboard: trip.nameboard ?? '',
+    vipProviderId: trip.vipProviderId ?? '',
     pickupIata: trip.pickupIata ?? '',
     dropoffIata: trip.dropoffIata ?? '',
     // Form-only, never stored: a saved booking is known to be an airport one
@@ -107,6 +108,7 @@ function toTripDto(values: TripFormValues): CreateTripDto {
     trainNumber: values.trainNumber || undefined,
     trainObservation: values.trainObservation || undefined,
     nameboard: values.nameboard || undefined,
+    vipProviderId: values.vipProviderId || undefined,
     pickupIata: values.pickupIata || undefined,
     dropoffIata: values.dropoffIata || undefined,
   }

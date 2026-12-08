@@ -4,7 +4,9 @@ import type { VipProviderFormValues } from './vip-provider-form-schema'
 export function vipProviderToFormValues(provider: VipProviderEntity): VipProviderFormValues {
   return {
     name: provider.name,
-    countryCode: provider.countryCode,
+    // The catalogue holds the United States state by state ('US-CA'): the form shows one country and its Area.
+    countryCode: provider.countryCode.startsWith('US-') ? 'US' : provider.countryCode,
+    area: provider.countryCode.startsWith('US-') ? provider.countryCode : '',
     email: provider.email,
     phone: provider.phone,
     rates: provider.rates.map((rate) => ({
@@ -23,7 +25,7 @@ export function vipProviderToFormValues(provider: VipProviderEntity): VipProvide
 export function toVipProviderDto(values: VipProviderFormValues): VipProviderDto {
   return {
     name: values.name.trim(),
-    countryCode: values.countryCode,
+    countryCode: values.countryCode === 'US' ? (values.area ?? '') : values.countryCode,
     email: values.email,
     phone: values.phone,
     rates: values.rates.map((rate) => ({

@@ -34,11 +34,16 @@ export const vipProviderFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required.'),
     countryCode: z.string().min(1, 'Country is required.'),
+    // Only for the United States, where the country is chosen by state.
+    area: z.string().optional(),
     email: requiredEmail('Email is required.'),
     phone: requiredPhone('Phone is required.'),
     rates: z.array(vipRateFormSchema).min(1, 'At least one airport is required.'),
   })
   .superRefine((data, ctx) => {
+    if (data.countryCode === 'US' && !data.area?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['area'], message: 'Area is required for the United States.' })
+    }
     const seen = new Set<string>()
     data.rates.forEach((rate, index) => {
       const code = rate.airportIata.trim().toUpperCase()
@@ -65,5 +70,5 @@ export function blankRate(): VipRateFormValues {
 }
 
 export function vipProviderFormDefaults(): VipProviderFormValues {
-  return { name: '', countryCode: '', email: '', phone: '', rates: [blankRate()] }
+  return { name: '', countryCode: '', area: '', email: '', phone: '', rates: [blankRate()] }
 }

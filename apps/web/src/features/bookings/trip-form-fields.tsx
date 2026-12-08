@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, type ChangeEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { CalendarDays, CircleCheck, Clock, Info, MapPin, Plane, TriangleAlert, User, ArrowLeftRight } from 'lucide-react'
+import { CalendarDays, CircleCheck, Clock, Eye, Info, MapPin, Plane, TriangleAlert, User, ArrowLeftRight } from 'lucide-react'
 import { useFormState, type UseFormReturn } from 'react-hook-form'
 import {
+  getBaseUrl,
   geoControllerFboLookup,
   geoControllerFlightCheck,
   geoControllerFxRate,
@@ -50,7 +51,7 @@ import {
 import type { TripFormValues } from './trip-form-schema'
 import { flightCheckBlocker, tripFormRules } from './trip-form-rules'
 import { MAX_FILE_SIZE, NameboardUploadDialog } from './nameboard-upload-dialog'
-import { NameboardPreviewDialog } from './nameboard-preview-dialog'
+import { VipServiceField } from './vip-service-field'
 import { NameboardLogoButton } from './nameboard-logo-button'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
@@ -135,7 +136,6 @@ export function TripFormFields({
 }) {
   const meta = useMetaControllerGetMeta()
   const [nameboardUploadOpen, setNameboardUploadOpen] = useState(false)
-  const [nameboardPreviewOpen, setNameboardPreviewOpen] = useState(false)
 
   const [clientSearch, setClientSearch] = useState('')
   const { debounced: debouncedClientSearch, pending: clientSearchPending } = useDebouncedSearch(clientSearch, PICKER_DEBOUNCE_MS)
@@ -1094,6 +1094,7 @@ export function TripFormFields({
               className="col-span-6 lg:col-span-12"
             />
           )}
+          <VipServiceField form={form} className="col-span-6 lg:col-span-12" />
           {/* Deliberately outside FlightInfoFields — a sign is just as much
               a train-station thing as an airport one, and this only needs
               "is this a meet-and-greet pickup" (rules.nameboardApplies), not
@@ -1158,17 +1159,29 @@ export function TripFormFields({
                       {/* A logo only: the sign is the logo plus this booking's passenger name. */}
                       <NameboardLogoButton
                         trip={trip}
-                        passengerName={form.watch('passengerName')}
+                        name={form.watch('nameboard')?.trim() || form.watch('passengerName')}
                         onPending={onPendingNameboardFileChange}
                       />
-                      {trip?.nameboardUrl && (
-                        <button
+                      {/* The sign on file (or about to be attached), in a new page. */}
+                      {(trip?.nameboardUrl || (!trip && pendingNameboardFile)) && (
+                        <Button
                           type="button"
-                          className="text-primary text-sm underline"
-                          onClick={() => setNameboardPreviewOpen(true)}
+                          variant="outline"
+                          size="sm"
+                          title="Open the nameboard in a new page"
+                          onClick={() => {
+                            if (trip?.nameboardUrl) {
+                              window.open(`${getBaseUrl()}${trip.nameboardUrl}`, '_blank', 'noopener')
+                            } else if (pendingNameboardFile) {
+                              const url = URL.createObjectURL(pendingNameboardFile)
+                              window.open(url, '_blank', 'noopener')
+                              window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+                            }
+                          }}
                         >
-                          View file
-                        </button>
+                          <Eye className="size-4" aria-hidden="true" />
+                          Preview
+                        </Button>
                       )}
                       {!trip && pendingNameboardFile && (
                         <span className="text-muted-foreground text-sm">{pendingNameboardFile.name}</span>
@@ -1176,6 +1189,7 @@ export function TripFormFields({
                     </>
                   )}
                 </div>
+                {rules.nameboardRequired && <FormDescription>Mandatory for an airport or station pickup.</FormDescription>}
                 <FormMessage />
                 {rules.nameboardApplies && !trip && pendingNameboardFile && (
                   <FormDescription>The file is attached once the booking is created.</FormDescription>
@@ -1189,10 +1203,6 @@ export function TripFormFields({
               onOpenChange={setNameboardUploadOpen}
             />
           )}
-          <NameboardPreviewDialog
-            url={nameboardPreviewOpen ? (trip?.nameboardUrl ?? null) : null}
-            onOpenChange={setNameboardPreviewOpen}
-          />
         </FormSection>
 
         {/* Who drives it. Sub-contracted heads the section because it decides

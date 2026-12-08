@@ -65,6 +65,7 @@ export interface BookingFieldsDto {
   nameboard?: string;
   pickupIata?: string;
   dropoffIata?: string;
+  vipProviderId?: string;
 }
 
 /** The account the booking is for, as far as these rules are concerned. */
@@ -133,6 +134,7 @@ export interface BookingColumns {
   nameboard: string | null;
   pickupIata: string | null;
   dropoffIata: string | null;
+  vipProviderId: string | null;
 }
 
 export type BookingFields<TClient extends BookingClient> =
@@ -299,6 +301,7 @@ export function resolveBookingFields<TClient extends BookingClient>(
       nameboard: dto.nameboard || null,
       pickupIata: dto.pickupIata || null,
       dropoffIata: dto.dropoffIata || null,
+      vipProviderId: dto.vipProviderId || null,
     },
   };
 }

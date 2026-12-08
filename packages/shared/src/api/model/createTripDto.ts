@@ -44,6 +44,8 @@ export interface CreateTripDto {
   nameboard?: string;
   trainNumber?: string;
   trainObservation?: string;
+  /** The VIP Meet & Greet provider booked for this trip, when one is registered for its airport. */
+  vipProviderId?: string;
   pickupIata?: string;
   dropoffIata?: string;
   /**
