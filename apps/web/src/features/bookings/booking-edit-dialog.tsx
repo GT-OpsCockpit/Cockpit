@@ -138,7 +138,7 @@ export function BookingEditDialog({
             Duplicate / Return
           </Button>
         }
-        contentClassName="sm:max-w-6xl"
+        contentClassName="sm:max-w-7xl"
         layout="scroll-body"
       >
         <div className="grid gap-4">

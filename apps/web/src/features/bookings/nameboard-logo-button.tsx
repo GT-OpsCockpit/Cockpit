@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { Target } from 'lucide-react'
 import { toast } from 'sonner'
 import { getTripsControllerListQueryKey, type TripEntity } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
@@ -7,6 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { composeNameboardFile } from './nameboard-compose'
 import { MAX_FILE_SIZE, uploadNameboard } from './nameboard-upload-dialog'
+
+/** The three nameboard buttons (Upload, Upload logo, Preview) share one width. */
+export const NAMEBOARD_BUTTON_WIDTH = 'w-32 justify-center'
 
 /**
  * "Upload logo": the picked logo and the name on the sign (the passenger's by
@@ -61,11 +65,12 @@ export function NameboardLogoButton({
         type="button"
         variant="outline"
         size="sm"
+        className={NAMEBOARD_BUTTON_WIDTH}
         title="Upload a logo: it is printed with the passenger name"
         disabled={busy || (!trip && !onPending)}
         onClick={() => input.current?.click()}
       >
-        {busy ? <Spinner /> : <span aria-hidden="true">🎯</span>}
+        {busy ? <Spinner /> : <Target className="size-4" aria-hidden="true" />}
         Upload logo
       </Button>
       <input ref={input} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => void onPick(e)} />

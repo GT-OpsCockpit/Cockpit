@@ -23,8 +23,8 @@ export function providersForAirports(lists: (VipProviderEntity[] | undefined)[])
 /**
  * "VIP M&G Service", offered under the flight details when the pickup or the
  * drop-off is a commercial airport (it has an IATA code) for which a VIP Meet &
- * Greet provider is registered. One provider: a checkbox. Several: the checkbox
- * and a menu to pick which one.
+ * Greet provider is registered. Ticking the box brings up the menu of the
+ * providers registered for that airport (the first one is already selected).
  */
 export function VipServiceField({
   form,
@@ -66,10 +66,7 @@ export function VipServiceField({
               </FormControl>
               VIP M&amp;G Service
             </label>
-            {providers.length === 1 && field.value && (
-              <span className="text-muted-foreground text-sm">{providers[0].name}</span>
-            )}
-            {providers.length > 1 && field.value && (
+            {field.value && (
               <>
                 <FormLabel className="sr-only">VIP M&amp;G provider</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>

@@ -234,7 +234,7 @@ export function BookingCreateDialog({
       record={{ form, onSubmit: onCreate, isSubmitting: submitting }}
       submitLabel="Create"
       submitIcon={<Plus />}
-      contentClassName="sm:max-w-6xl"
+      contentClassName="sm:max-w-7xl"
       layout="scroll-body"
       actions={
         <>

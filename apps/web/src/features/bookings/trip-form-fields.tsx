@@ -52,7 +52,7 @@ import type { TripFormValues } from './trip-form-schema'
 import { flightCheckBlocker, tripFormRules } from './trip-form-rules'
 import { MAX_FILE_SIZE, NameboardUploadDialog } from './nameboard-upload-dialog'
 import { VipServiceField } from './vip-service-field'
-import { NameboardLogoButton } from './nameboard-logo-button'
+import { NAMEBOARD_BUTTON_WIDTH, NameboardLogoButton } from './nameboard-logo-button'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
 import { clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
@@ -1125,6 +1125,7 @@ export function TripFormFields({
                           type="button"
                           variant="outline"
                           size="sm"
+                          className={NAMEBOARD_BUTTON_WIDTH}
                           title={trip.nameboardUrl ? 'Replace the uploaded nameboard' : 'Upload a pre-made nameboard'}
                           onClick={() => setNameboardUploadOpen(true)}
                         >
@@ -1133,7 +1134,14 @@ export function TripFormFields({
                         </Button>
                       ) : (
                         onPendingNameboardFileChange && (
-                          <Button type="button" variant="outline" size="sm" title="Upload a pre-made nameboard" asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className={NAMEBOARD_BUTTON_WIDTH}
+                            title="Upload a pre-made nameboard"
+                            asChild
+                          >
                             <label className="cursor-pointer">
                               <span aria-hidden="true">📁</span>
                               Upload
@@ -1168,6 +1176,7 @@ export function TripFormFields({
                           type="button"
                           variant="outline"
                           size="sm"
+                          className={NAMEBOARD_BUTTON_WIDTH}
                           title="Open the nameboard in a new page"
                           onClick={() => {
                             if (trip?.nameboardUrl) {
