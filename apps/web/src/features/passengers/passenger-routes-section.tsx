@@ -172,7 +172,7 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
       <h3 className="text-sm font-medium">Preferred routes & rates</h3>
 
       {(passenger.routes ?? []).length > 0 && (
-        <Table>
+        <Table className="min-w-0">
           <TableHeader>
             <TableRow>
               <TableHead>Pickup</TableHead>

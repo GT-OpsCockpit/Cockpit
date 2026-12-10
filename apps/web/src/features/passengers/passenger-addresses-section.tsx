@@ -145,7 +145,7 @@ export function PassengerAddressesSection({ passenger }: { passenger: PassengerE
       <h3 className="text-sm font-medium">Saved addresses</h3>
 
       {(passenger.addresses ?? []).length > 0 && (
-        <Table>
+        <Table className="min-w-0">
           <TableHeader>
             <TableRow>
               <TableHead>Title</TableHead>

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TableCard } from '@/components/table-card'
 import { EmptyState } from '@/components/empty-state'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 export function PassengersTable({
   passengers,
@@ -16,15 +17,15 @@ export function PassengersTable({
 }) {
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[9%]" />
-          <col className="w-[20%]" />
-          <col className="w-[16%]" />
-          <col className="w-[16%]" />
-          <col className="w-[20%]" />
-          <col className="w-[10%]" />
-          <col className="w-[9%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[20%]" />
+          <col className="max-md:hidden w-[16%]" />
+          <col className="max-md:hidden w-[16%]" />
+          <col className="max-md:hidden w-[20%]" />
+          <col className="max-md:hidden w-[10%]" />
+          <col className="max-md:hidden w-[9%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -35,7 +36,8 @@ export function PassengersTable({
             <TableHead>Email</TableHead>
             <TableHead className="text-right">Routes</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {loading ? (
@@ -53,7 +55,7 @@ export function PassengersTable({
           ) : (
             passengers.map((passenger) => (
               <TableRow key={passenger.id}>
-                <TableCell className="text-xs">{passenger.ref}</TableCell>
+                <TableCell className="text-xs"><RefButton onClick={() => onEdit(passenger)}>{passenger.ref}</RefButton></TableCell>
                 <TableCell className="text-xs font-medium">{passenger.name || '—'}</TableCell>
                 <TableCell className="text-xs">{passenger.client?.name ?? '—'}</TableCell>
                 <TableCell className="text-xs whitespace-nowrap">{passenger.phone ?? '—'}</TableCell>
@@ -64,7 +66,8 @@ export function PassengersTable({
                     <Pencil className="size-3.5" />
                   </Button>
                 </TableCell>
-              </TableRow>
+              <MobileViewCell onClick={() => onEdit(passenger)} />
+</TableRow>
             ))
           )}
         </TableBody>

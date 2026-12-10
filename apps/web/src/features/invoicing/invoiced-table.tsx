@@ -40,16 +40,16 @@ export function InvoicedTable({
 
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(2),:nth-child(7),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[12%]" />
-          <col className="w-[20%]" />
-          <col className="w-[13%]" />
-          <col className="w-[12%]" />
-          <col className="w-[8%]" />
-          <col className="w-[12%]" />
-          <col className="w-[12%]" />
-          <col className="w-[11%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[20%]" />
+          <col className="max-md:hidden w-[13%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[11%]" />
         </colgroup>
         <TableHeader>
           <TableRow>

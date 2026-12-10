@@ -10,6 +10,7 @@ import { TableSkeletonRows } from '@/components/table-skeleton-rows'
 import { EmptyState } from '@/components/empty-state'
 import { InactivityBadge } from '@/components/inactivity-badge'
 import { unavailabilityLabel } from './driver-status'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 const COLUMN_COUNT = 9
 
@@ -63,7 +64,7 @@ export function DriversTable({
 }: DriversTableProps) {
   return (
     <TableCard>
-      <Table>
+      <Table className="min-w-0 max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:last-child)]:hidden">
         <TableHeader>
           <TableRow>
             <TableHead>Ref</TableHead>
@@ -75,7 +76,8 @@ export function DriversTable({
             <TableHead>Email</TableHead>
             <TableHead>Unavailability</TableHead>
             <TableHead className="pl-6 text-right">Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {loading ? (
@@ -103,7 +105,7 @@ export function DriversTable({
               const activity = effectiveActivity(driver, driver.eventClient)
               return (
                 <TableRow key={driver.ref} className={cn(!activity.active && 'opacity-50')}>
-                  <TableCell className="text-xs font-medium">{driver.ref}</TableCell>
+                  <TableCell className="text-xs font-medium"><RefButton onClick={() => onEdit(driver)}>{driver.ref}</RefButton></TableCell>
                   <TableCell className="text-xs">
                     <div className="font-medium">{driver.name}</div>
                     <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px]">
@@ -170,7 +172,8 @@ export function DriversTable({
                       </Button>
                     </div>
                   </TableCell>
-                </TableRow>
+                <MobileViewCell onClick={() => onEdit(driver)} />
+</TableRow>
               )
             })
           )}

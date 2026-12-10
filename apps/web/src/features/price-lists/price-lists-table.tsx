@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TableCard } from '@/components/table-card'
 import { EmptyState } from '@/components/empty-state'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 export function PriceListsTable({
   priceLists,
@@ -17,14 +18,14 @@ export function PriceListsTable({
 }) {
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:nth-child(3),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[10%]" />
-          <col className="w-[28%]" />
-          <col className="w-[10%]" />
-          <col className="w-[13%]" />
-          <col className="w-[29%]" />
-          <col className="w-[10%]" />
+          <col className="max-md:hidden w-[10%]" />
+          <col className="max-md:hidden w-[28%]" />
+          <col className="max-md:hidden w-[10%]" />
+          <col className="max-md:hidden w-[13%]" />
+          <col className="max-md:hidden w-[29%]" />
+          <col className="max-md:hidden w-[10%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -34,7 +35,8 @@ export function PriceListsTable({
             <TableHead className="text-right">Routes</TableHead>
             <TableHead>Clients</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {loading ? (
@@ -52,7 +54,7 @@ export function PriceListsTable({
           ) : (
             priceLists.map((priceList) => (
               <TableRow key={priceList.id}>
-                <TableCell className="text-xs">{priceList.ref}</TableCell>
+                <TableCell className="text-xs"><RefButton onClick={() => onEdit(priceList)}>{priceList.ref}</RefButton></TableCell>
                 <TableCell className="text-xs font-medium">{priceList.name}</TableCell>
                 <TableCell className="text-xs">
                   {priceList.active ? (
@@ -70,7 +72,8 @@ export function PriceListsTable({
                     <Pencil className="size-3.5" />
                   </Button>
                 </TableCell>
-              </TableRow>
+              <MobileViewCell onClick={() => onEdit(priceList)} />
+</TableRow>
             ))
           )}
         </TableBody>

@@ -9,6 +9,7 @@ import { TableCard } from '@/components/table-card'
 import { TableSkeletonRows } from '@/components/table-skeleton-rows'
 import { EmptyState } from '@/components/empty-state'
 import { clientTypeLabel } from './client-status'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 interface ClientsTableProps {
   clients: ClientEntity[]
@@ -32,17 +33,17 @@ export function ClientsTable({
 }: ClientsTableProps) {
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(3),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[9%]" />
-          <col className="w-[9%]" />
-          <col className="w-[16%]" />
-          <col className="w-[9%]" />
-          <col className="w-[18%]" />
-          <col className="w-[12%]" />
-          <col className="w-[12%]" />
-          <col className="w-[8%]" />
-          <col className="w-[7%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[16%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[18%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[7%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -55,7 +56,8 @@ export function ClientsTable({
             <TableHead>POC phone</TableHead>
             <TableHead>Billing</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {loading ? (
@@ -75,7 +77,7 @@ export function ClientsTable({
           ) : (
             clients.map((client) => (
               <TableRow key={client.ref} className={cn(!client.active && 'opacity-50')}>
-                <TableCell className="text-xs font-medium">{client.ref}</TableCell>
+                <TableCell className="text-xs font-medium"><RefButton onClick={() => onEdit(client)}>{client.ref}</RefButton></TableCell>
                 <TableCell className="text-xs whitespace-nowrap">
                   <CountryLabel code={client.countryCode} />
                 </TableCell>
@@ -122,7 +124,8 @@ export function ClientsTable({
                     </Button>
                   </div>
                 </TableCell>
-              </TableRow>
+              <MobileViewCell onClick={() => onEdit(client)} />
+</TableRow>
             ))
           )}
         </TableBody>

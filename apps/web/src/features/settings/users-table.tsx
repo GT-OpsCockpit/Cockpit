@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TableCard } from '@/components/table-card'
 import { EmptyState } from '@/components/empty-state'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 interface UsersTableProps {
   users: PublicUserEntity[]
@@ -19,16 +20,16 @@ interface UsersTableProps {
 export function UsersTable({ users, onEdit, onSetPassword, onDeactivate, canManage }: UsersTableProps) {
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:nth-child(3),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[10%]" />
-          <col className="w-[14%]" />
-          <col className="w-[14%]" />
-          <col className="w-[14%]" />
-          <col className="w-[22%]" />
-          <col className="w-[10%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
+          <col className="max-md:hidden w-[10%]" />
+          <col className="max-md:hidden w-[14%]" />
+          <col className="max-md:hidden w-[14%]" />
+          <col className="max-md:hidden w-[14%]" />
+          <col className="max-md:hidden w-[22%]" />
+          <col className="max-md:hidden w-[10%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[8%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -40,7 +41,8 @@ export function UsersTable({ users, onEdit, onSetPassword, onDeactivate, canMana
             <TableHead>Role</TableHead>
             <TableHead>Activated</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {users.length === 0 ? (
@@ -52,7 +54,7 @@ export function UsersTable({ users, onEdit, onSetPassword, onDeactivate, canMana
           ) : (
             users.map((user) => (
               <TableRow key={user.id} className={cn(!user.active && 'opacity-50')}>
-                <TableCell className="text-xs font-medium">{user.ref}</TableCell>
+                <TableCell className="text-xs font-medium"><RefButton onClick={() => onEdit(user)}>{user.ref}</RefButton></TableCell>
                 <TableCell className="text-xs">{user.firstName}</TableCell>
                 <TableCell className="text-xs">{user.lastName}</TableCell>
                 <TableCell className="text-muted-foreground text-xs">{formatPhoneDisplay(user.phone) || '—'}</TableCell>
@@ -95,7 +97,8 @@ export function UsersTable({ users, onEdit, onSetPassword, onDeactivate, canMana
                     </Button>
                   </div>
                 </TableCell>
-              </TableRow>
+              <MobileViewCell onClick={() => onEdit(user)} />
+</TableRow>
             ))
           )}
         </TableBody>

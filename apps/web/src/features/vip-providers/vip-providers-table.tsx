@@ -6,6 +6,7 @@ import { TableCard } from '@/components/table-card'
 import { EmptyState } from '@/components/empty-state'
 import { formatAmount, retailPrice, vipCurrency } from './vip-money'
 import type { VipProviderEntity } from './vip-providers-api'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 /** The retail price of a rate, as written in the list. */
 const quoted = (rate: number, markUp: number, currency: string) =>
@@ -27,17 +28,17 @@ export function VipProvidersTable({
 
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:nth-child(5),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[17%]" />
-          <col className="w-[8%]" />
-          <col className="w-[7%]" />
-          <col className="w-[19%]" />
-          <col className="w-[11%]" />
-          <col className="w-[10%]" />
-          <col className="w-[13%]" />
-          <col className="w-[8%]" />
-          <col className="w-[7%]" />
+          <col className="max-md:hidden w-[17%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[7%]" />
+          <col className="max-md:hidden w-[19%]" />
+          <col className="max-md:hidden w-[11%]" />
+          <col className="max-md:hidden w-[10%]" />
+          <col className="max-md:hidden w-[13%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[7%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -50,7 +51,8 @@ export function VipProvidersTable({
             <TableHead className="text-right">Extra pax / lugg.</TableHead>
             <TableHead className="text-right">Mark Up</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {loading ? (
@@ -94,7 +96,7 @@ export function VipProvidersTable({
                     ]
                 return lines.map(({ direction, grid }) => (
                   <TableRow key={`${provider.id}-${rate.airportIata}-${direction}`}>
-                    <TableCell className="text-xs font-medium">{provider.name}</TableCell>
+                    <TableCell className="text-xs font-medium"><RefButton onClick={() => onEdit(provider)}>{provider.name}</RefButton></TableCell>
                     <TableCell className="text-xs">
                       <div className="font-medium">{rate.airportIata}</div>
                       <div className="text-muted-foreground whitespace-nowrap text-[10px]">{direction}</div>
@@ -129,7 +131,8 @@ export function VipProvidersTable({
                         <Pencil className="size-3.5" />
                       </Button>
                     </TableCell>
-                  </TableRow>
+                  <MobileViewCell onClick={() => onEdit(provider)} />
+</TableRow>
                 ))
               }),
             )

@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CountryLabel } from '@/components/country-label'
 import { useCountryOptions } from '@/hooks/use-country-options'
 import { PartnerEditDialog } from './partner-edit-dialog'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 const ALL_CATEGORY = '__all__'
 const COLUMN_COUNT = 8
@@ -175,7 +176,7 @@ export function PartnersSection() {
       </FilterCard>
 
       <TableCard>
-        <Table>
+        <Table className="min-w-0 max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:last-child)]:hidden">
           <TableHeader>
             <TableRow>
               <TableHead>Ref</TableHead>
@@ -186,7 +187,8 @@ export function PartnersSection() {
               <TableHead>Mobile</TableHead>
               <TableHead>Email</TableHead>
               <TableHead className="pl-6 text-right">Action</TableHead>
-            </TableRow>
+            <MobileViewHead />
+</TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
@@ -206,7 +208,7 @@ export function PartnersSection() {
             ) : (
               filtered.map((partner) => (
                 <TableRow key={partner.ref} className={!partner.active ? 'opacity-50' : undefined}>
-                  <TableCell className="text-xs font-medium">{partner.ref}</TableCell>
+                  <TableCell className="text-xs font-medium"><RefButton onClick={() => setEditTarget(partner)}>{partner.ref}</RefButton></TableCell>
                   <TableCell className="text-xs">
                     <div className="font-medium">{partner.companyName ?? partner.contactName}</div>
                     {!partner.individual && (
@@ -239,7 +241,8 @@ export function PartnersSection() {
                       </Button>
                     </div>
                   </TableCell>
-                </TableRow>
+                <MobileViewCell onClick={() => setEditTarget(partner)} />
+</TableRow>
               ))
             )}
           </TableBody>

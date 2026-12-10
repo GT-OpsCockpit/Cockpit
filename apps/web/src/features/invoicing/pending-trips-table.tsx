@@ -11,6 +11,7 @@ import { StatusBadge } from '../bookings/status-badge'
 import { clientAccountLabel } from '../bookings/trip-display'
 import { Itinerary } from '../bookings/itinerary'
 import { PickupTime } from '../bookings/pickup-time'
+import { MobileBookingLinkCell, MobileViewHead } from '@/components/mobile-view'
 
 /**
  * Billing-oriented columns, deliberately not the generic Bookings table —
@@ -66,19 +67,19 @@ export function PendingTripsTable({
 }) {
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:nth-child(5),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[4%]" />
-          <col className="w-[8%]" />
-          <col className="w-[9%]" />
-          <col className="w-[11%]" />
-          <col className="w-[22%]" />
-          <col className="w-[8%]" />
-          <col className="w-[9%]" />
-          <col className="w-[6%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
-          <col className="w-[7%]" />
+          <col className="max-md:hidden w-[4%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[11%]" />
+          <col className="max-md:hidden w-[22%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[6%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[7%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -100,7 +101,8 @@ export function PendingTripsTable({
             <TableHead>Status</TableHead>
             <TableHead>Amount</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {trips.length === 0 ? (
@@ -130,6 +132,7 @@ export function PendingTripsTable({
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">
                     <PickupTime trip={trip} />
+                    <div className="text-muted-foreground mt-0.5 text-[10px] md:hidden">{trip.ref}</div>
                   </TableCell>
                   <TableCell className="text-xs font-medium">{trip.ref}</TableCell>
                   <TableCell className="text-xs">
@@ -168,7 +171,8 @@ export function PendingTripsTable({
                       </Button>
                     </div>
                   </TableCell>
-                </TableRow>
+                <MobileBookingLinkCell bookingRef={trip.ref} />
+</TableRow>
               )
             })
           )}

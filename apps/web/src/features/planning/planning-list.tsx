@@ -9,6 +9,7 @@ import { clientAccountLabel, customerTitle, tripDriverName, urgencyRowClass } fr
 import { Itinerary } from '../bookings/itinerary'
 import { PickupTime } from '../bookings/pickup-time'
 import { TripActionsCell, type TripRowActions } from '../bookings/trip-actions-cell'
+import { MobileBookingLinkCell, MobileViewHead } from '@/components/mobile-view'
 
 interface PlanningListProps extends TripRowActions {
   trips: TripEntity[]
@@ -34,18 +35,18 @@ export function PlanningList({
 }: PlanningListProps) {
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:nth-child(4),:last-child)]:hidden">
         <colgroup>
-          <col className="w-[9%]" />
-          <col className="w-[8%]" />
-          <col className="w-[11%]" />
-          <col className="w-[39%]" />
-          <col className="w-[6%]" />
-          <col className="w-[5%]" />
-          <col className="w-[4%]" />
-          <col className="w-[6%]" />
-          <col className="w-[7%]" />
-          <col className="w-[5%]" />
+          <col className="max-md:hidden w-[9%]" />
+          <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[11%]" />
+          <col className="max-md:hidden w-[39%]" />
+          <col className="max-md:hidden w-[6%]" />
+          <col className="max-md:hidden w-[5%]" />
+          <col className="max-md:hidden w-[4%]" />
+          <col className="max-md:hidden w-[6%]" />
+          <col className="max-md:hidden w-[7%]" />
+          <col className="max-md:hidden w-[5%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -59,7 +60,8 @@ export function PlanningList({
             <TableHead>Driver</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Action</TableHead>
-          </TableRow>
+          <MobileViewHead />
+</TableRow>
         </TableHeader>
         <TableBody>
           {trips.length === 0 ? (
@@ -114,7 +116,8 @@ export function PlanningList({
                     onDispatch={onDispatch}
                     onNameboard={onNameboard}
                   />
-                </TableRow>
+                <MobileBookingLinkCell bookingRef={trip.ref} />
+</TableRow>
               )
             })
           )}

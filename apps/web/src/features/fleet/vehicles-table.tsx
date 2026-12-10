@@ -10,6 +10,7 @@ import { TableSkeletonRows } from '@/components/table-skeleton-rows'
 import { EmptyState } from '@/components/empty-state'
 import { InactivityBadge } from '@/components/inactivity-badge'
 import { unavailabilityLabel } from './vehicle-status'
+import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-view'
 
 interface VehiclesTableProps {
   vehicles: FleetVehicleEntity[]
@@ -105,19 +106,19 @@ export function VehiclesTable(props: VehiclesTableProps) {
       <div className="grid gap-2">
         <h2 className="text-sm font-medium">Fleet - Internal</h2>
         <TableCard>
-          <Table className="table-fixed">
+          <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(3),:last-child)]:hidden">
             <colgroup>
-              <col className="w-[6%]" />
-              <col className="w-[10%]" />
-              <col className="w-[10%]" />
-              <col className="w-[7%]" />
-              <col className="w-[11%]" />
-              <col className="w-[12%]" />
-              <col className="w-[7%]" />
-              <col className="w-[6%]" />
-              <col className="w-[5%]" />
-              <col className="w-[14%]" />
-              <col className="w-[12%]" />
+              <col className="max-md:hidden w-[6%]" />
+              <col className="max-md:hidden w-[10%]" />
+              <col className="max-md:hidden w-[10%]" />
+              <col className="max-md:hidden w-[7%]" />
+              <col className="max-md:hidden w-[11%]" />
+              <col className="max-md:hidden w-[12%]" />
+              <col className="max-md:hidden w-[7%]" />
+              <col className="max-md:hidden w-[6%]" />
+              <col className="max-md:hidden w-[5%]" />
+              <col className="max-md:hidden w-[14%]" />
+              <col className="max-md:hidden w-[12%]" />
             </colgroup>
             <TableHeader>
               <TableRow>
@@ -132,7 +133,8 @@ export function VehiclesTable(props: VehiclesTableProps) {
                 <TableHead>Nb Pax</TableHead>
                 <TableHead>Color</TableHead>
                 <TableHead>Action</TableHead>
-              </TableRow>
+              <MobileViewHead />
+</TableRow>
             </TableHeader>
             <TableBody>
               {props.loading ? (
@@ -158,7 +160,9 @@ export function VehiclesTable(props: VehiclesTableProps) {
                   const activity = effectiveActivity(vehicle, vehicle.eventClient)
                   return (
                   <TableRow key={vehicle.ref} className={cn(!activity.active && 'opacity-50')}>
-                    <TableCell className="text-xs font-medium">{vehicle.ref}</TableCell>
+                    <TableCell className="text-xs font-medium">
+                      <RefButton onClick={() => props.onEdit(vehicle)}>{vehicle.ref}</RefButton>
+                    </TableCell>
                     <TableCell className="text-xs">
                       <CategoryCell vehicle={vehicle} />
                     </TableCell>
@@ -182,6 +186,7 @@ export function VehiclesTable(props: VehiclesTableProps) {
                       <ColorSwatch color={vehicle.color} hex={colorHex(vehicle.color)} />
                     </TableCell>
                     <ActionCell {...props} vehicle={vehicle} showUnavailability />
+                    <MobileViewCell onClick={() => props.onEdit(vehicle)} />
                   </TableRow>
                   )
                 })
@@ -194,22 +199,22 @@ export function VehiclesTable(props: VehiclesTableProps) {
       <div className="grid gap-2">
         <h2 className="text-sm font-medium">Fleet - External</h2>
         <TableCard>
-          <Table className="table-fixed">
+          <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(6),:last-child)]:hidden">
             <colgroup>
-              <col className="w-[5%]" />
-              <col className="w-[10%]" />
-              <col className="w-[6%]" />
-              <col className="w-[11%]" />
-              <col className="w-[8%]" />
-              <col className="w-[8%]" />
-              <col className="w-[4%]" />
-              <col className="w-[8%]" />
-              <col className="w-[8%]" />
-              <col className="w-[5%]" />
-              <col className="w-[5%]" />
-              <col className="w-[3%]" />
-              <col className="w-[12%]" />
-              <col className="w-[7%]" />
+              <col className="max-md:hidden w-[5%]" />
+              <col className="max-md:hidden w-[10%]" />
+              <col className="max-md:hidden w-[6%]" />
+              <col className="max-md:hidden w-[11%]" />
+              <col className="max-md:hidden w-[8%]" />
+              <col className="max-md:hidden w-[8%]" />
+              <col className="max-md:hidden w-[4%]" />
+              <col className="max-md:hidden w-[8%]" />
+              <col className="max-md:hidden w-[8%]" />
+              <col className="max-md:hidden w-[5%]" />
+              <col className="max-md:hidden w-[5%]" />
+              <col className="max-md:hidden w-[3%]" />
+              <col className="max-md:hidden w-[12%]" />
+              <col className="max-md:hidden w-[7%]" />
             </colgroup>
             <TableHeader>
               <TableRow>
@@ -227,7 +232,8 @@ export function VehiclesTable(props: VehiclesTableProps) {
                 <TableHead>Nb Pax</TableHead>
                 <TableHead>Color</TableHead>
                 <TableHead>Action</TableHead>
-              </TableRow>
+              <MobileViewHead />
+</TableRow>
             </TableHeader>
             <TableBody>
               {props.loading ? (
@@ -279,6 +285,7 @@ export function VehiclesTable(props: VehiclesTableProps) {
                       <ColorSwatch color={vehicle.color} hex={colorHex(vehicle.color)} />
                     </TableCell>
                     <ActionCell {...props} vehicle={vehicle} showUnavailability={false} />
+                    <MobileViewCell onClick={() => props.onEdit(vehicle)} />
                   </TableRow>
                   )
                 })

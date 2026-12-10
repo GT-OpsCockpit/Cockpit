@@ -337,7 +337,7 @@ export function PriceListEntriesSection({ priceList }: { priceList: PriceListEnt
       <h3 className="text-sm font-medium">Routes & rates</h3>
 
       {(priceList.entries ?? []).length > 0 && (
-        <Table>
+        <Table className="min-w-0">
           <TableHeader>
             <TableRow>
               <TableHead>Pickup</TableHead>
