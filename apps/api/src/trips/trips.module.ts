@@ -10,6 +10,7 @@ import { NameboardController } from './nameboard.controller';
 import {
   ChauffeurTrackingController,
   PartnerLinksController,
+  VipLinksController,
 } from './partner-links.controller';
 import { MailerModule } from '../common/mailer/mailer.module';
 
@@ -23,6 +24,7 @@ import { MailerModule } from '../common/mailer/mailer.module';
   ],
   controllers: [TripsController, NameboardController,
     PartnerLinksController,
+    VipLinksController,
     ChauffeurTrackingController,
   ],
   providers: [TripsService, TripRefService],

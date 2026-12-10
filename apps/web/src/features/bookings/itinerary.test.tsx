@@ -19,3 +19,31 @@ describe('Itinerary', () => {
     expect(screen.queryByText(/AF\d+/)).not.toBeInTheDocument()
   })
 })
+
+describe('Itinerary — VIP M&G status', () => {
+  it('shows nothing when no VIP service is booked', () => {
+    render(<Itinerary trip={baseTrip({ flightNumber: 'AF1', vipProviderId: null })} />)
+    expect(screen.queryByText(/M&G/)).not.toBeInTheDocument()
+  })
+
+  it('is red until the provider has validated', () => {
+    render(<Itinerary trip={baseTrip({ flightNumber: 'AF1', vipProviderId: 'p1' })} />)
+    expect(screen.getByText('M&G Service')).toHaveClass('text-red-600')
+  })
+
+  it('turns green, with the meeting point on hover, once validated', () => {
+    render(
+      <Itinerary
+        trip={baseTrip({
+          vipProviderId: 'p1',
+          vipConfirmedAt: '2026-12-10T10:00:00.000Z',
+          vipMeetingPoint: 'Hall 2F',
+          vipContactPhone: '+33612345678',
+        })}
+      />,
+    )
+    const label = screen.getByText('M&G Service')
+    expect(label).toHaveClass('text-green-600')
+    expect(label).toHaveAttribute('title', expect.stringContaining('Hall 2F'))
+  })
+})

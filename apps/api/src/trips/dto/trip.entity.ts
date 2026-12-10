@@ -93,6 +93,12 @@ export class TripBaseEntity {
   dropoffIata: string | null;
   vipProviderId: string | null;
   luggageCount: number | null;
+  /** The request went to the VIP M&G company. */
+  vipEmailSentAt: Date | null;
+  /** The VIP M&G company validated the service from the link in the email. */
+  vipConfirmedAt: Date | null;
+  vipMeetingPoint: string | null;
+  vipContactPhone: string | null;
   subContractor: boolean;
   partnerId: string | null;
   directPartnerId: string | null;

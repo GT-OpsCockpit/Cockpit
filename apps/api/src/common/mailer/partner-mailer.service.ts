@@ -43,6 +43,7 @@ export class PartnerMailerService implements OnModuleInit {
     body: string,
     html?: string,
     attachments?: { filename: string; content: Buffer; contentType?: string }[],
+    cc?: string,
   ): Promise<void> {
     if (!this.transporter) {
       throw new ServiceUnavailableException(
@@ -53,6 +54,7 @@ export class PartnerMailerService implements OnModuleInit {
     await this.transporter.sendMail({
       from: this.config.get('PARTNER_MAILER_FROM', { infer: true }),
       to,
+      ...(cc ? { cc } : {}),
       // The server's own copy of the sent mail — SMTP keeps none (see env.validation.ts).
       ...(bcc ? { bcc } : {}),
       subject,

@@ -44,7 +44,8 @@ import {
   buildSubcontractEmail,
   type TripForSubcontractEmail,
 } from './subcontract-email.util';
-import { buildVipEmail } from './vip-email.util';
+import { buildVipEmail, vipFingerprint } from './vip-email.util';
+import { buildVipEmailHtml, vipValidationProblem } from './vip-link.util';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
 import {
@@ -1368,15 +1369,87 @@ export class TripsService {
    * come from the caller — the address and the file are the booking's own.
    */
   async sendVipEmail(ref: string, dto: SendVipEmailDto): Promise<VipEmailSentEntity> {
-    const { provider, attachment } = await this.vipEmailContext(ref);
+    const { trip, provider, attachment } = await this.vipEmailContext(ref);
+    // The validation link (meeting point + contact number, both mandatory) is
+    // added like the sub-contract Confirm link; the dispatch mailbox is always
+    // copied on the request.
+    const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
+    let text = dto.body;
+    let html: string | undefined;
+    if (secret) {
+      const base = this.config.get('PUBLIC_API_URL', { infer: true }).replace(/\/+$/, '');
+      const url = this.vipConfirmUrl(base, secret, trip);
+      text = `${dto.body}\n\nValidate the service (meeting point and contact number are mandatory): ${url}`;
+      html = buildVipEmailHtml(dto.body, url);
+    }
     await this.partnerMailer.send(
       provider.email,
       dto.subject,
-      dto.body,
-      undefined,
+      text,
+      html,
       attachment ? [attachment] : undefined,
+      this.config.get('PARTNER_MAILER_FROM', { infer: true }),
     );
+    // A new request: the VIP company has to validate it (again).
+    await this.prisma.trip.update({
+      where: { id: trip.id },
+      data: { vipEmailSentAt: new Date(), vipConfirmedAt: null, vipMeetingPoint: null, vipContactPhone: null },
+    });
+    this.realtime.emitTripChanged(trip.ref);
     return { ok: true, to: provider.email, attached: !!attachment };
+  }
+
+  private vipConfirmUrl(
+    base: string,
+    secret: string,
+    trip: Parameters<typeof vipFingerprint>[0] & { ref: string },
+  ): string {
+    const token = signPartnerLink(secret, trip.ref, `vip:${trip.vipProviderId}`, vipFingerprint(trip));
+    return `${base}/api/vip-links/${encodeURIComponent(trip.ref)}/confirm?t=${token}`;
+  }
+
+  private async vipLinkTrip(ref: string, token: string) {
+    const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
+    const trip = await this.prisma.trip.findUnique({ where: { ref } });
+    if (!secret || !trip || !trip.vipProviderId) return null;
+    return verifyPartnerLink(secret, trip.ref, `vip:${trip.vipProviderId}`, vipFingerprint(trip), token)
+      ? trip
+      : null;
+  }
+
+  /** What the VIP company sees on opening its validation link: the service, and the form to fill in. */
+  async vipLinkPreview(
+    ref: string,
+    token: string,
+  ): Promise<{ state: 'invalid' | 'already' | 'ready'; summary?: string }> {
+    const trip = await this.vipLinkTrip(ref, token);
+    if (!trip) return { state: 'invalid' };
+    if (trip.vipConfirmedAt) return { state: 'already' };
+    const local = DateTime.fromJSDate(trip.pickupAt).setZone(trip.timezone ?? 'utc');
+    return {
+      state: 'ready',
+      summary: `${local.toFormat('dd/MM/yyyy HH:mm')} — ${trip.passengerName}${trip.flightNumber ? ` — flight ${trip.flightNumber}` : ''}`,
+    };
+  }
+
+  /** The VIP company validates: meeting point and contact number are mandatory. */
+  async confirmByVipLink(
+    ref: string,
+    token: string,
+    meetingPoint: string,
+    phone: string,
+  ): Promise<{ outcome: 'confirmed' | 'already' | 'invalid' } | { outcome: 'missing'; message: string }> {
+    const trip = await this.vipLinkTrip(ref, token);
+    if (!trip) return { outcome: 'invalid' };
+    if (trip.vipConfirmedAt) return { outcome: 'already' };
+    const problem = vipValidationProblem(meetingPoint, phone);
+    if (problem) return { outcome: 'missing', message: problem };
+    await this.prisma.trip.update({
+      where: { id: trip.id },
+      data: { vipConfirmedAt: new Date(), vipMeetingPoint: meetingPoint.trim(), vipContactPhone: phone.trim() },
+    });
+    this.realtime.emitTripChanged(trip.ref);
+    return { outcome: 'confirmed' };
   }
 
   private async vipEmailContext(ref: string) {

@@ -414,6 +414,14 @@ model Trip {
   vipProviderId         String?
   /// Number of bags, asked when a VIP Meet & Greet service is booked.
   luggageCount          Int?
+  /// The request went to the VIP Meet & Greet company (explicit send).
+  vipEmailSentAt        DateTime?
+  /// The VIP company validated the service from the link in the email.
+  vipConfirmedAt        DateTime?
+  /// Where the VIP company meets the passenger — typed on their validation page.
+  vipMeetingPoint       String?
+  /// The VIP company's contact number on the day — typed on their validation page.
+  vipContactPhone       String?
   vipProvider           VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
   trainNumber           String?
   trainObservation      String?

@@ -92,6 +92,14 @@ export interface TripEntity {
   /** @nullable */
   vipProviderId: string | null;
   luggageCount: number | null;
+  /** @nullable */
+  vipEmailSentAt: string | null;
+  /** @nullable */
+  vipConfirmedAt: string | null;
+  /** @nullable */
+  vipMeetingPoint: string | null;
+  /** @nullable */
+  vipContactPhone: string | null;
   pickupIata: string | null;
   /** @nullable */
   dropoffIata: string | null;

@@ -72,11 +72,11 @@ export function buildVipEmail(
     `Ref: ${trip.ref}`,
     ...(direction ? [`Service: ${direction.kind} - ${direction.airport}`] : []),
     `Service date: ${local.toFormat('dd/MM/yyyy')}`,
-    `Service time: ${local.toFormat('HH:mm')} (${local.toFormat('hh:mm a')})`,
     `Flight: ${trip.flightNumber || DASH}`,
     `Lead passenger: ${trip.passengerName || DASH}`,
     `Number of passengers: ${trip.paxCount ?? DASH}`,
     `Number of bags: ${trip.luggageCount ?? DASH}`,
+    `Pickup time: ${local.toFormat('HH:mm')} (${local.toFormat('hh:mm a')})`,
     `Pickup location: ${trip.pickupLocation || DASH}`,
     `Drop-off: ${trip.dropoffLocation || DASH}`,
     ...(options.hasNameboardFile
@@ -85,7 +85,8 @@ export function buildVipEmail(
         ? ['', `Nameboard: ${trip.nameboard}`]
         : []),
     '',
-    'Please confirm you can take care of this service.',
+    'Please confirm you can take care of this service using the validation link below.',
+    'The meeting point and a contact number on the day are mandatory to validate it.',
     '',
     'Thank you,',
     '',
@@ -98,4 +99,25 @@ export function buildVipEmail(
     subject: `VIP MEET & GREET - ${trip.ref}${direction ? ` - ${direction.airport}` : ''}`,
     body: lines.join('\n'),
   };
+}
+
+/** The fields that, once changed, make an old validation link stop working. */
+export function vipFingerprint(trip: {
+  pickupAt: Date;
+  flightNumber: string | null;
+  passengerName: string;
+  paxCount: number | null;
+  luggageCount: number | null;
+  pickupLocation: string;
+  vipProviderId: string | null;
+}): string {
+  return JSON.stringify([
+    trip.vipProviderId,
+    trip.pickupAt.getTime(),
+    trip.flightNumber ?? '',
+    trip.passengerName,
+    trip.paxCount,
+    trip.luggageCount,
+    trip.pickupLocation,
+  ]);
 }

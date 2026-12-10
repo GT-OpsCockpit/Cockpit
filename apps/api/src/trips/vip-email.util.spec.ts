@@ -28,11 +28,16 @@ describe('buildVipEmail', () => {
   it('carries the date, time, flight, lead passenger, people and bags', () => {
     expect(draft.body).toContain('Service: Arrival - CDG');
     expect(draft.body).toContain('Service date: 10/12/2026');
-    expect(draft.body).toContain('Service time: 09:30 (09:30 AM)');
+    expect(draft.body).toContain('Pickup time: 09:30 (09:30 AM)');
     expect(draft.body).toContain('Flight: AF1234');
     expect(draft.body).toContain('Lead passenger: Alice Martin');
     expect(draft.body).toContain('Number of passengers: 3');
     expect(draft.body).toContain('Number of bags: 5');
+  });
+
+  it('asks for the validation, meeting point and contact number being mandatory', () => {
+    expect(draft.body).toContain('validation link');
+    expect(draft.body).toContain('meeting point and a contact number');
   });
 
   it('says the welcome board is attached when a file goes with it', () => {

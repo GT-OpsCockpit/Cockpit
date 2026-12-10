@@ -12,6 +12,7 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { Public } from '../common/decorators/public.decorator';
 import { TripsService } from './trips.service';
 import { chauffeurPage } from './chauffeur-page.util';
+import { vipMessagePage, vipValidationPage } from './vip-link.util';
 import {
   partnerAvailablePage,
   partnerDeclinedPage,
@@ -186,3 +187,58 @@ const INVALID_PAGE = () =>
     message:
       'The booking has changed or been reassigned. Please use the latest email you received, or contact the dispatch team.',
   });
+
+// The page behind the validation link of a VIP Meet & Greet request: the
+// provider gives a meeting point and a contact number (both mandatory).
+@ApiExcludeController()
+@Controller('vip-links')
+export class VipLinksController {
+  constructor(private readonly tripsService: TripsService) {}
+
+  @Public()
+  @Get(':ref/confirm')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  async page(@Param('ref') ref: string, @Query('t') token = ''): Promise<string> {
+    const result = await this.tripsService.vipLinkPreview(ref, token);
+    if (result.state === 'invalid') return INVALID_PAGE();
+    if (result.state === 'already') {
+      return vipMessagePage({
+        title: 'Service already validated',
+        message: `VIP Meet & Greet ${ref} is validated. Thank you.`,
+      });
+    }
+    return vipValidationPage({
+      ref,
+      summary: result.summary ?? '',
+      action: `/api/vip-links/${encodeURIComponent(ref)}/confirm?t=${encodeURIComponent(token)}`,
+    });
+  }
+
+  @Public()
+  @Post(':ref/confirm')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  async confirm(
+    @Param('ref') ref: string,
+    @Query('t') token = '',
+    @Body() body: { meetingPoint?: string; phone?: string },
+  ): Promise<string> {
+    const meetingPoint = String(body?.meetingPoint ?? '');
+    const phone = String(body?.phone ?? '');
+    const result = await this.tripsService.confirmByVipLink(ref, token, meetingPoint, phone);
+    if (result.outcome === 'invalid') return INVALID_PAGE();
+    if (result.outcome === 'missing') {
+      return vipValidationPage({
+        ref,
+        summary: '',
+        action: `/api/vip-links/${encodeURIComponent(ref)}/confirm?t=${encodeURIComponent(token)}`,
+        meetingPoint,
+        phone,
+        error: result.message,
+      });
+    }
+    return vipMessagePage({
+      title: result.outcome === 'confirmed' ? 'Service validated' : 'Service already validated',
+      message: `Thank you — VIP Meet & Greet ${ref} is validated.`,
+    });
+  }
+}
