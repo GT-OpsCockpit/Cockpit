@@ -49,7 +49,16 @@ export function VipServiceField({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, selectedId, providers.map((p) => p.id).join(',')])
 
-  if (providers.length === 0) return null
+  if (!loaded) return null
+  // An airport is on the booking but nobody is registered for it: say so, rather than showing nothing.
+  if (providers.length === 0) {
+    return (
+      <div className={`text-muted-foreground flex items-center gap-2 text-sm ${className ?? ''}`}>
+        <Checkbox disabled checked={false} aria-label="VIP M&G Service" />
+        VIP M&amp;G Service — no provider registered for {codes.join(' / ')}.
+      </div>
+    )
+  }
 
   return (
     <FormField

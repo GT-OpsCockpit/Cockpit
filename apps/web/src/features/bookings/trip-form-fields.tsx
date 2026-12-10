@@ -53,6 +53,8 @@ import { flightCheckBlocker, tripFormRules } from './trip-form-rules'
 import { MAX_FILE_SIZE, NameboardUploadDialog } from './nameboard-upload-dialog'
 import { VipServiceField } from './vip-service-field'
 import { NAMEBOARD_BUTTON_WIDTH, NameboardLogoButton } from './nameboard-logo-button'
+
+const NAMEBOARD_LOCKED_HINT = 'The nameboard applies to a pickup at an airport or a train station.'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
 import { clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
@@ -1116,8 +1118,7 @@ export function TripFormFields({
                       {...field}
                     />
                   </FormControl>
-                  {rules.nameboardApplies && (
-                    <>
+                  <>
                       {/* A pre-made sign. A saved booking uploads it at once;
                           a booking being created holds it until it exists. */}
                       {trip ? (
@@ -1126,7 +1127,14 @@ export function TripFormFields({
                           variant="outline"
                           size="sm"
                           className={NAMEBOARD_BUTTON_WIDTH}
-                          title={trip.nameboardUrl ? 'Replace the uploaded nameboard' : 'Upload a pre-made nameboard'}
+                          disabled={!rules.nameboardApplies}
+                          title={
+                            !rules.nameboardApplies
+                              ? NAMEBOARD_LOCKED_HINT
+                              : trip.nameboardUrl
+                                ? 'Replace the uploaded nameboard'
+                                : 'Upload a pre-made nameboard'
+                          }
                           onClick={() => setNameboardUploadOpen(true)}
                         >
                           <Folder className="size-4" aria-hidden="true" />
@@ -1138,8 +1146,9 @@ export function TripFormFields({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className={NAMEBOARD_BUTTON_WIDTH}
-                            title="Upload a pre-made nameboard"
+                            className={cn(NAMEBOARD_BUTTON_WIDTH, !rules.nameboardApplies && 'pointer-events-none opacity-50')}
+                            title={rules.nameboardApplies ? 'Upload a pre-made nameboard' : NAMEBOARD_LOCKED_HINT}
+                            aria-disabled={!rules.nameboardApplies}
                             asChild
                           >
                             <label className="cursor-pointer">
@@ -1149,6 +1158,7 @@ export function TripFormFields({
                                 type="file"
                                 accept="image/*,.pdf"
                                 className="hidden"
+                                disabled={!rules.nameboardApplies}
                                 onChange={(event: ChangeEvent<HTMLInputElement>) => {
                                   const picked = event.target.files?.[0] ?? null
                                   if (picked && picked.size > MAX_FILE_SIZE) {
@@ -1169,6 +1179,8 @@ export function TripFormFields({
                         trip={trip}
                         name={form.watch('nameboard')?.trim() || form.watch('passengerName')}
                         onPending={onPendingNameboardFileChange}
+                        disabled={!rules.nameboardApplies}
+                        disabledHint={NAMEBOARD_LOCKED_HINT}
                       />
                       {/* The sign on file (or about to be attached), in a new page. */}
                       {(() => {
@@ -1199,8 +1211,7 @@ export function TripFormFields({
                       {!trip && pendingNameboardFile && (
                         <span className="text-muted-foreground text-sm">{pendingNameboardFile.name}</span>
                       )}
-                    </>
-                  )}
+                  </>
                 </div>
                 {rules.nameboardRequired && <FormDescription>Mandatory for an airport or station pickup.</FormDescription>}
                 <FormMessage />
@@ -1417,11 +1428,12 @@ export function TripFormFields({
             required
             className="col-span-3 lg:col-span-4"
           />
+          {/* Level with the price input (below its label), not with the label. */}
           <FormField
             control={form.control}
             name="noVat"
             render={({ field }) => (
-              <FormItem className="col-span-3 flex flex-row items-center gap-2 lg:col-span-4">
+              <FormItem className="col-span-6 flex h-9 flex-row items-center gap-2 space-y-0 self-start lg:col-span-8 lg:mt-[22px]">
                 <FormControl>
                   <Checkbox
                     checked={!!field.value || isOutsideFrance(countryCode)}
@@ -1429,16 +1441,16 @@ export function TripFormFields({
                     onCheckedChange={(checked) => field.onChange(checked === true)}
                   />
                 </FormControl>
-                <span className="text-sm">No VAT</span>
+                <span className="text-sm font-medium">No VAT</span>
                 <span className="text-muted-foreground text-xs">
                   {isOutsideFrance(countryCode)
-                    ? '(automatic outside France — art. 259 A, 4° CGI)'
-                    : '(art. 259 A, 4° CGI — the price is final, no VAT is added)'}
+                    ? 'Automatic outside France — art. 259 A, 4° CGI'
+                    : 'Art. 259 A, 4° CGI — the price is final, no VAT is added'}
                 </span>
               </FormItem>
             )}
           />
-          <p className="text-muted-foreground col-span-3 text-xs lg:col-span-4">
+          <p className="text-muted-foreground col-span-6 text-xs lg:col-span-12">
             {invoicePreview(priceEur, hours, service, priceExVat, noVat, countryCode)}
           </p>
           {subContractor && (

@@ -21,11 +21,16 @@ export function NameboardLogoButton({
   trip,
   name,
   onPending,
+  disabled = false,
+  disabledHint,
 }: {
   trip?: TripEntity | null
   /** The name printed under the logo: the sign's, or the passenger's when it has none. */
   name: string
   onPending?: (file: File | null) => void
+  /** The sign does not apply to this booking (not an airport or station pickup). */
+  disabled?: boolean
+  disabledHint?: string
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -66,8 +71,8 @@ export function NameboardLogoButton({
         variant="outline"
         size="sm"
         className={NAMEBOARD_BUTTON_WIDTH}
-        title="Upload a logo: it is printed with the passenger name"
-        disabled={busy || (!trip && !onPending)}
+        title={disabled && disabledHint ? disabledHint : 'Upload a logo: it is printed with the passenger name'}
+        disabled={busy || disabled || (!trip && !onPending)}
         onClick={() => input.current?.click()}
       >
         {busy ? <Spinner /> : <Target className="size-4" aria-hidden="true" />}
