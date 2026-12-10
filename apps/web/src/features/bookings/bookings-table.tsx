@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Calendar, Check } from 'lucide-react'
+import { Calendar, Check, Eye } from 'lucide-react'
 import type { TripEntity } from '@cockpit/shared/api'
 import { cn } from '@/lib/utils'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -53,35 +53,37 @@ export function BookingsTable({
   onResetFilters,
 }: BookingsTableProps) {
   const isLocal = variant === 'local'
-  const colSpan = 10
+  const colSpan = 11
 
   return (
     <TableCard>
-      <Table className="table-fixed">
+      <Table className="min-w-0 md:table-fixed">
         <colgroup>
-          <col className="w-[9%]" />
-          <col className="w-[8%]" />
-          <col className="w-[11%]" />
-          <col className="w-[35%]" />
-          <col className="w-[6%]" />
-          <col className="w-[5%]" />
-          <col className="w-[4%]" />
-          <col className="w-[6%]" />
-          <col className="w-[10%]" />
-          <col className="w-[6%]" />
+          <col className="md:w-[9%]" />
+          <col className="hidden md:table-column md:w-[8%]" />
+          <col className="md:w-[11%]" />
+          <col className="md:w-[32%]" />
+          <col className="hidden md:table-column md:w-[6%]" />
+          <col className="hidden md:table-column md:w-[5%]" />
+          <col className="hidden md:table-column md:w-[4%]" />
+          <col className="hidden md:table-column md:w-[6%]" />
+          <col className="hidden md:table-column md:w-[10%]" />
+          <col className="hidden md:table-column md:w-[6%]" />
+          <col className="md:w-[3%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
             <TableHead>Pickup</TableHead>
-            <TableHead>REF</TableHead>
+            <TableHead className="hidden md:table-cell">REF</TableHead>
             <TableHead>Cust / Pax</TableHead>
             <TableHead>Itinerary</TableHead>
-            <TableHead>Vehicle</TableHead>
-            <TableHead>Reg Nbr</TableHead>
-            <TableHead>Sub-C</TableHead>
-            <TableHead>Driver</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Action</TableHead>
+            <TableHead className="hidden md:table-cell">Vehicle</TableHead>
+            <TableHead className="hidden md:table-cell">Reg Nbr</TableHead>
+            <TableHead className="hidden md:table-cell">Sub-C</TableHead>
+            <TableHead className="hidden md:table-cell">Driver</TableHead>
+            <TableHead className="hidden md:table-cell">Status</TableHead>
+            <TableHead className="hidden md:table-cell">Action</TableHead>
+            <TableHead className="bg-card sticky right-0 z-10 w-12" aria-label="View" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -111,8 +113,9 @@ export function BookingsTable({
                 <TableRow key={trip.ref} className={cn(rowClass)}>
                   <TableCell className="whitespace-nowrap text-xs">
                     <PickupTime trip={trip} />
+                    <div className="text-muted-foreground mt-0.5 text-[10px] md:hidden">{trip.ref}</div>
                   </TableCell>
-                  <TableCell className="text-xs font-medium">{trip.ref}</TableCell>
+                  <TableCell className="hidden text-xs font-medium md:table-cell">{trip.ref}</TableCell>
                   <TableCell className="text-xs">
                     <div className="max-w-[14rem] truncate" title={customerTitle(account)}>
                       {account.primary}
@@ -122,13 +125,17 @@ export function BookingsTable({
                     </div>
                     <PassengerLine trip={trip} />
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-xs whitespace-normal"><Itinerary trip={trip} /></TableCell>
-                  <TableCell className="text-xs">
+                  <TableCell className="text-muted-foreground text-xs whitespace-normal"><Itinerary trip={trip} />
+                    <div className="mt-1 md:hidden">
+                      <StatusBadge trip={trip} onAdvance={onAdvance} />
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden text-xs md:table-cell">
                     {trip.vehicleType?.name ?? '—'}
                     <br />
                     <span className="text-muted-foreground text-[9.5px]">{trip.paxCount ?? '?'} pax</span>
                   </TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">
+                  <TableCell className="hidden text-xs whitespace-nowrap md:table-cell">
                     {isLocal ? (
                       <AssignCell trip={trip} onAssign={onAssign}>
                         {fleetVehicleLabel(trip)}
@@ -137,15 +144,15 @@ export function BookingsTable({
                       '—'
                     )}
                   </TableCell>
-                  <TableCell className="text-center text-xs">
+                  <TableCell className="hidden text-center text-xs md:table-cell">
                     {trip.subContractor ? <Check className="mx-auto size-3.5" aria-label="Sub-contracted" /> : '—'}
                   </TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">
+                  <TableCell className="hidden text-xs whitespace-nowrap md:table-cell">
                     <AssignCell trip={trip} onAssign={onAssign}>
                       {isLocal ? shortDriverName(driverName) : (driverName ?? '—')}
                     </AssignCell>
                   </TableCell>
-                  <TableCell className="text-xs">
+                  <TableCell className="hidden text-xs md:table-cell">
                     <StatusBadge trip={trip} onAdvance={onAdvance} />
                     {trip.cancellationFee && trip.cancellationFee !== 'FREE' && (
                       <div className="text-muted-foreground text-[9.5px]">
@@ -160,7 +167,20 @@ export function BookingsTable({
                     onDispatch={onDispatch}
                     onNameboard={onNameboard}
                     onAssign={onAssign}
+                    cellClassName="hidden md:table-cell"
                   />
+                  <TableCell className="bg-card sticky right-0 z-10 text-center">
+                    <a
+                      href={`/bookings/${trip.ref}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`View ${trip.ref}`}
+                      aria-label={`View ${trip.ref}`}
+                      className="text-primary hover:bg-accent inline-flex size-9 items-center justify-center rounded-md md:size-7"
+                    >
+                      <Eye className="size-4" />
+                    </a>
+                  </TableCell>
                 </TableRow>
               )
             })

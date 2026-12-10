@@ -28,7 +28,8 @@ export function FilterField({
   children: React.ReactNode
 }) {
   return (
-    <div className={cn('grid gap-1.5', className)}>
+    // On a phone the fixed widths of the desktop bar give way to two fields a row.
+    <div className={cn('grid gap-1.5', className, className && 'max-sm:w-[calc(50%-0.375rem)]')}>
       <Label htmlFor={htmlFor} className="text-muted-foreground text-xs font-medium">
         {label}
       </Label>

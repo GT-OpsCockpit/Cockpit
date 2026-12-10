@@ -6,11 +6,12 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative w-full overflow-x-auto overscroll-x-contain"
     >
+      {/* On a small screen the table keeps a readable width and slides sideways. */}
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full min-w-[60rem] caption-bottom text-sm md:min-w-0", className)}
         {...props}
       />
     </div>

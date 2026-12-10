@@ -4,6 +4,7 @@ import { queryClient } from '@/lib/query-client'
 import { LoginPage } from '@/features/auth/login-page'
 import { AppShell } from '@/components/layout/app-shell'
 import { BookingsPage } from '@/features/bookings/bookings-page'
+import { BookingDetailPage } from '@/features/bookings/booking-detail-page'
 import { ClientsPage } from '@/features/clients/clients-page'
 import { PassengersPage } from '@/features/passengers/passengers-page'
 import { DriversPage } from '@/features/drivers/drivers-page'
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/bookings" replace /> },
       { path: 'bookings', element: <BookingsPage /> },
+      { path: 'bookings/:ref', element: <BookingDetailPage /> },
       { path: 'clients', element: <ClientsPage /> },
       { path: 'passengers', element: <PassengersPage /> },
       { path: 'drivers', element: <DriversPage /> },

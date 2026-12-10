@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useRef, type KeyboardEvent } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
-import { LogOut } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { LogOut, Menu, X } from 'lucide-react'
 import cockpitLogo from '@/assets/cockpit-logo.png'
 import cockpitPhoto from '@/assets/cockpit-photo.jpg'
 import { useAuthControllerLogout, useAuthControllerMe } from '@cockpit/shared/api'
@@ -30,6 +30,16 @@ export function AppShell() {
   const { data: me } = useAuthControllerMe()
   const logout = useAuthControllerLogout()
   const navRef = useRef<HTMLElement>(null)
+  // The menu of a small screen: a drawer opened by the burger button.
+  const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => setMenuOpen(false), [pathname])
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [menuOpen])
 
   // The nav can overflow its width once every section is added (or on
   // narrower windows). A plain vertical mouse-wheel scroll doesn't move a
@@ -81,23 +91,33 @@ export function AppShell() {
             it's a normal first item in the centred block below rather than
             something that only appears once there's enough spare margin to
             hold it. */}
-        <div className="flex h-20 items-center">
-          <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-4 px-4">
-            <div className="flex items-center gap-6">
+        <div className="flex h-14 items-center md:h-20">
+          <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-2 px-2 md:gap-4 md:px-4">
+            <div className="flex min-w-0 items-center gap-2 md:gap-6">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shrink-0 md:hidden"
+                aria-label="Open the menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+              >
+                <Menu className="size-6" />
+              </Button>
               <span className="flex shrink-0 items-center gap-2">
                 <img
                   src={cockpitPhoto}
                   alt=""
-                  className="h-12 w-12 rounded object-cover"
+                  className="hidden h-12 w-12 rounded object-cover md:block"
                 />
-                <img src={cockpitLogo} alt="Cockpit" className="h-[34px] w-auto" />
+                <img src={cockpitLogo} alt="Cockpit" className="h-7 w-auto md:h-[34px]" />
               </span>
 
               <nav
                 ref={navRef}
                 tabIndex={0}
                 onKeyDown={handleNavKeyDown}
-                className="flex items-center overflow-x-auto text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [scrollbar-width:thin]"
+                className="hidden items-center overflow-x-auto text-sm font-medium outline-none md:flex focus-visible:ring-[3px] focus-visible:ring-ring/50 [scrollbar-width:thin]"
               >
                 {NAV_ITEMS.map((item, index) => (
                   <Fragment key={item.to}>
@@ -156,7 +176,42 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[1800px] px-4 py-6">
+      {/* The menu of a small screen. */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/40"
+            aria-label="Close the menu"
+            onClick={() => setMenuOpen(false)}
+          />
+          <nav className="bg-card absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-1 overflow-y-auto p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between">
+              <img src={cockpitLogo} alt="Cockpit" className="h-7 w-auto" />
+              <Button variant="ghost" size="icon" aria-label="Close the menu" onClick={() => setMenuOpen(false)}>
+                <X className="size-5" />
+              </Button>
+            </div>
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    'text-muted-foreground flex min-h-11 items-center gap-3 rounded-md px-3 text-base font-medium transition-colors',
+                    'active:bg-blue-500/10',
+                    isActive && 'nav-link-active',
+                  )
+                }
+              >
+                <item.icon className="size-5" />
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      )}
+      <main className="mx-auto max-w-[1800px] px-2 py-4 md:px-4 md:py-6">
         <Outlet />
       </main>
     </div>

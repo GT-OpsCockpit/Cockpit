@@ -70,13 +70,14 @@ export function TripActionsCell({
   onDispatch,
   onNameboard,
   onAssign,
-}: TripRowActions & { trip: TripEntity }) {
+  cellClassName,
+}: TripRowActions & { trip: TripEntity; cellClassName?: string }) {
   // Whether a Reg Nbr is expected before sending — asked of the booking itself
   // rather than taken from the caller, so a list that doesn't split Local from
   // Farm-out (Planning) can't get it wrong.
   const isLocal = isLocalTrip(trip)
   return (
-    <TableCell className="whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+    <TableCell className={cn('whitespace-nowrap', cellClassName)} onClick={(e) => e.stopPropagation()}>
       <div className="-ml-3 flex gap-0.5">
         <Button variant="ghost" size="icon-xs" title="Edit" onClick={() => onEdit(trip)}>
           <Pencil className="size-3.5" />
