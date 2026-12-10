@@ -62,14 +62,14 @@ export function BookingsTable({
           <col className="md:w-[9%]" />
           <col className="hidden md:table-column md:w-[8%]" />
           <col className="md:w-[11%]" />
-          <col className="md:w-[32%]" />
+          <col className="md:w-[35%]" />
           <col className="hidden md:table-column md:w-[6%]" />
           <col className="hidden md:table-column md:w-[5%]" />
           <col className="hidden md:table-column md:w-[4%]" />
           <col className="hidden md:table-column md:w-[6%]" />
           <col className="hidden md:table-column md:w-[10%]" />
           <col className="hidden md:table-column md:w-[6%]" />
-          <col className="md:w-[3%]" />
+          <col className="w-12 md:hidden" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -83,7 +83,7 @@ export function BookingsTable({
             <TableHead className="hidden md:table-cell">Driver</TableHead>
             <TableHead className="hidden md:table-cell">Status</TableHead>
             <TableHead className="hidden md:table-cell">Action</TableHead>
-            <TableHead className="bg-card sticky right-0 z-10 w-12" aria-label="View" />
+            <TableHead className="w-12 md:hidden" aria-label="View" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -169,14 +169,14 @@ export function BookingsTable({
                     onAssign={onAssign}
                     cellClassName="hidden md:table-cell"
                   />
-                  <TableCell className="bg-card sticky right-0 z-10 text-center">
+                  <TableCell className="px-1 text-center md:hidden">
                     <a
                       href={`/bookings/${trip.ref}`}
                       target="_blank"
                       rel="noreferrer"
                       title={`View ${trip.ref}`}
                       aria-label={`View ${trip.ref}`}
-                      className="text-primary hover:bg-accent inline-flex size-9 items-center justify-center rounded-md md:size-7"
+                      className="text-primary hover:bg-accent inline-flex size-9 items-center justify-center rounded-md"
                     >
                       <Eye className="size-4" />
                     </a>
