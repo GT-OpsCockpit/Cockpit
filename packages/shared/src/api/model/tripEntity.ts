@@ -103,6 +103,11 @@ export interface TripEntity {
   vipContactPhone: string | null;
   /** @nullable */
   partnerEmailBody: string | null;
+  /** @nullable */
+  vipPriceEur: string | null;
+  vipPriceIncVat: boolean;
+  /** @nullable */
+  vipVatRate: string | null;
   pickupIata: string | null;
   /** @nullable */
   dropoffIata: string | null;

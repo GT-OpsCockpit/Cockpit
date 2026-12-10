@@ -105,8 +105,9 @@ function toTripDto(values: TripFormValues): CreateTripDto {
     billing: values.billing,
     flightNumber: values.flightNumber || undefined,
     bufferTime: values.bufferTime,
-    fboAddress: values.fboAddress || undefined,
-    tailNbr: values.tailNbr || undefined,
+    // A commercial flight number takes precedence over the FBO / tail number (private aviation).
+    fboAddress: values.flightNumber?.trim() ? undefined : values.fboAddress || undefined,
+    tailNbr: values.flightNumber?.trim() ? undefined : values.tailNbr || undefined,
     trainNumber: values.trainNumber || undefined,
     trainObservation: values.trainObservation || undefined,
     nameboard: values.nameboard || undefined,

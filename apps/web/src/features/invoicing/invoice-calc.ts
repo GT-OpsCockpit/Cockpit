@@ -47,7 +47,7 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
   return invoice.trips
     .map(({ trip }) => trip)
     .sort((a, b) => a.pickupAt.localeCompare(b.pickupAt))
-    .map((trip) => {
+    .flatMap((trip) => {
       const rate = trip.priceEur != null ? Number(trip.priceEur) : null
       // A price entered excluding VAT is the net itself; an older one is
       // VAT-included and shown without its VAT; a booking with no VAT (ticked, or outside France) is final.
@@ -62,7 +62,7 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
       // An ASD without hours is billed at its bare rate, so its quantity is 1 too.
       const quantity = asdTotal({ rate, hours: trip.hours, service: trip.service }) != null ? Number(trip.hours) : 1
       const local = pickupLocalInstant(trip)
-      return {
+      const row: InvoiceLineRow = {
         ref: trip.ref,
         date: local.toISODate() ?? '',
         time: local.toFormat('HH:mm'),
@@ -77,5 +77,21 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
         gross,
         noVat: exempt,
       }
+      // A VIP Meet & Greet is its own line, with its own VAT (20 % in France, none elsewhere).
+      const vip = vipLineRow(trip, row)
+      return vip ? [row, vip] : [row]
     })
+}
+
+/** The "VIP Meet & Greet" line that follows a booking's own line, or null when none was booked. */
+function vipLineRow(trip: InvoiceEntity['trips'][number]['trip'], base: InvoiceLineRow): InvoiceLineRow | null {
+  if (!trip.vipPriceEur) return null
+  const vatRate = Number(trip.vipVatRate ?? 0)
+  const noVat = vatRate === 0
+  const { net, vat, gross } = invoiceAmounts(
+    Number(trip.vipPriceEur),
+    { noVat, priceExVat: !trip.vipPriceIncVat },
+    vatRate,
+  )
+  return { ...base, category: 'VIP Meet & Greet', unitPrice: net, quantity: 1, net, vat, gross, noVat }
 }

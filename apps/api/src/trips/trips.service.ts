@@ -1,3 +1,6 @@
+import { GeoService } from '../geo/geo.service';
+import { COUNTRIES } from '../common/constants/countries';
+import { VIP_FRENCH_VAT_RATE, vipRetailAmount, type VipRateForPrice } from './vip-price.util';
 import {
   BadRequestException,
   ConflictException,
@@ -199,6 +202,7 @@ export class TripsService {
     private readonly storage: StorageService,
     private readonly partnerMailer: PartnerMailerService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
+    private readonly geo: GeoService,
   ) {}
 
   list(query: ListTripsQueryDto): Promise<TripEntity[]> {
@@ -1175,11 +1179,13 @@ export class TripsService {
         ? await this.findReservedVehicle(driver.id, dto.vehicleType)
         : null;
 
-    let vipProvider: { rates: { airportIata: string }[] } | null = null;
+    let vipProvider:
+      | { phone: string; countryCode: string; pricesIncludeVat: boolean; rates: VipRateForPrice[] }
+      | null = null;
     if (dto.vipProviderId) {
       vipProvider = await this.prisma.vipProvider.findUnique({
         where: { id: dto.vipProviderId },
-        include: { rates: { select: { airportIata: true } } },
+        include: { rates: true },
       });
       if (!vipProvider) {
         throw new BadRequestException('VIP M&G provider not found.');
@@ -1209,9 +1215,45 @@ export class TripsService {
       previousVip?.confirmed && previousVip.providerId === dto.vipProviderId ? previousVip : null;
     resolved.data.instructions = withVipNote(
       resolved.data.instructions ?? null,
-      direction ? vipDriverNote(direction.kind, keep) : null,
+      direction ? vipDriverNote(direction.kind, keep, vipProvider?.phone) : null,
     );
+
+    // The M&G is billed on its own invoice line: its retail price (the
+    // provider's grid for this many passengers and bags, mark-up applied) is
+    // fixed in euros now, at the rate of the day.
+    const price =
+      vipProvider && direction
+        ? await this.vipPriceFor(vipProvider, direction, dto.paxCount ?? 1, dto.luggageCount ?? 0)
+        : null;
+    resolved.data.vipPriceEur = price?.eur ?? null;
+    resolved.data.vipPriceIncVat = price?.incVat ?? false;
+    resolved.data.vipVatRate = price?.vatRate ?? null;
     return resolved;
+  }
+
+  /** The M&G price in euros, with its VAT rule — null when there is nothing to bill or no rate for the airport. */
+  private async vipPriceFor(
+    provider: { countryCode: string; pricesIncludeVat: boolean; rates: VipRateForPrice[] },
+    direction: { kind: 'Arrival' | 'Departure'; airport: string },
+    pax: number,
+    bags: number,
+  ): Promise<{ eur: number; incVat: boolean; vatRate: number } | null> {
+    const rate = provider.rates.find((r) => r.airportIata.toUpperCase() === direction.airport);
+    if (!rate) return null;
+    const amount = vipRetailAmount(rate, direction.kind, pax, bags);
+    const currency = COUNTRIES.find((c) => c.code === provider.countryCode)?.currency ?? 'EUR';
+    let eur = amount;
+    if (currency !== 'EUR') {
+      try {
+        const fx = await this.geo.fxRate(currency);
+        eur = Math.round(amount * Number(fx.eurPerUnit) * 100) / 100;
+      } catch (err) {
+        this.logger.warn(`VIP M&G price not converted from ${currency}: ${(err as Error).message}`);
+        return null;
+      }
+    }
+    const france = provider.countryCode === 'FR';
+    return { eur, incVat: france && provider.pricesIncludeVat, vatRate: france ? VIP_FRENCH_VAT_RATE : 0 };
   }
 
   /**
@@ -1444,7 +1486,7 @@ export class TripsService {
         vipMeetingPoint: null,
         vipContactPhone: null,
         ...(vipDirection(trip, provider.airports) && {
-          instructions: withVipNote(trip.instructions, vipDriverNote(vipDirection(trip, provider.airports)!.kind)),
+          instructions: withVipNote(trip.instructions, vipDriverNote(vipDirection(trip, provider.airports)!.kind, null, provider.phone)),
         }),
       },
     });
@@ -1476,7 +1518,8 @@ export class TripsService {
       where: { id: trip.vipProviderId },
       include: { rates: { select: { airportIata: true } } },
     });
-    return vipDirection(trip, (provider?.rates ?? []).map((r) => r.airportIata));
+    const direction = vipDirection(trip, (provider?.rates ?? []).map((r) => r.airportIata));
+    return direction ? { ...direction, providerPhone: provider?.phone ?? null } : null;
   }
 
   /** What the VIP company sees on opening its validation link: the service, and the form to fill in. */
@@ -1526,7 +1569,11 @@ export class TripsService {
         ...(direction && {
           instructions: withVipNote(
             trip.instructions,
-            vipDriverNote(direction.kind, { meetingPoint: meeting || null, phone: phone.trim() || null }),
+            vipDriverNote(
+              direction.kind,
+              { meetingPoint: meeting || null, phone: phone.trim() || null },
+              direction.providerPhone,
+            ),
           ),
         }),
       },
@@ -1598,6 +1645,7 @@ export class TripsService {
       provider: {
         name: provider.name,
         email: provider.email,
+        phone: provider.phone,
         airports: provider.rates.map((r) => r.airportIata),
       },
       attachment,

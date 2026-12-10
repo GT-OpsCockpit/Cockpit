@@ -1,9 +1,14 @@
 export interface MarginInput {
   priceEur?: number | null;
   partnerRateEur?: number | null;
+  /** Kept for callers that still pass it; the margin no longer depends on the country. */
   countryCode?: string | null;
-  /** The retail price is entered excluding VAT (no VAT to strip abroad). */
+  /** The retail price is a final "No VAT" price: taken as it is. */
+  noVat?: boolean | null;
+  /** The retail price is entered excluding VAT (false: it includes VAT, which is stripped). */
   priceExVat?: boolean | null;
+  /** The partner rate is quoted gross (incl. VAT): its VAT is stripped. */
+  partnerRateIncVat?: boolean | null;
 }
 
 export function marginPercent(input: MarginInput): number | null;

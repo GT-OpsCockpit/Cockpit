@@ -95,7 +95,10 @@ describe('driver Info note', () => {
   it('names the direction, then the meeting point and contact once validated', () => {
     expect(vipDriverNote('Arrival')).toBe('Meet & Greet Service - Arrival');
     expect(vipDriverNote('Departure', { meetingPoint: 'Hall 2F', phone: '+33612345678' })).toBe(
-      'Meet & Greet Service - Departure - Meeting point: Hall 2F - Contact: +33612345678',
+      'Meet & Greet Service - Departure - Meeting point: Hall 2F - On-site contact: +33612345678',
+    );
+    expect(vipDriverNote('Arrival', null, '+33 4 93 00 00 00')).toBe(
+      'Meet & Greet Service - Arrival - Provider phone: +33 4 93 00 00 00',
     );
   });
 
@@ -103,7 +106,7 @@ describe('driver Info note', () => {
     const first = withVipNote('Child seat', vipDriverNote('Arrival'));
     expect(first).toBe('Child seat\nMeet & Greet Service - Arrival');
     const validated = withVipNote(first, vipDriverNote('Arrival', { meetingPoint: 'Hall 2F', phone: '+33 6' }));
-    expect(validated).toBe('Child seat\nMeet & Greet Service - Arrival - Meeting point: Hall 2F - Contact: +33 6');
+    expect(validated).toBe('Child seat\nMeet & Greet Service - Arrival - Meeting point: Hall 2F - On-site contact: +33 6');
     expect(withVipNote(validated, null)).toBe('Child seat');
     expect(withVipNote(null, vipDriverNote('Departure'))).toBe('Meet & Greet Service - Departure');
     expect(withVipNote('Meet & Greet Service - Arrival', null)).toBeNull();

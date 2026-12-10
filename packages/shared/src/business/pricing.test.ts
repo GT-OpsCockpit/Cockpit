@@ -47,9 +47,28 @@ describe('invoiceAmounts', () => {
   })
 })
 
-describe('marginPercent with a price excluding VAT', () => {
-  it('compares the price itself with the partner rate, abroad too', () => {
-    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, countryCode: 'CH', priceExVat: true })).toBeCloseTo(25)
+describe('marginPercent, between net amounts', () => {
+  it('compares the net retail price with the net partner rate', () => {
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, priceExVat: true })).toBeCloseTo(25)
+  })
+
+  it('strips the VAT from a retail price entered incl. VAT, in France as abroad', () => {
+    // 200 gross -> 181.82 net; (181.82 - 150) / 181.82 = 17.5 %
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, priceExVat: false })).toBeCloseTo(17.5)
+  })
+
+  it('strips the VAT from a partner rate quoted gross', () => {
+    // 165 gross -> 150 net; (200 - 150) / 200 = 25 %
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 165, priceExVat: true, partnerRateIncVat: true })).toBeCloseTo(25)
+  })
+
+  it('takes a "No VAT" final price as it is', () => {
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, noVat: true, priceExVat: false })).toBeCloseTo(25)
+  })
+
+  it('is null while a rate is missing or the retail price is zero', () => {
+    expect(marginPercent({ priceEur: 200, partnerRateEur: null })).toBeNull()
+    expect(marginPercent({ priceEur: 0, partnerRateEur: 10 })).toBeNull()
   })
 })
 

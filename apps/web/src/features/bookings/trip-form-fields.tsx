@@ -4,7 +4,6 @@ import { CalendarDays, CircleCheck, Clock, Eye, Folder, Info, MapPin, Plane, Tri
 import { useFormState, type UseFormReturn } from 'react-hook-form'
 import {
   getBaseUrl,
-  geoControllerFboLookup,
   geoControllerFlightCheck,
   geoControllerFxRate,
   geoControllerGeocodeTz,
@@ -634,7 +633,7 @@ export function TripFormFields({
   const rules = tripFormRules(
     { service, countryCode, area, pickupLocation, dropoffLocation, pickupIata, dropoffIata,
       pickupIsAirport, dropoffIsAirport, flightNumber, tailNbr,
-      pickupDate, pickupTime, pickupTimezone, priceEur, priceExVat, partnerRateEur, hours },
+      pickupDate, pickupTime, pickupTimezone, priceEur, priceExVat, noVat, partnerRateEur, partnerRateIncVat: partnerGross, hours },
     trip,
   )
 
@@ -1577,16 +1576,13 @@ function LocationField({
   // in — and that an FBO address already typed is never overwritten — is
   // applyBookingEdit's, so it can be asserted without rendering a form.
   const locate = async (result: LocatedAddress, address: string) => {
-    // Airport pickup: the handling agent's (FBO) address comes from the
-    // directory, as the legacy's Flight info popup did (common.js:1544).
-    // `found: false` just means this airport isn't in the directory yet.
-    const fbo = name === 'pickupLocation' && result.isAirport ? await geoControllerFboLookup({ q: address }) : undefined
-    const patch = applyEdit({ kind: 'geocode', field: name, result, fbo })
-
-    const fboName = patch.fboAddress === undefined ? null : (fbo?.name ?? null)
+    // The FBO address is never pre-filled from the directory: the flight and
+    // FBO details of a new booking start empty.
+    applyEdit({ kind: 'geocode', field: name, result })
+    void address
     setHint(
       result.isAirport
-        ? `Airport detected${result.iata ? ` (${result.iata})` : ''}${result.tz ? ` — ${result.tz}` : ''}${fboName ? ` · FBO pre-filled (${fboName})` : ''}`
+        ? `Airport detected${result.iata ? ` (${result.iata})` : ''}${result.tz ? ` — ${result.tz}` : ''}`
         : result.tz,
     )
   }
@@ -1754,7 +1750,19 @@ function FlightInfoFields({
             </FormLabel>
             <div className="flex gap-1">
               <FormControl>
-                <Input placeholder="AF1234" {...field} />
+                <Input
+                  placeholder="AF1234"
+                  {...field}
+                  onChange={(event) => {
+                    field.onChange(event)
+                    // A commercial flight takes precedence: FBO and tail number
+                    // (private aviation) are emptied, not just greyed out.
+                    if (event.target.value.trim()) {
+                      form.setValue('fboAddress', '', { shouldDirty: true })
+                      form.setValue('tailNbr', '', { shouldDirty: true })
+                    }
+                  }}
+                />
               </FormControl>
               <Button type="button" variant="outline" size="sm" disabled={checking} onClick={checkFlight}>
                 {checking ? '…' : 'Check'}

@@ -22,12 +22,21 @@ function amountInfo(trip: TripEntity): { main: string; rule: string } {
   if (amount == null) return { main: '–', rule: '' }
   const exempt = isVatExempt(trip)
   const { net, gross } = invoiceAmounts(amount, { noVat: exempt, priceExVat: trip.priceExVat })
+  // The VIP Meet & Greet is billed on its own line, with its own VAT.
+  const vipRate = Number(trip.vipVatRate ?? 0)
+  const vip = trip.vipPriceEur
+    ? invoiceAmounts(Number(trip.vipPriceEur), { noVat: vipRate === 0, priceExVat: !trip.vipPriceIncVat }, vipRate)
+    : null
+  const vipNote = vip ? ` · + VIP M&G ${vip.gross.toFixed(2)} € gross (own line)` : ''
   if (exempt) {
-    return { main: `${gross.toFixed(2)} €`, rule: isOutsideFrance(trip.countryCode) ? 'No VAT (outside France)' : 'No VAT' }
+    return {
+      main: `${gross.toFixed(2)} €`,
+      rule: `${isOutsideFrance(trip.countryCode) ? 'No VAT (outside France)' : 'No VAT'}${vipNote}`,
+    }
   }
   return {
     main: `${net.toFixed(2)} € net`,
-    rule: `${gross.toFixed(2)} € gross · ${trip.priceExVat ? 'entered excl. VAT' : 'entered incl. VAT'}`,
+    rule: `${gross.toFixed(2)} € gross · ${trip.priceExVat ? 'entered excl. VAT' : 'entered incl. VAT'}${vipNote}`,
   }
 }
 

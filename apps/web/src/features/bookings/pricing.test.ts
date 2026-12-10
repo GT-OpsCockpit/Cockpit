@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { asdTotal, marginPercent, retailCurrency } from '@cockpit/shared'
 
 describe('marginPercent', () => {
-  // France: no VAT adjustment — (retail − partner) / retail.
-  it('compares raw amounts for a French booking', () => {
-    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, countryCode: 'FR' })).toBeCloseTo(25)
+  // Net against net: a retail price entered excluding VAT is the net itself.
+  it('compares the amounts as they are when the retail price is excl. VAT', () => {
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, priceExVat: true })).toBeCloseTo(25)
   })
 
-  // Abroad: French VAT is stripped from the retail price first, because a
-  // foreign partner's rate carries none. 200/1.1 = 181.82, minus 150 → 17.5%.
-  it('strips French VAT from the retail price abroad', () => {
-    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, countryCode: 'CH' })).toBeCloseTo(17.5, 1)
+  // Entered incl. VAT: its VAT is stripped first, in France as abroad.
+  // 200/1.1 = 181.82, minus 150 → 17.5%.
+  it('strips the VAT from a retail price entered incl. VAT', () => {
+    expect(marginPercent({ priceEur: 200, partnerRateEur: 150, priceExVat: false })).toBeCloseTo(17.5, 1)
   })
 
   it('is negative when the partner costs more than the booking earns', () => {

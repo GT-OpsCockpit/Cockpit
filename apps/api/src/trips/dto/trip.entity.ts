@@ -101,6 +101,11 @@ export class TripBaseEntity {
   vipMeetingPoint: string | null;
   vipContactPhone: string | null;
   partnerEmailBody: string | null;
+  @ApiProperty({ type: 'string', nullable: true })
+  vipPriceEur: Prisma.Decimal | null;
+  vipPriceIncVat: boolean;
+  @ApiProperty({ type: 'string', nullable: true })
+  vipVatRate: Prisma.Decimal | null;
   subContractor: boolean;
   partnerId: string | null;
   directPartnerId: string | null;

@@ -227,7 +227,9 @@ describe('applyBookingEdit — geocode', () => {
     })
   })
 
-  it('pre-fills the FBO address the directory knows', () => {
+  // A new booking starts with the flight and FBO details empty: the dispatcher
+  // types what applies, the directory never fills them in.
+  it('never pre-fills the FBO address', () => {
     const patch = applyBookingEdit(
       draft(),
       {
@@ -236,31 +238,6 @@ describe('applyBookingEdit — geocode', () => {
         result: geocode(),
         fbo: { found: true, name: 'Swissport', fbo: '1 Terminal Aviation, Nice' },
       },
-      meta,
-    )
-    expect(patch.fboAddress).toBe('1 Terminal Aviation, Nice')
-  })
-
-  // The field stays editable, so an address the dispatcher already typed is
-  // theirs — the directory never overwrites it.
-  it('never overwrites an FBO address already typed', () => {
-    const patch = applyBookingEdit(
-      draft({ fboAddress: 'Hand-typed handling agent' }),
-      {
-        kind: 'geocode',
-        field: 'pickupLocation',
-        result: geocode(),
-        fbo: { found: true, name: 'Swissport', fbo: '1 Terminal Aviation, Nice' },
-      },
-      meta,
-    )
-    expect(patch.fboAddress).toBeUndefined()
-  })
-
-  it('writes no FBO address when the airport is not in the directory', () => {
-    const patch = applyBookingEdit(
-      draft(),
-      { kind: 'geocode', field: 'pickupLocation', result: geocode(), fbo: { found: false, name: null, fbo: null } },
       meta,
     )
     expect(patch.fboAddress).toBeUndefined()

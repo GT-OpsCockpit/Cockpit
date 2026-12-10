@@ -198,13 +198,18 @@ describe('price hints', () => {
     expect(rules.partnerAsdTotal).toBeUndefined()
   })
 
-  it('shows the margin once both rates are in, French VAT stripped abroad', () => {
-    expect(tripFormRules(values({ countryCode: 'FR', priceEur: 200, partnerRateEur: 150 })).marginHint).toBe(
+  it('shows the margin between the net amounts once both rates are in', () => {
+    expect(tripFormRules(values({ priceEur: 200, priceExVat: true, partnerRateEur: 150 })).marginHint).toBe(
       '% Margin: 25.0 %',
     )
-    expect(tripFormRules(values({ countryCode: 'CH', priceEur: 200, partnerRateEur: 150 })).marginHint).toBe(
+    // Retail entered incl. VAT: its VAT is stripped first.
+    expect(tripFormRules(values({ priceEur: 200, priceExVat: false, partnerRateEur: 150 })).marginHint).toBe(
       '% Margin: 17.5 %',
     )
+    // Partner rate quoted gross: its VAT is stripped too.
+    expect(
+      tripFormRules(values({ priceEur: 200, priceExVat: true, partnerRateEur: 165, partnerRateIncVat: true })).marginHint,
+    ).toBe('% Margin: 25.0 %')
   })
 
   it('shows nothing rather than a misleading 0% while a rate is missing', () => {

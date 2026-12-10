@@ -18,6 +18,11 @@ export interface InvoiceTripRecordEntity {
   /** @nullable */
   partnerRateEur: string | null;
   /** @nullable */
+  vipPriceEur: string | null;
+  vipPriceIncVat: boolean;
+  /** @nullable */
+  vipVatRate: string | null;
+  /** @nullable */
   vehicleType: VehicleTypeEntity | null;
   id: string;
   ref: string;

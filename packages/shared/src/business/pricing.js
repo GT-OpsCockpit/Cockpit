@@ -1,32 +1,23 @@
 /**
- * Booking margin — ported from the legacy's updateMarginHint
- * (common.js:1286-1300). Two formulas depending on where the job happens:
- *
- * - France: margin = (retail − partner) / retail
- * - Abroad: margin = ((retail / 1.1) − partner) / (retail / 1.1)
- *   French VAT is stripped from the retail price before comparing, because a
- *   foreign partner's rate carries none to strip.
- *
- * The /1.1 is about VAT, not currency, so it holds unchanged now that both
- * amounts are stored in EUR (the legacy stored each in its own local
- * currency under a column named priceEur — see docs/LEGACY_PARITY_AUDIT.md).
+ * Booking margin: (retail net − partner net) / retail net, both amounts taken
+ * net of VAT. The retail price is net when entered excluding VAT (or when it is
+ * a "No VAT" final price), else its VAT is stripped; the partner rate is net
+ * unless quoted gross (incl. VAT), then its VAT is stripped too. The 10 % French
+ * VAT is the one the invoice applies to a transfer.
  *
  * Returns null when the margin isn't computable yet (no retail price, a zero
  * retail price, or no partner rate) — the caller shows nothing rather than
  * a misleading 0%.
  */
-const FRANCE_COUNTRY_CODE = 'FR';
 const FRENCH_VAT_MULTIPLIER = 1.1;
 
-export function marginPercent({ priceEur, partnerRateEur, countryCode, priceExVat }) {
+export function marginPercent({ priceEur, partnerRateEur, noVat, priceExVat, partnerRateIncVat }) {
   if (priceEur == null || partnerRateEur == null) return null;
   if (!Number.isFinite(priceEur) || !Number.isFinite(partnerRateEur)) return null;
   if (priceEur === 0) return null;
-  // A price entered excluding VAT is already the base; an older, VAT-included
-  // one has its VAT stripped abroad (see the formulas above).
-  const base =
-    priceExVat || countryCode === FRANCE_COUNTRY_CODE ? priceEur : priceEur / FRENCH_VAT_MULTIPLIER;
-  return ((base - partnerRateEur) / base) * 100;
+  const retailNetAmount = noVat || priceExVat !== false ? priceEur : priceEur / FRENCH_VAT_MULTIPLIER;
+  const partnerNetAmount = partnerRateIncVat ? partnerRateEur / FRENCH_VAT_MULTIPLIER : partnerRateEur;
+  return ((retailNetAmount - partnerNetAmount) / retailNetAmount) * 100;
 }
 
 /**

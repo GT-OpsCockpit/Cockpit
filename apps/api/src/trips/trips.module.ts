@@ -1,3 +1,4 @@
+import { GeoModule } from '../geo/geo.module';
 import { Module } from '@nestjs/common';
 import { TripsController } from './trips.controller';
 import { TripsService } from './trips.service';
@@ -21,6 +22,7 @@ import { MailerModule } from '../common/mailer/mailer.module';
     CompanyModule,
     StorageModule,
     MailerModule,
+    GeoModule,
   ],
   controllers: [TripsController, NameboardController,
     PartnerLinksController,

@@ -21,6 +21,7 @@ export interface TripForVipEmail {
 export interface VipProviderForEmail {
   name: string;
   email: string;
+  phone?: string;
   airports: string[];
 }
 
@@ -137,10 +138,12 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 export function vipDriverNote(
   kind: 'Arrival' | 'Departure',
   validated?: { meetingPoint: string | null; phone: string | null } | null,
+  providerPhone?: string | null,
 ): string {
   const parts = [`Meet & Greet Service - ${kind}`];
+  if (providerPhone) parts.push(`Provider phone: ${oneLine(providerPhone)}`);
   if (validated?.meetingPoint) parts.push(`Meeting point: ${oneLine(validated.meetingPoint)}`);
-  if (validated?.phone) parts.push(`Contact: ${oneLine(validated.phone)}`);
+  if (validated?.phone) parts.push(`On-site contact: ${oneLine(validated.phone)}`);
   return parts.join(' - ');
 }
 

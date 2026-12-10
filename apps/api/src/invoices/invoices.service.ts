@@ -137,6 +137,16 @@ export class InvoicesService {
         );
         totalHTRaw += net;
         totalTTCRaw += exempt ? net : net * (1 + vatRate);
+        // The VIP Meet & Greet is its own line, with its own VAT.
+        if (t.vipPriceEur) {
+          const vip = invoiceAmounts(
+            Number(t.vipPriceEur),
+            { noVat: !Number(t.vipVatRate), priceExVat: !t.vipPriceIncVat },
+            Number(t.vipVatRate ?? 0),
+          );
+          totalHTRaw += vip.net;
+          totalTTCRaw += vip.gross;
+        }
       }
       const totalHT = round2(totalHTRaw);
       const totalTTC = round2(totalTTCRaw);

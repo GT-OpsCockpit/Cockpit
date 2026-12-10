@@ -426,6 +426,12 @@ model Trip {
   vipContactPhone       String?
   /// The body of the last assignment / update email sent to the partner, to highlight what changed in the next one.
   partnerEmailBody      String?
+  /// The VIP Meet & Greet retail price in EUR (provider's grid for the pax and bags, mark-up applied, converted at the rate of the day the booking was saved) — billed as its own invoice line.
+  vipPriceEur           Decimal?
+  /// That amount includes VAT (the provider quotes incl. VAT, France only).
+  vipPriceIncVat        Boolean          @default(false)
+  /// VAT rate of that line: 0.20 for a provider in France, 0 elsewhere.
+  vipVatRate            Decimal?
   vipProvider           VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
   trainNumber           String?
   trainObservation      String?

@@ -153,14 +153,8 @@ export function applyBookingEdit(
         patch.countryCode = country.code
         patch.area = ''
       }
-      // Airport pickup: pre-fill the handling agent's (FBO) address from the
-      // directory, as the legacy's Flight info popup did (common.js:1544).
-      // `found: false` just means this airport isn't in the directory yet —
-      // the field stays editable, and an address already typed is never
-      // overwritten.
-      if (change.fbo?.found && change.fbo.fbo && !values.fboAddress?.trim()) {
-        patch.fboAddress = change.fbo.fbo
-      }
+      // The FBO address is never pre-filled: a new booking starts with the flight
+      // and FBO details empty, and the dispatcher types what applies.
       return patch
     }
   }

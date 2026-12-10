@@ -128,3 +128,30 @@ describe('invoiceLineRows', () => {
     expect(rows.find((r) => r.ref === 'R2')?.category).toBe('—')
   })
 })
+
+describe('invoiceLineRows — VIP Meet & Greet line', () => {
+  const withVip = (patch: Record<string, unknown>) => {
+    const trip = baseTrip({ ref: 'R-1', priceEur: '100', priceExVat: true, noVat: false, countryCode: 'FR', ...patch })
+    return invoiceLineRows(baseInvoice({ vatRate: '0.10', trips: [{ invoiceId: 'invoice-1', tripId: 'trip-1', trip }] }))
+  }
+
+  it('adds no line without a VIP service', () => {
+    expect(withVip({ vipPriceEur: null })).toHaveLength(1)
+  })
+
+  it('adds a line billed at 20 % VAT in France, excl. VAT', () => {
+    const rows = withVip({ vipPriceEur: '125', vipVatRate: '0.2', vipPriceIncVat: false })
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toMatchObject({ category: 'VIP Meet & Greet', net: 125, vat: 25, gross: 150, noVat: false })
+  })
+
+  it('takes the VAT out of an amount quoted incl. VAT', () => {
+    const rows = withVip({ vipPriceEur: '120', vipVatRate: '0.2', vipPriceIncVat: true })
+    expect(rows[1]).toMatchObject({ net: 100, vat: 20, gross: 120 })
+  })
+
+  it('has no VAT outside France', () => {
+    const rows = withVip({ vipPriceEur: '125', vipVatRate: '0' })
+    expect(rows[1]).toMatchObject({ net: 125, vat: 0, gross: 125, noVat: true })
+  })
+})

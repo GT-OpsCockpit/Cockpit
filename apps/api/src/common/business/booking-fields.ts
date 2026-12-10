@@ -139,6 +139,9 @@ export interface BookingColumns {
   dropoffIata: string | null;
   vipProviderId: string | null;
   luggageCount: number | null;
+  vipPriceEur?: number | null;
+  vipPriceIncVat?: boolean;
+  vipVatRate?: number | null;
 }
 
 export type BookingFields<TClient extends BookingClient> =
