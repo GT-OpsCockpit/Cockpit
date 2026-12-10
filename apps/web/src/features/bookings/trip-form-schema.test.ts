@@ -281,3 +281,43 @@ describe('tripFormSchema — the client price', () => {
     expect(tripFormSchema.safeParse(validBase({ priceEur: 90 })).success).toBe(true)
   })
 })
+
+describe('tripFormSchema — a VIP M&G service', () => {
+  const issuePathsOf = (values: TripFormValues) => {
+    const result = tripFormSchema.safeParse(values)
+    return result.success ? [] : result.error.issues.map((i) => String(i.path[0]))
+  }
+  // A drop-off in town: no airport on the drop-off side.
+  const vip = (overrides: Partial<TripFormValues> = {}) =>
+    validBase({
+      pickupIsAirport: true,
+      pickupIata: 'CDG',
+      flightNumber: 'AF1234',
+      nameboard: 'Jane Doe',
+      vipProviderId: 'vip-1',
+      luggageCount: 3,
+      ...overrides,
+    })
+
+  it('needs the number of bags once a provider is chosen', () => {
+    expect(issuePathsOf(vip({ luggageCount: undefined }))).toEqual(['luggageCount'])
+    expect(issuePathsOf(vip({ luggageCount: 0 }))).toEqual([])
+    expect(issuePathsOf(vip())).toEqual([])
+  })
+
+  it('asks nothing about bags when there is no VIP service', () => {
+    expect(issuePathsOf(vip({ vipProviderId: '', luggageCount: undefined }))).toEqual([])
+  })
+
+  it('needs the departure flight when the service ends at an airport', () => {
+    const departure = {
+      pickupIsAirport: false,
+      pickupIata: '',
+      dropoffIsAirport: true,
+      dropoffIata: 'CDG',
+      nameboard: '',
+    }
+    expect(issuePathsOf(vip({ ...departure, flightNumber: '' }))).toContain('flightNumber')
+    expect(issuePathsOf(vip({ ...departure, flightNumber: 'AF1234' }))).toEqual([])
+  })
+})

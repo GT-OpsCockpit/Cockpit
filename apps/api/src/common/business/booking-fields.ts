@@ -66,6 +66,7 @@ export interface BookingFieldsDto {
   pickupIata?: string;
   dropoffIata?: string;
   vipProviderId?: string;
+  luggageCount?: number;
 }
 
 /** The account the booking is for, as far as these rules are concerned. */
@@ -135,6 +136,7 @@ export interface BookingColumns {
   pickupIata: string | null;
   dropoffIata: string | null;
   vipProviderId: string | null;
+  luggageCount: number | null;
 }
 
 export type BookingFields<TClient extends BookingClient> =
@@ -188,6 +190,19 @@ export function resolveBookingFields<TClient extends BookingClient>(
     return invalid(
       'Airport pickup: flightNumber is required, or tailNbr and fboAddress for a private flight',
     );
+  }
+
+  // A VIP Meet & Greet provider needs the number of bags, and — when the
+  // service ends with a drop-off at an airport — the departure flight.
+  if (dto.vipProviderId) {
+    if (dto.luggageCount === undefined || dto.luggageCount === null) {
+      return invalid('luggageCount is required for a VIP M&G service');
+    }
+    if (dto.dropoffIata?.trim() && !dto.flightNumber?.trim()) {
+      return invalid(
+        'A VIP M&G service ending at an airport needs the departure flight: flightNumber is required',
+      );
+    }
   }
 
   // Unlike the legacy (which stored any free-text vehicleType string with
@@ -302,6 +317,7 @@ export function resolveBookingFields<TClient extends BookingClient>(
       pickupIata: dto.pickupIata || null,
       dropoffIata: dto.dropoffIata || null,
       vipProviderId: dto.vipProviderId || null,
+      luggageCount: dto.luggageCount ?? null,
     },
   };
 }

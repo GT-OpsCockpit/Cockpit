@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { Checkbox } from '@/components/ui/checkbox'
-import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form'
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useVipProvidersList, type VipProviderEntity } from '@/features/vip-providers/vip-providers-api'
 import type { TripFormValues } from './trip-form-schema'
@@ -61,7 +62,10 @@ export function VipServiceField({
               <FormControl>
                 <Checkbox
                   checked={!!field.value}
-                  onCheckedChange={(checked) => field.onChange(checked === true ? providers[0].id : '')}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked === true ? providers[0].id : '')
+                    if (checked !== true) form.setValue('luggageCount', undefined, { shouldDirty: true })
+                  }}
                 />
               </FormControl>
               VIP M&amp;G Service
@@ -83,6 +87,29 @@ export function VipServiceField({
                     ))}
                   </SelectContent>
                 </Select>
+                <FormField
+                  control={form.control}
+                  name="luggageCount"
+                  render={({ field: bags }) => (
+                    <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                      <FormLabel className="after:text-destructive after:-ml-1 after:content-['*']">
+                        Number of bags
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={0}
+                          step={1}
+                          className="w-24"
+                          {...bags}
+                          value={bags.value ?? ''}
+                          onChange={(e) => bags.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </>
             )}
           </div>

@@ -44,6 +44,9 @@ import {
   buildSubcontractEmail,
   type TripForSubcontractEmail,
 } from './subcontract-email.util';
+import { buildVipEmail } from './vip-email.util';
+import { SendVipEmailDto } from './dto/send-vip-email.dto';
+import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
 import {
   SubcontractEmailKind,
   SubcontractEmailQueryDto,
@@ -1343,6 +1346,73 @@ export class TripsService {
       this.realtime.emitTripChanged(trip.ref);
     }
     return { ok: true, to, ...whatsapp };
+  }
+
+  /**
+   * The request to the VIP Meet & Greet company of a booking — the draft the
+   * dispatcher reviews before it is sent (see sendVipEmail).
+   */
+  async vipEmail(ref: string): Promise<VipEmailEntity> {
+    const { trip, provider, attachment } = await this.vipEmailContext(ref);
+    const company = await this.company.get();
+    const draft = buildVipEmail(trip, provider, {
+      companyName: company.name ?? null,
+      hasNameboardFile: !!attachment,
+    });
+    return { ...draft, attachmentName: attachment?.filename ?? null };
+  }
+
+  /**
+   * Sends it, from the partner mailbox, with the welcome board attached. Like
+   * the sub-contract email: always an explicit click, only the subject and body
+   * come from the caller — the address and the file are the booking's own.
+   */
+  async sendVipEmail(ref: string, dto: SendVipEmailDto): Promise<VipEmailSentEntity> {
+    const { provider, attachment } = await this.vipEmailContext(ref);
+    await this.partnerMailer.send(
+      provider.email,
+      dto.subject,
+      dto.body,
+      undefined,
+      attachment ? [attachment] : undefined,
+    );
+    return { ok: true, to: provider.email, attached: !!attachment };
+  }
+
+  private async vipEmailContext(ref: string) {
+    const trip = await this.findByRefOrThrow(ref);
+    if (!trip.vipProviderId) {
+      throw new BadRequestException('This booking has no VIP M&G service.');
+    }
+    const provider = await this.prisma.vipProvider.findUnique({
+      where: { id: trip.vipProviderId },
+      include: { rates: { select: { airportIata: true } } },
+    });
+    if (!provider) throw new NotFoundException('VIP M&G provider not found.');
+
+    let attachment:
+      | { filename: string; content: Buffer; contentType: string }
+      | undefined;
+    if (trip.nameboardUrl?.startsWith(`${NAMEBOARD_URL_PREFIX}/`)) {
+      const filename = basename(trip.nameboardUrl);
+      const stored = await this.storage.get(`${NAMEBOARD_KEY_PREFIX}/${filename}`);
+      const chunks: Buffer[] = [];
+      for await (const chunk of stored.stream) chunks.push(Buffer.from(chunk as Uint8Array));
+      attachment = {
+        filename: `nameboard-${trip.ref}${extname(filename)}`,
+        content: Buffer.concat(chunks),
+        contentType: stored.contentType,
+      };
+    }
+    return {
+      trip,
+      provider: {
+        name: provider.name,
+        email: provider.email,
+        airports: provider.rates.map((r) => r.airportIata),
+      },
+      attachment,
+    };
   }
 
   /** The WhatsApp copy of a partner email: who it reached, or why it did not. */

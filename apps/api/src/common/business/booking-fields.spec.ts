@@ -170,6 +170,40 @@ describe('resolveBookingFields', () => {
       });
     });
 
+    describe('a VIP M&G service', () => {
+      it('needs the number of bags', () => {
+        expect(
+          messageOf(resolveBookingFields(dto({ vipProviderId: 'vip-1' }), deps())),
+        ).toBe('luggageCount is required for a VIP M&G service');
+      });
+
+      it('accepts a number of bags, zero included', () => {
+        for (const luggageCount of [0, 3]) {
+          expect(
+            messageOf(
+              resolveBookingFields(dto({ vipProviderId: 'vip-1', luggageCount }), deps()),
+            ),
+          ).toBeNull();
+        }
+      });
+
+      it('needs the departure flight when it ends with a drop-off at an airport', () => {
+        const input = { vipProviderId: 'vip-1', luggageCount: 2, dropoffIata: 'CDG' };
+        expect(messageOf(resolveBookingFields(dto(input), deps()))).toBe(
+          'A VIP M&G service ending at an airport needs the departure flight: flightNumber is required',
+        );
+        expect(
+          messageOf(resolveBookingFields(dto({ ...input, flightNumber: 'AF1234' }), deps())),
+        ).toBeNull();
+      });
+
+      it('asks for nothing more when there is no VIP service', () => {
+        expect(
+          messageOf(resolveBookingFields(dto({ dropoffIata: 'CDG' }), deps())),
+        ).toBeNull();
+      });
+    });
+
     it('refuses a vehicle type that matches no vehicle type on file', () => {
       expect(
         messageOf(

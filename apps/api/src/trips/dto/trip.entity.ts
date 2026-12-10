@@ -92,6 +92,7 @@ export class TripBaseEntity {
   pickupIata: string | null;
   dropoffIata: string | null;
   vipProviderId: string | null;
+  luggageCount: number | null;
   subContractor: boolean;
   partnerId: string | null;
   directPartnerId: string | null;

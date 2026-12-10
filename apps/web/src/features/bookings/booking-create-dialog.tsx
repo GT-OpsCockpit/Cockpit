@@ -19,6 +19,7 @@ import { uploadNameboard } from './nameboard-upload-dialog'
 import { tripFormDefaults, tripFormSchema, type TripFormValues } from './trip-form-schema'
 import { dispatchReadiness } from './booking-draft'
 import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
+import { VipEmailDialog } from './vip-email-dialog'
 import { toCreateTripDto } from './trip-form-mapping'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
 import type { CopyOptions } from './booking-duplicate'
@@ -139,6 +140,8 @@ export function BookingCreateDialog({
   const dispatchDriver = useTripsControllerDispatchDriver()
   // Outlives afterCreate()'s onOpenChange(false) — see SubcontractEmailDialog.
   const [emailTarget, setEmailTarget] = useState<SubcontractEmailTarget | null>(null)
+  // The request to the booking's VIP Meet & Greet company, once it is created.
+  const [vipEmailRef, setVipEmailRef] = useState<string | null>(null)
 
   // Whether this draft can go straight out to a driver — and, when it cannot,
   // why: the button being greyed out was the form's one silent dead end. The
@@ -160,6 +163,7 @@ export function BookingCreateDialog({
       if (values.subContractor) {
         setEmailTarget({ ref: trip.ref, kind: 'assigned' })
       }
+      if (values.vipProviderId) setVipEmailRef(trip.ref)
       afterCreate()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error during creation.'))
@@ -181,6 +185,7 @@ export function BookingCreateDialog({
       if (values.subContractor) {
         setEmailTarget({ ref: trip.ref, kind: 'assigned' })
       }
+      if (values.vipProviderId) setVipEmailRef(trip.ref)
       afterCreate()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error during creation.'))
@@ -200,6 +205,7 @@ export function BookingCreateDialog({
       await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
       if (copySource.subContractor) setEmailTarget({ ref: trip.ref, kind: 'assigned' })
+      if (copySource.vipProviderId) setVipEmailRef(trip.ref)
       try {
         const refs = await createCopies(copySource, options)
         toast.success(`${refs.length} ${options.kind === 'return' ? 'return' : 'duplicate'} booking${refs.length === 1 ? '' : 's'} created: ${refs.join(', ')}.`)
@@ -283,6 +289,7 @@ export function BookingCreateDialog({
       onConfirm={onCreateWithCopies}
     />
     <SubcontractEmailDialog target={emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
+    <VipEmailDialog tripRef={vipEmailRef} onOpenChange={(open) => !open && setVipEmailRef(null)} />
     </>
   )
 }

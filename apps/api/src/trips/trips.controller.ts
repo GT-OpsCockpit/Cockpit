@@ -44,6 +44,8 @@ import {
   SubcontractEmailSentEntity,
 } from './dto/subcontract-email.entity';
 import { SendSubcontractEmailDto } from './dto/send-subcontract-email.dto';
+import { SendVipEmailDto } from './dto/send-vip-email.dto';
+import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
 
 @Controller('trips')
 export class TripsController {
@@ -96,6 +98,21 @@ export class TripsController {
     @Body() dto: SendSubcontractEmailDto,
   ): Promise<SubcontractEmailSentEntity> {
     return this.tripsService.sendSubcontractEmail(ref, dto);
+  }
+
+  // The request to the booking's VIP Meet & Greet company: the draft to review,
+  // then the real send (welcome board attached) — never automatic.
+  @Get(':ref/vip-email')
+  vipEmail(@Param('ref') ref: string): Promise<VipEmailEntity> {
+    return this.tripsService.vipEmail(ref);
+  }
+
+  @Post(':ref/vip-email')
+  sendVipEmail(
+    @Param('ref') ref: string,
+    @Body() dto: SendVipEmailDto,
+  ): Promise<VipEmailSentEntity> {
+    return this.tripsService.sendVipEmail(ref, dto);
   }
 
   @Patch(':ref/assign')

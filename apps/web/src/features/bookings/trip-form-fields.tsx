@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type ChangeEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { CalendarDays, CircleCheck, Clock, Eye, Info, MapPin, Plane, TriangleAlert, User, ArrowLeftRight } from 'lucide-react'
+import { CalendarDays, CircleCheck, Clock, Eye, Folder, Info, MapPin, Plane, TriangleAlert, User, ArrowLeftRight } from 'lucide-react'
 import { useFormState, type UseFormReturn } from 'react-hook-form'
 import {
   getBaseUrl,
@@ -1110,7 +1110,7 @@ export function TripFormFields({
                 <div className="flex flex-wrap items-center gap-2">
                   <FormControl>
                     <Input
-                      className="w-auto min-w-48 flex-1"
+                      className="w-56 shrink-0"
                       placeholder="Name on the sign"
                       disabled={!rules.nameboardApplies}
                       {...field}
@@ -1129,8 +1129,8 @@ export function TripFormFields({
                           title={trip.nameboardUrl ? 'Replace the uploaded nameboard' : 'Upload a pre-made nameboard'}
                           onClick={() => setNameboardUploadOpen(true)}
                         >
-                          <span aria-hidden="true">📁</span>
-                          Upload
+                          <Folder className="size-4" aria-hidden="true" />
+                          Upload nameboard
                         </Button>
                       ) : (
                         onPendingNameboardFileChange && (
@@ -1143,8 +1143,8 @@ export function TripFormFields({
                             asChild
                           >
                             <label className="cursor-pointer">
-                              <span aria-hidden="true">📁</span>
-                              Upload
+                              <Folder className="size-4" aria-hidden="true" />
+                              Upload nameboard
                               <input
                                 type="file"
                                 accept="image/*,.pdf"
@@ -1171,13 +1171,16 @@ export function TripFormFields({
                         onPending={onPendingNameboardFileChange}
                       />
                       {/* The sign on file (or about to be attached), in a new page. */}
-                      {(trip?.nameboardUrl || (!trip && pendingNameboardFile)) && (
+                      {(() => {
+                        const hasFile = !!(trip?.nameboardUrl || (!trip && pendingNameboardFile))
+                        return (
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
                           className={NAMEBOARD_BUTTON_WIDTH}
-                          title="Open the nameboard in a new page"
+                          disabled={!hasFile}
+                          title={hasFile ? 'Open the nameboard in a new page' : 'No nameboard file yet'}
                           onClick={() => {
                             if (trip?.nameboardUrl) {
                               window.open(`${getBaseUrl()}${trip.nameboardUrl}`, '_blank', 'noopener')
@@ -1191,7 +1194,8 @@ export function TripFormFields({
                           <Eye className="size-4" aria-hidden="true" />
                           Preview
                         </Button>
-                      )}
+                        )
+                      })()}
                       {!trip && pendingNameboardFile && (
                         <span className="text-muted-foreground text-sm">{pendingNameboardFile.name}</span>
                       )}
@@ -1649,6 +1653,8 @@ function FlightInfoFields({
   className?: string
 }) {
   const [checking, setChecking] = useState(false)
+  // A VIP M&G service ending at an airport (a departure) needs the departure flight.
+  const vipDeparture = !!form.watch('vipProviderId') && !!form.watch('dropoffIata')
   // The "flight details required" errors are shown on one full-width line under
   // the cells, never inside them: a message inside a cell makes it taller than
   // its neighbours and drags the whole row out of alignment.
@@ -1704,7 +1710,7 @@ function FlightInfoFields({
         name="flightNumber"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>
+            <FormLabel className={cn(vipDeparture && REQUIRED_MARK)}>
               <Plane className="size-4" aria-hidden="true" />
               Flight number
             </FormLabel>

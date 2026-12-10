@@ -104,6 +104,7 @@ export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {
     nameboard: null,
     nameboardUrl: null,
     vipProviderId: null,
+    luggageCount: null,
     pickupIata: null,
     dropoffIata: null,
     subContractor: false,

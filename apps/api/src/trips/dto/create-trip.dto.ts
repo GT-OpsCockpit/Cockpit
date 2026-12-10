@@ -134,6 +134,12 @@ export class CreateTripDto {
   @IsString()
   vipProviderId?: string;
 
+  /** Number of bags — required with a VIP M&G service. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  luggageCount?: number;
+
   @IsOptional()
   @IsString()
   trainNumber?: string;

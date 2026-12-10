@@ -412,6 +412,8 @@ model Trip {
   dropoffIata           String?
   /// The VIP Meet & Greet provider booked for this trip (an airport pickup or drop-off one is registered for).
   vipProviderId         String?
+  /// Number of bags, asked when a VIP Meet & Greet service is booked.
+  luggageCount          Int?
   vipProvider           VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
   trainNumber           String?
   trainObservation      String?

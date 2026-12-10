@@ -46,6 +46,8 @@ export interface CreateTripDto {
   trainObservation?: string;
   /** The VIP Meet & Greet provider booked for this trip, when one is registered for its airport. */
   vipProviderId?: string;
+  /** Number of bags — required with a VIP M&G service. */
+  luggageCount?: number;
   pickupIata?: string;
   dropoffIata?: string;
   /**

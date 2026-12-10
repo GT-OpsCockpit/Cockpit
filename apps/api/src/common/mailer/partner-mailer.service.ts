@@ -42,6 +42,7 @@ export class PartnerMailerService implements OnModuleInit {
     subject: string,
     body: string,
     html?: string,
+    attachments?: { filename: string; content: Buffer; contentType?: string }[],
   ): Promise<void> {
     if (!this.transporter) {
       throw new ServiceUnavailableException(
@@ -57,6 +58,7 @@ export class PartnerMailerService implements OnModuleInit {
       subject,
       text: body,
       ...(html ? { html } : {}),
+      ...(attachments?.length ? { attachments } : {}),
     });
   }
 }

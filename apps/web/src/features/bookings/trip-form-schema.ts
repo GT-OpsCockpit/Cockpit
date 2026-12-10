@@ -56,6 +56,8 @@ export const tripFormSchema = z
     nameboard: z.string().optional(),
     // The VIP M&G provider booked for this trip ('' = none).
     vipProviderId: z.string().optional(),
+    // Number of bags — asked once a VIP M&G provider is chosen.
+    luggageCount: z.number().int('Whole number of bags.').min(0, 'Number of bags cannot be negative.').optional(),
     pickupIata: z.string().optional(),
     dropoffIata: z.string().optional(),
     pickupTimezone: z.string().optional(),
@@ -120,6 +122,24 @@ export const tripFormSchema = z
           code: 'custom',
           path: ['fboAddress'],
           message: 'Private flight: the FBO address is required.',
+        })
+      }
+    }
+    // A VIP M&G service needs the number of bags, and — when it ends with a
+    // drop-off at an airport (a departure) — the departure flight.
+    if (data.vipProviderId) {
+      if (data.luggageCount === undefined || Number.isNaN(data.luggageCount)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['luggageCount'],
+          message: 'Number of bags is required for a VIP M&G service.',
+        })
+      }
+      if (data.dropoffIata?.trim() && !data.flightNumber?.trim()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['flightNumber'],
+          message: 'Departure flight is required for a VIP M&G service ending at an airport.',
         })
       }
     }
