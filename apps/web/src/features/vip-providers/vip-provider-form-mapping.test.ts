@@ -9,6 +9,7 @@ const provider: VipProviderEntity = {
   countryCode: 'FR',
   email: 'contact@parisvip.fr',
   phone: '+33612345678',
+  pricesIncludeVat: false,
   rates: [
     {
       airportIata: 'CDG',
@@ -18,6 +19,7 @@ const provider: VipProviderEntity = {
       extraPaxRate: 50,
       extraLuggageRate: 20.5,
       markUpPercent: 15,
+      sameForDepartures: true,
     },
     {
       airportIata: 'ORY',
@@ -27,6 +29,13 @@ const provider: VipProviderEntity = {
       extraPaxRate: 40,
       extraLuggageRate: 15,
       markUpPercent: 20,
+      sameForDepartures: false,
+      departureBaseRate: 200,
+      departurePaxIncluded: 3,
+      departureLuggageIncluded: 4,
+      departureExtraPaxRate: 45,
+      departureExtraLuggageRate: 18,
+      departureMarkUpPercent: 25,
     },
   ],
   createdAt: '2026-12-08T00:00:00.000Z',
@@ -34,21 +43,37 @@ const provider: VipProviderEntity = {
 }
 
 describe('VIP provider form', () => {
-  it('round-trips a provider, each airport keeping its own rates', () => {
+  it('round-trips a provider, each airport keeping its own arrivals and departures grids', () => {
     const dto = toVipProviderDto(vipProviderToFormValues(provider))
     expect(dto).toEqual({
       name: provider.name,
       countryCode: provider.countryCode,
       email: provider.email,
       phone: provider.phone,
+      pricesIncludeVat: false,
       rates: provider.rates,
     })
+  })
+
+  it('sends no departures grid when they are the same as the arrivals', () => {
+    const values = vipProviderToFormValues(provider)
+    values.rates[1] = { ...values.rates[1], sameForDepartures: true }
+    const rate = toVipProviderDto(values).rates[1]
+    expect(rate.sameForDepartures).toBe(true)
+    expect(rate.departureBaseRate).toBeUndefined()
+    expect(rate.departureMarkUpPercent).toBeUndefined()
   })
 
   it('sends the airport codes upper-case', () => {
     const values = vipProviderToFormValues(provider)
     values.rates[0].airportIata = ' cdg '
     expect(toVipProviderDto(values).rates[0].airportIata).toBe('CDG')
+  })
+
+  it('keeps "incl. VAT" only for a provider in France', () => {
+    const values = { ...vipProviderToFormValues(provider), pricesIncludeVat: true }
+    expect(toVipProviderDto(values).pricesIncludeVat).toBe(true)
+    expect(toVipProviderDto({ ...values, countryCode: 'MC' }).pricesIncludeVat).toBe(false)
   })
 
   it('shows the United States as one country with its Area, and stores the state code', () => {
@@ -88,6 +113,35 @@ describe('VIP provider form', () => {
         'rates.0.extraPaxRate',
         'rates.0.extraLuggageRate',
         'rates.0.markUpPercent',
+      ]),
+    )
+    // Departures are the same as the arrivals by default: nothing to fill in there.
+    expect(paths.some((p) => p.includes('departure'))).toBe(false)
+  })
+
+  it('asks for the departures grid, field by field, once it is not the same as the arrivals', () => {
+    const values = vipProviderToFormValues(provider)
+    values.rates[0] = {
+      ...values.rates[0],
+      sameForDepartures: false,
+      departureBaseRate: '',
+      departurePaxIncluded: '',
+      departureLuggageIncluded: '',
+      departureExtraPaxRate: '',
+      departureExtraLuggageRate: '',
+      departureMarkUpPercent: '',
+    }
+    const result = vipProviderFormSchema.safeParse(values)
+    expect(result.success).toBe(false)
+    const paths = result.success ? [] : result.error.issues.map((i) => i.path.join('.'))
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'rates.0.departureBaseRate',
+        'rates.0.departurePaxIncluded',
+        'rates.0.departureLuggageIncluded',
+        'rates.0.departureExtraPaxRate',
+        'rates.0.departureExtraLuggageRate',
+        'rates.0.departureMarkUpPercent',
       ]),
     )
   })

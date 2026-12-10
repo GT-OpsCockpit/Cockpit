@@ -11,7 +11,7 @@ import type { VipProviderEntity } from './vip-providers-api'
 const quoted = (rate: number, markUp: number, currency: string) =>
   formatAmount(retailPrice(String(rate), String(markUp)) ?? 0, currency)
 
-/** One row per airport a provider serves: the same provider shows once for each, with that airport's own rates. */
+/** One row per airport a provider serves (two when departures differ from arrivals), each with its own rates. */
 export function VipProvidersTable({
   providers,
   loading,
@@ -71,12 +71,34 @@ export function VipProvidersTable({
             </TableRow>
           ) : (
             providers.flatMap((provider) =>
-              provider.rates.map((rate) => {
+              provider.rates.flatMap((rate) => {
                 const currency = currencyOf(provider.countryCode)
-                return (
-                  <TableRow key={`${provider.id}-${rate.airportIata}`}>
+                // France only: prices may be quoted incl. VAT (TTC); everywhere else they are excl. VAT (HT).
+                const vatTag = provider.pricesIncludeVat ? 'TTC' : 'HT'
+                // One row when departures cost the same as arrivals, else one per direction.
+                const lines = rate.sameForDepartures
+                  ? [{ direction: 'Arr. & Dep.', grid: rate }]
+                  : [
+                      { direction: 'Arrivals', grid: rate },
+                      {
+                        direction: 'Departures',
+                        grid: {
+                          baseRate: rate.departureBaseRate ?? 0,
+                          paxIncluded: rate.departurePaxIncluded ?? 0,
+                          luggageIncluded: rate.departureLuggageIncluded ?? 0,
+                          extraPaxRate: rate.departureExtraPaxRate ?? 0,
+                          extraLuggageRate: rate.departureExtraLuggageRate ?? 0,
+                          markUpPercent: rate.departureMarkUpPercent ?? 0,
+                        },
+                      },
+                    ]
+                return lines.map(({ direction, grid }) => (
+                  <TableRow key={`${provider.id}-${rate.airportIata}-${direction}`}>
                     <TableCell className="text-xs font-medium">{provider.name}</TableCell>
-                    <TableCell className="text-xs font-medium">{rate.airportIata}</TableCell>
+                    <TableCell className="text-xs">
+                      <div className="font-medium">{rate.airportIata}</div>
+                      <div className="text-muted-foreground whitespace-nowrap text-[10px]">{direction}</div>
+                    </TableCell>
                     <TableCell className="text-xs">{provider.countryCode || '—'}</TableCell>
                     <TableCell className="text-xs">
                       <a className="text-primary block truncate underline" href={`mailto:${provider.email}`}>
@@ -86,28 +108,29 @@ export function VipProvidersTable({
                     </TableCell>
                     <TableCell
                       className="text-right text-xs tabular-nums"
-                      title={`Provider rate ${formatAmount(rate.baseRate, currency)} HT`}
+                      title={`Provider rate ${formatAmount(grid.baseRate, currency)} ${vatTag}`}
                     >
-                      {quoted(rate.baseRate, rate.markUpPercent, currency)}
+                      {quoted(grid.baseRate, grid.markUpPercent, currency)}
+                      <div className="text-muted-foreground text-[10px]">{vatTag}</div>
                     </TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
-                      {rate.paxIncluded} / {rate.luggageIncluded}
+                      {grid.paxIncluded} / {grid.luggageIncluded}
                     </TableCell>
                     <TableCell
                       className="text-right text-xs tabular-nums"
-                      title={`Provider rates ${formatAmount(rate.extraPaxRate, currency)} / ${formatAmount(rate.extraLuggageRate, currency)} HT`}
+                      title={`Provider rates ${formatAmount(grid.extraPaxRate, currency)} / ${formatAmount(grid.extraLuggageRate, currency)} ${vatTag}`}
                     >
-                      {quoted(rate.extraPaxRate, rate.markUpPercent, currency)} /{' '}
-                      {quoted(rate.extraLuggageRate, rate.markUpPercent, currency)}
+                      {quoted(grid.extraPaxRate, grid.markUpPercent, currency)} /{' '}
+                      {quoted(grid.extraLuggageRate, grid.markUpPercent, currency)}
                     </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">{rate.markUpPercent}%</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">{grid.markUpPercent}%</TableCell>
                     <TableCell>
                       <Button type="button" variant="ghost" size="icon" title="Edit" onClick={() => onEdit(provider)}>
                         <Pencil className="size-3.5" />
                       </Button>
                     </TableCell>
                   </TableRow>
-                )
+                ))
               }),
             )
           )}

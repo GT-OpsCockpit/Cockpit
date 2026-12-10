@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -9,6 +10,7 @@ import {
   Matches,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -51,6 +53,40 @@ export class VipProviderRateDto {
 
   @IsIn(MARK_UP_PERCENTS)
   markUpPercent: number;
+
+  /** The departures (service ending at the airport) cost the same as the arrivals above. */
+  @IsBoolean()
+  sameForDepartures: boolean;
+
+  // The departures' own grid: required unless they are the same as the arrivals.
+  @ValidateIf((o: VipProviderRateDto) => o.sameForDepartures === false)
+  @IsNumber()
+  @Min(0)
+  departureBaseRate?: number;
+
+  @ValidateIf((o: VipProviderRateDto) => o.sameForDepartures === false)
+  @IsInt()
+  @Min(0)
+  departurePaxIncluded?: number;
+
+  @ValidateIf((o: VipProviderRateDto) => o.sameForDepartures === false)
+  @IsInt()
+  @Min(0)
+  departureLuggageIncluded?: number;
+
+  @ValidateIf((o: VipProviderRateDto) => o.sameForDepartures === false)
+  @IsNumber()
+  @Min(0)
+  departureExtraPaxRate?: number;
+
+  @ValidateIf((o: VipProviderRateDto) => o.sameForDepartures === false)
+  @IsNumber()
+  @Min(0)
+  departureExtraLuggageRate?: number;
+
+  @ValidateIf((o: VipProviderRateDto) => o.sameForDepartures === false)
+  @IsIn(MARK_UP_PERCENTS)
+  departureMarkUpPercent?: number;
 }
 
 /** A provider of VIP Meet & Greet service at commercial airports. Every field is required. */
@@ -67,6 +103,10 @@ export class CreateVipProviderDto {
 
   @IsPhone()
   phone: string;
+
+  /** Rates are quoted incl. VAT (TTC) rather than excl. VAT (HT) — only meaningful for a provider in France. */
+  @IsBoolean()
+  pricesIncludeVat: boolean;
 
   /** The airports served, each with its own rates. At least one, no airport twice. */
   @IsArray()

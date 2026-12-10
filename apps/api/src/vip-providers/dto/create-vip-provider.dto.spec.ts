@@ -11,6 +11,7 @@ function rate(overrides: Record<string, unknown> = {}): Record<string, unknown> 
     extraPaxRate: 50,
     extraLuggageRate: 20,
     markUpPercent: 15,
+    sameForDepartures: true,
     ...overrides,
   };
 }
@@ -21,6 +22,7 @@ function base(overrides: Record<string, unknown> = {}): Record<string, unknown> 
     countryCode: 'FR',
     email: 'contact@parisvip.fr',
     phone: '+33612345678',
+    pricesIncludeVat: false,
     rates: [rate()],
     ...overrides,
   };
@@ -79,6 +81,31 @@ describe('CreateVipProviderDto', () => {
     expect(await isValid(base({ rates: [rate({ baseRate: -1 })] }))).toBe(false);
     expect(await isValid(base({ rates: [rate({ paxIncluded: 1.5 })] }))).toBe(false);
     expect(await isValid(base({ rates: [rate({ luggageIncluded: -1 })] }))).toBe(false);
+  });
+
+  it('needs the departures grid only when they are not the same as the arrivals', async () => {
+    const own = {
+      sameForDepartures: false,
+      departureBaseRate: 300,
+      departurePaxIncluded: 2,
+      departureLuggageIncluded: 3,
+      departureExtraPaxRate: 60,
+      departureExtraLuggageRate: 25,
+      departureMarkUpPercent: 20,
+    };
+    expect(await isValid(base({ rates: [rate(own)] }))).toBe(true);
+    for (const field of Object.keys(own).filter((f) => f !== 'sameForDepartures')) {
+      const incomplete: Record<string, unknown> = { ...own };
+      delete incomplete[field];
+      expect(await isValid(base({ rates: [rate(incomplete)] }))).toBe(false);
+    }
+    expect(await isValid(base({ rates: [rate({ ...own, departureMarkUpPercent: 12 })] }))).toBe(false);
+  });
+
+  it('needs to be told whether the arrivals and the prices include VAT', async () => {
+    expect(await isValid(base({ rates: [rate({ sameForDepartures: undefined })] }))).toBe(false);
+    expect(await isValid(base({ pricesIncludeVat: undefined }))).toBe(false);
+    expect(await isValid(base({ pricesIncludeVat: true }))).toBe(true);
   });
 
   it('needs a valid email, phone and country', async () => {

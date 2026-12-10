@@ -8,6 +8,7 @@ const provider = (id: string, name: string): VipProviderEntity => ({
   countryCode: 'FR',
   email: 'a@b.fr',
   phone: '+33612345678',
+  pricesIncludeVat: false,
   rates: [],
   createdAt: '',
   updatedAt: '',

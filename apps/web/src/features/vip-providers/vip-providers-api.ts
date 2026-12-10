@@ -15,6 +15,15 @@ export interface VipProviderRateDto {
   extraPaxRate: number
   extraLuggageRate: number
   markUpPercent: number
+  /** The departures (service ending at the airport) cost the same as the arrivals above. */
+  sameForDepartures: boolean
+  /** The departures' own grid — only when `sameForDepartures` is false. */
+  departureBaseRate?: number | null
+  departurePaxIncluded?: number | null
+  departureLuggageIncluded?: number | null
+  departureExtraPaxRate?: number | null
+  departureExtraLuggageRate?: number | null
+  departureMarkUpPercent?: number | null
 }
 
 export interface VipProviderDto {
@@ -22,6 +31,8 @@ export interface VipProviderDto {
   countryCode: string
   email: string
   phone: string
+  /** Rates quoted incl. VAT (TTC) — only for a provider in France. */
+  pricesIncludeVat: boolean
   rates: VipProviderRateDto[]
 }
 

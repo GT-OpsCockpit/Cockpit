@@ -6,26 +6,67 @@ export const MARK_UP_PERCENTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 
 const IATA = /^[A-Za-z]{3}$/
 
-/** A number typed in a text box: required, and not negative (whole when `whole`). */
-function amount(label: string, whole = false) {
-  return z
-    .string()
-    .trim()
-    .min(1, `${label} is required.`)
-    .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), `${label} must be 0 or more.`)
-    .refine((v) => !whole || v === '' || Number.isInteger(Number(v)), `${label} must be a whole number.`)
+/** What is wrong with a number typed in a text box (required, not negative, whole when `whole`) — null when fine. */
+function amountProblem(value: string | undefined, label: string, whole: boolean): string | null {
+  const v = (value ?? '').trim()
+  if (v === '') return `${label} is required.`
+  if (!Number.isFinite(Number(v)) || Number(v) < 0) return `${label} must be 0 or more.`
+  if (whole && !Number.isInteger(Number(v))) return `${label} must be a whole number.`
+  return null
 }
 
-/** One airport and its rate grid — all required. */
-export const vipRateFormSchema = z.object({
-  airportIata: z.string().trim().min(1, 'Airport is required.').regex(IATA, 'Enter a 3-letter IATA code (e.g. CDG).'),
-  baseRate: amount('Base rate'),
-  paxIncluded: amount('Nb Pax incl.', true),
-  luggageIncluded: amount('Nb Lugg. incl.', true),
-  extraPaxRate: amount('Extra Pax rate'),
-  extraLuggageRate: amount('Extra Lugg. rate'),
-  markUpPercent: z.string().min(1, 'Mark Up % is required.'),
-})
+/** The six prices of a grid — arrivals, or departures when they differ. */
+export const RATE_FIELDS = [
+  { key: 'baseRate', label: 'Base rate', whole: false },
+  { key: 'paxIncluded', label: 'Nb Pax incl.', whole: true },
+  { key: 'luggageIncluded', label: 'Nb Lugg. incl.', whole: true },
+  { key: 'extraPaxRate', label: 'Extra Pax rate', whole: false },
+  { key: 'extraLuggageRate', label: 'Extra Lugg. rate', whole: false },
+] as const
+
+export type RateKey = (typeof RATE_FIELDS)[number]['key']
+export type DepartureKey = `departure${Capitalize<RateKey>}`
+export const departureKey = (key: RateKey): DepartureKey =>
+  `departure${key.charAt(0).toUpperCase()}${key.slice(1)}` as DepartureKey
+
+/** One airport: its arrivals grid, and either "same for departures" or the departures' own grid. */
+export const vipRateFormSchema = z
+  .object({
+    airportIata: z.string().trim().min(1, 'Airport is required.').regex(IATA, 'Enter a 3-letter IATA code (e.g. CDG).'),
+    baseRate: z.string(),
+    paxIncluded: z.string(),
+    luggageIncluded: z.string(),
+    extraPaxRate: z.string(),
+    extraLuggageRate: z.string(),
+    markUpPercent: z.string(),
+    sameForDepartures: z.boolean(),
+    departureBaseRate: z.string().optional(),
+    departurePaxIncluded: z.string().optional(),
+    departureLuggageIncluded: z.string().optional(),
+    departureExtraPaxRate: z.string().optional(),
+    departureExtraLuggageRate: z.string().optional(),
+    departureMarkUpPercent: z.string().optional(),
+  })
+  .superRefine((rate, ctx) => {
+    // Every field is required, each reporting its own message. The departures'
+    // grid only counts when it is not the same as the arrivals'.
+    for (const { key, label, whole } of RATE_FIELDS) {
+      const problem = amountProblem(rate[key], label, whole)
+      if (problem) ctx.addIssue({ code: 'custom', path: [key], message: problem })
+    }
+    if (!rate.markUpPercent.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['markUpPercent'], message: 'Mark Up % is required.' })
+    }
+    if (rate.sameForDepartures) return
+    for (const { key, label, whole } of RATE_FIELDS) {
+      const field = departureKey(key)
+      const problem = amountProblem(rate[field], label, whole)
+      if (problem) ctx.addIssue({ code: 'custom', path: [field], message: problem })
+    }
+    if (!rate.departureMarkUpPercent?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['departureMarkUpPercent'], message: 'Mark Up % is required.' })
+    }
+  })
 
 export type VipRateFormValues = z.infer<typeof vipRateFormSchema>
 
@@ -38,6 +79,8 @@ export const vipProviderFormSchema = z
     area: z.string().optional(),
     email: requiredEmail('Email is required.'),
     phone: requiredPhone('Phone is required.'),
+    // Prices incl. VAT (TTC) instead of excl. VAT (HT) — a provider in France only.
+    pricesIncludeVat: z.boolean(),
     rates: z.array(vipRateFormSchema).min(1, 'At least one airport is required.'),
   })
   .superRefine((data, ctx) => {
@@ -66,9 +109,16 @@ export function blankRate(): VipRateFormValues {
     extraPaxRate: '',
     extraLuggageRate: '',
     markUpPercent: '',
+    sameForDepartures: true,
+    departureBaseRate: '',
+    departurePaxIncluded: '',
+    departureLuggageIncluded: '',
+    departureExtraPaxRate: '',
+    departureExtraLuggageRate: '',
+    departureMarkUpPercent: '',
   }
 }
 
 export function vipProviderFormDefaults(): VipProviderFormValues {
-  return { name: '', countryCode: '', area: '', email: '', phone: '', rates: [blankRate()] }
+  return { name: '', countryCode: '', area: '', email: '', phone: '', pricesIncludeVat: false, rates: [blankRate()] }
 }

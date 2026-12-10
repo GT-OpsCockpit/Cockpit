@@ -545,6 +545,8 @@ model VipProvider {
   email       String
   phone       String
   countryCode String
+  /// Rates quoted incl. VAT (TTC) rather than excl. VAT (HT) — only for a provider in France.
+  pricesIncludeVat Boolean         @default(false)
   rates       VipProviderRate[]
   trips       Trip[]
   createdAt   DateTime          @default(now())
@@ -565,6 +567,15 @@ model VipProviderRate {
   extraPaxRate     Float       // per extra passenger, HT
   extraLuggageRate Float       // per extra luggage piece, HT
   markUpPercent    Int         // 5 to 50, in steps of 5
+  /// The departures (service ending at the airport) cost the same as the arrivals above.
+  sameForDepartures Boolean    @default(true)
+  /// The departures' own grid — only when sameForDepartures is false.
+  departureBaseRate         Float?
+  departurePaxIncluded      Int?
+  departureLuggageIncluded  Int?
+  departureExtraPaxRate     Float?
+  departureExtraLuggageRate Float?
+  departureMarkUpPercent    Int?
 
   @@unique([providerId, airportIata])
   @@index([airportIata])

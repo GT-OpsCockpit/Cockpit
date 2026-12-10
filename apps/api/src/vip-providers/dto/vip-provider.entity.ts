@@ -7,6 +7,13 @@ export class VipProviderRateEntity {
   extraPaxRate: number;
   extraLuggageRate: number;
   markUpPercent: number;
+  sameForDepartures: boolean;
+  departureBaseRate: number | null;
+  departurePaxIncluded: number | null;
+  departureLuggageIncluded: number | null;
+  departureExtraPaxRate: number | null;
+  departureExtraLuggageRate: number | null;
+  departureMarkUpPercent: number | null;
 }
 
 export class VipProviderEntity {
@@ -15,6 +22,7 @@ export class VipProviderEntity {
   email: string;
   phone: string;
   countryCode: string;
+  pricesIncludeVat: boolean;
   rates: VipProviderRateEntity[];
   createdAt: Date;
   updatedAt: Date;

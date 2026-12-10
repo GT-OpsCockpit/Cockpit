@@ -13,6 +13,31 @@ const WITH_RATES = {
   rates: { orderBy: { airportIata: 'asc' as const } },
 } satisfies Prisma.VipProviderInclude;
 
+/** What is stored for one airport: the departures' own grid only when it is not the arrivals'. */
+function rateData(r: VipProviderRateDto) {
+  const own = r.sameForDepartures === false;
+  return {
+    airportIata: r.airportIata,
+    baseRate: r.baseRate,
+    paxIncluded: r.paxIncluded,
+    luggageIncluded: r.luggageIncluded,
+    extraPaxRate: r.extraPaxRate,
+    extraLuggageRate: r.extraLuggageRate,
+    markUpPercent: r.markUpPercent,
+    sameForDepartures: !own,
+    departureBaseRate: own ? (r.departureBaseRate ?? null) : null,
+    departurePaxIncluded: own ? (r.departurePaxIncluded ?? null) : null,
+    departureLuggageIncluded: own ? (r.departureLuggageIncluded ?? null) : null,
+    departureExtraPaxRate: own ? (r.departureExtraPaxRate ?? null) : null,
+    departureExtraLuggageRate: own ? (r.departureExtraLuggageRate ?? null) : null,
+    departureMarkUpPercent: own ? (r.departureMarkUpPercent ?? null) : null,
+  };
+}
+
+/** VAT-inclusive prices only exist for a provider in France. */
+const includesVat = (countryCode: string, wanted: boolean) =>
+  countryCode.trim().toUpperCase() === 'FR' && wanted;
+
 /** No airport may be listed twice: each carries its own rates. */
 function assertDistinctAirports(rates: VipProviderRateDto[]) {
   const seen = new Set<string>();
@@ -67,7 +92,8 @@ export class VipProvidersService {
         email: normalizeEmail(dto.email),
         phone: dto.phone,
         countryCode: dto.countryCode.trim().toUpperCase(),
-        rates: { create: dto.rates.map((r) => ({ ...r })) },
+        pricesIncludeVat: includesVat(dto.countryCode, dto.pricesIncludeVat),
+        rates: { create: dto.rates.map(rateData) },
       },
       include: WITH_RATES,
     });
@@ -81,6 +107,12 @@ export class VipProvidersService {
       ...(dto.email !== undefined && { email: normalizeEmail(dto.email) }),
       ...(dto.phone !== undefined && { phone: dto.phone }),
       ...(dto.countryCode !== undefined && { countryCode: dto.countryCode.trim().toUpperCase() }),
+      ...(dto.pricesIncludeVat !== undefined && {
+        pricesIncludeVat:
+          dto.countryCode !== undefined
+            ? includesVat(dto.countryCode, dto.pricesIncludeVat)
+            : dto.pricesIncludeVat,
+      }),
     };
     if (dto.rates === undefined) {
       return this.prisma.vipProvider.update({ where: { id }, data, include: WITH_RATES });
@@ -90,7 +122,7 @@ export class VipProvidersService {
       this.prisma.vipProviderRate.deleteMany({ where: { providerId: id } }),
       this.prisma.vipProvider.update({
         where: { id },
-        data: { ...data, rates: { create: dto.rates.map((r) => ({ ...r })) } },
+        data: { ...data, rates: { create: dto.rates.map(rateData) } },
         include: WITH_RATES,
       }),
     ]);
