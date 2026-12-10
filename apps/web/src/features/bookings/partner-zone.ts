@@ -31,12 +31,33 @@ function servedCountry(code: string): string {
   return code === 'MC' ? 'FR' : code
 }
 
+/**
+ * Nice, Cannes, Saint-Tropez and Monaco are one zone for partners, called
+ * "Local": a partner based in any of them — or "Local" — serves a booking in any of them ("St Tropez",
+ * "Saint-Tropez" and "Saint Tropez" are all caught by the word "tropez").
+ */
+const RIVIERA_PLACES = [/\bnice\b/, /\bcannes\b/, /\btropez\b/, /\bmonaco\b/]
+
+/** Whether `text` holds `word` as a whole word — "nice" is in "Nice Airport", not in "Venice". */
+function containsWord(text: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`).test(text)
+}
+
+function inRiviera(normalizedText: string): boolean {
+  return RIVIERA_PLACES.some((place) => place.test(normalizedText))
+}
+
 function partnerServesEnd(partner: { countryCode?: string | null; area?: string | null }, end: BookingEnd): boolean {
   if (!end.countryCode || !partner.countryCode || servedCountry(partner.countryCode) !== servedCountry(end.countryCode)) return false
   const area = normalize(partner.area ?? '')
-  // No zone on file, or "Local" (a French on-site base, not a named city): the country is all there is to match.
-  if (!area || area === 'local') return true
-  return normalize(end.text ?? '').includes(area)
+  // No zone on file: the country is all there is to match.
+  if (!area) return true
+  const endText = normalize(end.text ?? '')
+  // "Local" is the Riviera zone itself: Nice, Cannes, Saint-Tropez and Monaco
+  // — offered for a booking there, and only there.
+  if (area === 'local') return inRiviera(endText)
+  return containsWord(endText, area) || (inRiviera(area) && inRiviera(endText))
 }
 
 /**

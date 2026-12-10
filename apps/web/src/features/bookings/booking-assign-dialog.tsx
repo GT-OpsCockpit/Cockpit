@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { partnerServesBooking, type BookingEnd } from './partner-zone'
 import { isLocalTrip, partnerLabel } from '@cockpit/shared'
 import { toast } from 'sonner'
 import type { TripEntity } from '@cockpit/shared/api'
@@ -98,12 +99,18 @@ function PartnerAssignForm({
   // Vehicles linked to a driver: offered for the chosen partner driver.
   const vehicles = useFleetVehiclesControllerList({ limit: 100 })
 
+  // Only partners based at the pickup or the drop-off (same country and zone —
+  // Nice, Cannes, Saint-Tropez and Monaco count as one; "Local" ones always fit).
+  const bookingEnds: BookingEnd[] = [
+    { countryCode: trip.countryCode, text: `${trip.area ?? ''} ${trip.pickupLocation}` },
+    { countryCode: trip.countryCode, text: trip.dropoffLocation },
+  ]
   const partnerOptions = (partners.data?.data ?? [])
-    .filter((d) => d.active && d.partnerId)
+    .filter((d) => d.active && d.partnerId && partnerServesBooking(d, bookingEnds))
     .map((d) => ({ value: d.ref, label: partnerLabel(d) }))
   const companyLower = companySearch.trim().toLowerCase()
   const companyOptions = (companies.data ?? [])
-    .filter((p) => p.active)
+    .filter((p) => p.active && partnerServesBooking(p, bookingEnds))
     .map((p) => ({ value: p.ref, label: `${p.companyName || p.contactName} (${p.ref})` }))
     .filter((o) => !companyLower || o.label.toLowerCase().includes(companyLower))
   const linkedVehicles = (vehicles.data?.data ?? []).filter((v) => !!partnerRef && v.driver?.ref === partnerRef)
