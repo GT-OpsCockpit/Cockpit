@@ -396,6 +396,8 @@ model Trip {
   // their priceEur is a VAT-included amount and is still read that way.
   priceExVat            Boolean               @default(false)
   partnerRateEur        Decimal?
+  /// The partner rate is quoted incl. VAT (gross) rather than excl. VAT (net). Older bookings were all announced "VAT Incl.".
+  partnerRateIncVat     Boolean          @default(true)
   driverId              String?
   driver                Driver?          @relation("AssignedDriver", fields: [driverId], references: [id])
   billing               Billing?
@@ -422,6 +424,8 @@ model Trip {
   vipMeetingPoint       String?
   /// The VIP company's contact number on the day — typed on their validation page.
   vipContactPhone       String?
+  /// The body of the last assignment / update email sent to the partner, to highlight what changed in the next one.
+  partnerEmailBody      String?
   vipProvider           VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
   trainNumber           String?
   trainObservation      String?

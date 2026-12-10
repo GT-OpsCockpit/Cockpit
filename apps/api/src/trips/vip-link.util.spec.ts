@@ -2,21 +2,25 @@ import { buildVipEmailHtml, vipValidationPage, vipValidationProblem } from './vi
 import { vipFingerprint } from './vip-email.util';
 
 describe('vipValidationProblem', () => {
-  it('requires the meeting point and a contact number', () => {
-    expect(vipValidationProblem('', '+33612345678')).toMatch(/meeting point/i);
-    expect(vipValidationProblem('Hall 2F', '  ')).toMatch(/contact number is required/i);
-    expect(vipValidationProblem('Hall 2F', 'abc')).toMatch(/valid contact number/i);
+  it('requires the meeting point for a departure only', () => {
+    expect(vipValidationProblem('Departure', '', '+33612345678')).toMatch(/meeting point/i);
+    expect(vipValidationProblem('Arrival', '', '')).toBeNull();
+    expect(vipValidationProblem('Departure', 'Door 6', '')).toBeNull();
   });
 
-  it('accepts both', () => {
-    expect(vipValidationProblem('Hall 2F', '+33 6 12 34 56 78')).toBeNull();
+  it('keeps the contact number optional, but valid when given', () => {
+    expect(vipValidationProblem('Arrival', '', 'abc')).toMatch(/valid contact number/i);
+    expect(vipValidationProblem('Departure', 'Door 6', '+33 6 12 34 56 78')).toBeNull();
   });
 });
 
 describe('VIP validation pages', () => {
-  it('has both fields required and escapes what was typed', () => {
-    const html = vipValidationPage({ ref: 'R-1', summary: 's', action: '/a', meetingPoint: '<b>x</b>' });
-    expect(html.match(/required/g)?.length).toBeGreaterThanOrEqual(2);
+  it('asks for the meeting point on a departure only, and escapes what was typed', () => {
+    const arrival = vipValidationPage({ ref: 'R-1', summary: 's', action: '/a', askMeetingPoint: false });
+    expect(arrival).not.toContain('name="meetingPoint"');
+    expect(arrival).toContain('name="phone"');
+    const html = vipValidationPage({ ref: 'R-1', summary: 's', action: '/a', meetingPoint: '<b>x</b>', askMeetingPoint: true });
+    expect(html).toContain('name="meetingPoint" required');
     expect(html).not.toContain('<b>x</b>');
   });
 

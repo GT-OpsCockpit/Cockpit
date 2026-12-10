@@ -42,9 +42,10 @@ import {
   buildCanceledSubcontractEmail,
   buildPartnerWhatsapp,
   buildSubcontractEmail,
+  changedEmailLines,
   type TripForSubcontractEmail,
 } from './subcontract-email.util';
-import { buildVipEmail, vipFingerprint } from './vip-email.util';
+import { buildVipEmail, vipDirection, vipDriverNote, vipFingerprint, vipNoteOf, withVipNote } from './vip-email.util';
 import { buildVipEmailHtml, vipValidationProblem } from './vip-link.util';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
@@ -363,6 +364,12 @@ export class TripsService {
 
     const { data, client, driverId } = await this.resolveTripInputs(dto, {
       previousDriverId,
+      previousVip: {
+        providerId: trip.vipProviderId,
+        meetingPoint: trip.vipMeetingPoint,
+        phone: trip.vipContactPhone,
+        confirmed: !!trip.vipConfirmedAt,
+      },
     });
 
     if (dto.subContractor && dto.partnerRef && dto.directPartnerRef) {
@@ -567,6 +574,13 @@ export class TripsService {
       notifyWarning = notifyWarning ? `${notifyWarning} ${joined}` : joined;
     }
 
+    // A Meet & Greet was added to (or changed on) a job the partner already
+    // has: they are told at once, so the review screen is not needed.
+    let subcontractUpdateRequired = awaitingUpdateEmail;
+    if (awaitingUpdateEmail && vipNoteOf(trip.instructions) !== vipNoteOf(full.instructions)) {
+      if (await this.autoUpdatePartner(newRef, true)) subcontractUpdateRequired = false;
+    }
+
     this.realtime.emitTripChanged(newRef);
     return {
       ok: true,
@@ -574,7 +588,7 @@ export class TripsService {
       notifyWarning,
       // Edited, same partner, already sub-contracted: the partner has to be
       // told (and confirm again) — the form opens the review-then-send screen.
-      subcontractUpdateRequired: awaitingUpdateEmail,
+      subcontractUpdateRequired,
     };
   }
 
@@ -1125,7 +1139,13 @@ export class TripsService {
    */
   private async resolveTripInputs(
     dto: CreateTripDto | UpdateTripDto,
-    { previousDriverId }: { previousDriverId?: string | null } = {},
+    {
+      previousDriverId,
+      previousVip,
+    }: {
+      previousDriverId?: string | null;
+      previousVip?: { providerId: string | null; meetingPoint: string | null; phone: string | null; confirmed: boolean };
+    } = {},
   ) {
     const [vehicleType, fleetVehicle, client, driver, countryInfo] =
       await Promise.all([
@@ -1155,10 +1175,11 @@ export class TripsService {
         ? await this.findReservedVehicle(driver.id, dto.vehicleType)
         : null;
 
+    let vipProvider: { rates: { airportIata: string }[] } | null = null;
     if (dto.vipProviderId) {
-      const vipProvider = await this.prisma.vipProvider.findUnique({
+      vipProvider = await this.prisma.vipProvider.findUnique({
         where: { id: dto.vipProviderId },
-        select: { id: true },
+        include: { rates: { select: { airportIata: true } } },
       });
       if (!vipProvider) {
         throw new BadRequestException('VIP M&G provider not found.');
@@ -1174,6 +1195,22 @@ export class TripsService {
       reservedVehicle,
     });
     if (resolved.refusal) throw toException(resolved.refusal);
+
+    // The driver's Info carries a "Meet & Greet Service - Arrival|Departure"
+    // line while a VIP service is booked (and, once the VIP company has
+    // validated, its meeting point and contact); unticking it removes the line.
+    const direction = vipProvider
+      ? vipDirection(
+          { pickupIata: dto.pickupIata ?? null, dropoffIata: dto.dropoffIata ?? null },
+          vipProvider.rates.map((r) => r.airportIata),
+        )
+      : null;
+    const keep =
+      previousVip?.confirmed && previousVip.providerId === dto.vipProviderId ? previousVip : null;
+    resolved.data.instructions = withVipNote(
+      resolved.data.instructions ?? null,
+      direction ? vipDriverNote(direction.kind, keep) : null,
+    );
     return resolved;
   }
 
@@ -1315,11 +1352,15 @@ export class TripsService {
         '',
       );
       const trackUrl = `${base}/api/partner-links/${encodeURIComponent(trip.ref)}/track?t=${trackToken}`;
-      html = buildPartnerEmailHtml(dto.body, {
-        confirmUrl: link('confirm'),
-        declineUrl: link('decline'),
-        trackUrl,
-      });
+      html = buildPartnerEmailHtml(
+        dto.body,
+        {
+          confirmUrl: link('confirm'),
+          declineUrl: link('decline'),
+          trackUrl,
+        },
+        dto.kind === SubcontractEmailKind.UPDATED ? changedEmailLines(trip.partnerEmailBody, dto.body) : [],
+      );
       linksText = `\n\nConfirm this booking: ${link('confirm')}\nDecline this booking: ${link('decline')}`;
       emailText = `${linksText}\nChauffeur booking status tracking: ${trackUrl}`;
     }
@@ -1329,6 +1370,10 @@ export class TripsService {
       `${dto.body}${emailText || linksText}`,
       html,
     );
+    // What this email said, to highlight what differs in the next update.
+    if (dto.kind !== SubcontractEmailKind.CANCELLED) {
+      await this.prisma.trip.update({ where: { id: trip.id }, data: { partnerEmailBody: dto.body } });
+    }
     // The same notice goes to the partner's WhatsApp when they have a number.
     // The email is already out, so a failure here is reported, not thrown.
     const whatsapp = await this.sendPartnerWhatsapp(
@@ -1393,7 +1438,15 @@ export class TripsService {
     // A new request: the VIP company has to validate it (again).
     await this.prisma.trip.update({
       where: { id: trip.id },
-      data: { vipEmailSentAt: new Date(), vipConfirmedAt: null, vipMeetingPoint: null, vipContactPhone: null },
+      data: {
+        vipEmailSentAt: new Date(),
+        vipConfirmedAt: null,
+        vipMeetingPoint: null,
+        vipContactPhone: null,
+        ...(vipDirection(trip, provider.airports) && {
+          instructions: withVipNote(trip.instructions, vipDriverNote(vipDirection(trip, provider.airports)!.kind)),
+        }),
+      },
     });
     this.realtime.emitTripChanged(trip.ref);
     return { ok: true, to: provider.email, attached: !!attachment };
@@ -1417,17 +1470,28 @@ export class TripsService {
       : null;
   }
 
+  private async vipTripDirection(trip: { vipProviderId: string | null; pickupIata: string | null; dropoffIata: string | null }) {
+    if (!trip.vipProviderId) return null;
+    const provider = await this.prisma.vipProvider.findUnique({
+      where: { id: trip.vipProviderId },
+      include: { rates: { select: { airportIata: true } } },
+    });
+    return vipDirection(trip, (provider?.rates ?? []).map((r) => r.airportIata));
+  }
+
   /** What the VIP company sees on opening its validation link: the service, and the form to fill in. */
   async vipLinkPreview(
     ref: string,
     token: string,
-  ): Promise<{ state: 'invalid' | 'already' | 'ready'; summary?: string }> {
+  ): Promise<{ state: 'invalid' | 'already' | 'ready'; summary?: string; askMeetingPoint?: boolean }> {
     const trip = await this.vipLinkTrip(ref, token);
     if (!trip) return { state: 'invalid' };
     if (trip.vipConfirmedAt) return { state: 'already' };
+    const direction = await this.vipTripDirection(trip);
     const local = DateTime.fromJSDate(trip.pickupAt).setZone(trip.timezone ?? 'utc');
     return {
       state: 'ready',
+      askMeetingPoint: direction?.kind === 'Departure',
       summary: `${local.toFormat('dd/MM/yyyy HH:mm')} — ${trip.passengerName}${trip.flightNumber ? ` — flight ${trip.flightNumber}` : ''}`,
     };
   }
@@ -1438,18 +1502,70 @@ export class TripsService {
     token: string,
     meetingPoint: string,
     phone: string,
-  ): Promise<{ outcome: 'confirmed' | 'already' | 'invalid' } | { outcome: 'missing'; message: string }> {
+  ): Promise<
+    | { outcome: 'confirmed' | 'already' | 'invalid' }
+    | { outcome: 'missing'; message: string; askMeetingPoint: boolean }
+  > {
     const trip = await this.vipLinkTrip(ref, token);
     if (!trip) return { outcome: 'invalid' };
     if (trip.vipConfirmedAt) return { outcome: 'already' };
-    const problem = vipValidationProblem(meetingPoint, phone);
-    if (problem) return { outcome: 'missing', message: problem };
+    const direction = await this.vipTripDirection(trip);
+    const problem = vipValidationProblem(direction?.kind ?? null, meetingPoint, phone);
+    if (problem) {
+      return { outcome: 'missing', message: problem, askMeetingPoint: direction?.kind === 'Departure' };
+    }
+    // The meeting point only exists for a departure.
+    const meeting = direction?.kind === 'Departure' ? meetingPoint.trim() : '';
+    // The validation goes straight into the driver's Info.
     await this.prisma.trip.update({
       where: { id: trip.id },
-      data: { vipConfirmedAt: new Date(), vipMeetingPoint: meetingPoint.trim(), vipContactPhone: phone.trim() },
+      data: {
+        vipConfirmedAt: new Date(),
+        vipMeetingPoint: meeting || null,
+        vipContactPhone: phone.trim() || null,
+        ...(direction && {
+          instructions: withVipNote(
+            trip.instructions,
+            vipDriverNote(direction.kind, { meetingPoint: meeting || null, phone: phone.trim() || null }),
+          ),
+        }),
+      },
     });
     this.realtime.emitTripChanged(trip.ref);
+    await this.autoUpdatePartner(trip.ref);
     return { outcome: 'confirmed' };
+  }
+
+  /**
+   * The VIP line of the Info changed (a Meet & Greet was booked, or its
+   * meeting point and contact were given): the sub-contracted partner who has
+   * the job is told at once with an "updated" email — no review screen — in
+   * which what changed is highlighted. Best effort: the change is already
+   * saved, so a mail failure is logged. `alreadySent` skips the "was it ever
+   * transmitted" check when the caller knows it was (an edit of a sent job).
+   * Returns whether the email went out.
+   */
+  private async autoUpdatePartner(ref: string, alreadySent = false): Promise<boolean> {
+    try {
+      const trip = await this.findByRefOrThrow(ref);
+      const sentToPartner =
+        trip.subContractor &&
+        (!!trip.partnerId || !!trip.directPartnerId) &&
+        !trip.assignmentCancelled &&
+        !trip.partnerDeclinedAt &&
+        (alreadySent || trip.steps.some((s) => s.step === TripStepKind.TRANSMITTED));
+      if (!sentToPartner) return false;
+      const draft = await this.subcontractEmail(ref, { kind: SubcontractEmailKind.UPDATED });
+      await this.sendSubcontractEmail(ref, {
+        kind: SubcontractEmailKind.UPDATED,
+        subject: draft.subject,
+        body: draft.body,
+      });
+      return true;
+    } catch (err) {
+      this.logger.warn(`The partner of ${ref} could not be notified of the VIP change: ${(err as Error).message}`);
+      return false;
+    }
   }
 
   private async vipEmailContext(ref: string) {

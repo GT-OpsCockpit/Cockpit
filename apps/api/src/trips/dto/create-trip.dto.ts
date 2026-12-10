@@ -99,6 +99,11 @@ export class CreateTripDto {
   @IsNumber()
   partnerRateEur?: number;
 
+  /** The partner rate is gross (incl. VAT) rather than net. */
+  @IsOptional()
+  @IsBoolean()
+  partnerRateIncVat?: boolean;
+
   @IsOptional()
   @IsString()
   driverRef?: string;

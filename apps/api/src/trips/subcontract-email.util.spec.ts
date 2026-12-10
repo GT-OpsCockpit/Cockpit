@@ -3,6 +3,7 @@ import {
   buildPartnerWhatsapp,
   buildSubcontractEmail,
   type TripForSubcontractEmail,
+  changedEmailLines,
 } from './subcontract-email.util';
 
 const BASE: TripForSubcontractEmail = {
@@ -202,5 +203,15 @@ describe('buildPartnerWhatsapp', () => {
     expect(text.length).toBeLessThanOrEqual(200);
     expect(text.endsWith(links)).toBe(true);
     expect(text).toContain('…');
+  });
+});
+
+describe('changedEmailLines', () => {
+  it('lists the lines that differ from the last email, and nothing for a first one', () => {
+    const before = 'Dear Team,\nRef: R-1\nInfo: Child seat\nPickup time: 09:30';
+    const after = 'Dear Team,\nRef: R-1\nInfo: Child seat\nMeet & Greet Service - Arrival\nPickup time: 10:00';
+    expect(changedEmailLines(null, after)).toEqual([]);
+    expect(changedEmailLines(before, after)).toEqual(['Meet & Greet Service - Arrival', 'Pickup time: 10:00']);
+    expect(changedEmailLines(before, before)).toEqual([]);
   });
 });

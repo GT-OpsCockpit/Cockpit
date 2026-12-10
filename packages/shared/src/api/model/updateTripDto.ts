@@ -32,6 +32,8 @@ export interface UpdateTripDto {
   noVat?: boolean;
   priceExVat?: boolean;
   partnerRateEur?: number;
+  /** The partner rate is gross (incl. VAT) rather than net. */
+  partnerRateIncVat?: boolean;
   driverRef?: string;
   billing?: UpdateTripDtoBilling;
   flightNumber?: string;

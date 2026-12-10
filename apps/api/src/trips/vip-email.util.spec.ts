@@ -1,4 +1,10 @@
-import { buildVipEmail, vipDirection, type TripForVipEmail } from './vip-email.util';
+import {
+  buildVipEmail,
+  vipDirection,
+  vipDriverNote,
+  withVipNote,
+  type TripForVipEmail,
+} from './vip-email.util';
 
 const TRIP: TripForVipEmail = {
   ref: 'R-ACME-26-0042',
@@ -35,9 +41,15 @@ describe('buildVipEmail', () => {
     expect(draft.body).toContain('Number of bags: 5');
   });
 
-  it('asks for the validation, meeting point and contact number being mandatory', () => {
+  it('asks for the validation, and for the meeting point only on a departure', () => {
     expect(draft.body).toContain('validation link');
-    expect(draft.body).toContain('meeting point and a contact number');
+    expect(draft.body).toContain('contact number on the day is welcome');
+    expect(draft.body).not.toContain('meeting point at the airport is required');
+    const departure = buildVipEmail({ ...TRIP, pickupIata: null, dropoffIata: 'CDG' }, PROVIDER, {
+      companyName: null,
+      hasNameboardFile: false,
+    });
+    expect(departure.body).toContain('meeting point at the airport is required');
   });
 
   it('says the welcome board is attached when a file goes with it', () => {
@@ -76,5 +88,24 @@ describe('vipDirection', () => {
 
   it('is unknown when neither end is an airport the provider serves', () => {
     expect(vipDirection({ pickupIata: 'NCE', dropoffIata: null }, ['CDG'])).toBeNull();
+  });
+});
+
+describe('driver Info note', () => {
+  it('names the direction, then the meeting point and contact once validated', () => {
+    expect(vipDriverNote('Arrival')).toBe('Meet & Greet Service - Arrival');
+    expect(vipDriverNote('Departure', { meetingPoint: 'Hall 2F', phone: '+33612345678' })).toBe(
+      'Meet & Greet Service - Departure - Meeting point: Hall 2F - Contact: +33612345678',
+    );
+  });
+
+  it('adds the line to the existing Info, replaces it, and removes it', () => {
+    const first = withVipNote('Child seat', vipDriverNote('Arrival'));
+    expect(first).toBe('Child seat\nMeet & Greet Service - Arrival');
+    const validated = withVipNote(first, vipDriverNote('Arrival', { meetingPoint: 'Hall 2F', phone: '+33 6' }));
+    expect(validated).toBe('Child seat\nMeet & Greet Service - Arrival - Meeting point: Hall 2F - Contact: +33 6');
+    expect(withVipNote(validated, null)).toBe('Child seat');
+    expect(withVipNote(null, vipDriverNote('Departure'))).toBe('Meet & Greet Service - Departure');
+    expect(withVipNote('Meet & Greet Service - Arrival', null)).toBeNull();
   });
 });

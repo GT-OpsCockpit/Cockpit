@@ -78,6 +78,7 @@ export class TripBaseEntity {
   priceExVat: boolean;
   @ApiProperty({ type: 'string', nullable: true })
   partnerRateEur: Prisma.Decimal | null;
+  partnerRateIncVat: boolean;
 
   driverId: string | null;
   billing: Billing | null;
@@ -99,6 +100,7 @@ export class TripBaseEntity {
   vipConfirmedAt: Date | null;
   vipMeetingPoint: string | null;
   vipContactPhone: string | null;
+  partnerEmailBody: string | null;
   subContractor: boolean;
   partnerId: string | null;
   directPartnerId: string | null;

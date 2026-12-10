@@ -165,6 +165,7 @@ export function EventCreateDialog({
         <TripFormFields
           form={form}
           clientFieldDisabled={!!confirmedEvent}
+          hideVatMode
           clientSeedOption={confirmedEvent ? { value: confirmedEvent.ref, label: confirmedEvent.name } : null}
         />
       </RecordFormDialog>

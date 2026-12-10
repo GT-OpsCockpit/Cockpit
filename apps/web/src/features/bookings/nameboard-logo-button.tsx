@@ -10,7 +10,7 @@ import { composeNameboardFile } from './nameboard-compose'
 import { MAX_FILE_SIZE, uploadNameboard } from './nameboard-upload-dialog'
 
 /** The three nameboard buttons (Upload, Upload logo, Preview) share one width. */
-export const NAMEBOARD_BUTTON_WIDTH = 'w-36 justify-center'
+export const NAMEBOARD_BUTTON_WIDTH = 'w-40 justify-center'
 
 /**
  * "Upload logo": the picked logo and the name on the sign (the passenger's by

@@ -14,6 +14,7 @@ export interface TripForSubcontractEmail {
   paxCount: number | null;
   instructions: string | null;
   partnerRateEur: { toNumber(): number } | null;
+  partnerRateIncVat?: boolean;
   vehicleType: { name: string } | null;
   fleetVehicle: { make: string; model: string } | null;
   /** Commercial flight — mutually exclusive with tailNbr (private aviation locks the other out, see trip-form-fields.tsx's commercialFlight). */
@@ -148,7 +149,7 @@ export function buildSubcontractEmail(
       ? `Duration: ${formatHours(trip.hours)}`
       : `Drop-off: ${trip.dropoffLocation || DASH}`,
     `Info: ${trip.instructions || DASH}`,
-    `Partner rate: ${rate ? `${rate.toNumber().toFixed(2)}€ VAT Incl.` : DASH}`,
+    `Partner rate: ${rate ? `${rate.toNumber().toFixed(2)}€ VAT ${trip.partnerRateIncVat === false ? 'Excl.' : 'Incl.'}` : DASH}`,
   ];
 
   return {
@@ -216,4 +217,17 @@ export function buildPartnerWhatsapp(
   const message =
     body.length > room ? `${body.slice(0, Math.max(room - 1, 0))}…` : body;
   return `${subject}\n\n${message}${linksText}`;
+}
+
+/**
+ * The "Label: value" lines of a new partner email that differ from the last one
+ * the partner received — what to highlight in an update.
+ */
+export function changedEmailLines(previous: string | null, next: string): string[] {
+  if (!previous) return [];
+  const before = new Set(previous.split(/\r?\n/).map((l) => l.trim()));
+  return next
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => (/^[A-Za-z][A-Za-z' /&-]{1,30}: /.test(l) || l.startsWith('Meet & Greet Service')) && !before.has(l));
 }

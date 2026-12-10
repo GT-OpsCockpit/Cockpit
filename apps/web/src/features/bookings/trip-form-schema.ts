@@ -48,6 +48,8 @@ export const tripFormSchema = z
     // switch, whose price is still a VAT-included amount.
     priceExVat: z.boolean().optional(),
     partnerRateEur: z.number().min(0, NEGATIVE_PRICE).optional(),
+    // The partner rate is gross (incl. VAT) rather than net.
+    partnerRateIncVat: z.boolean().optional(),
     tracking: z.boolean(),
     flightNumber: z.string().optional(),
     bufferTime: z.number().int(NEGATIVE_BUFFER).min(0, NEGATIVE_BUFFER).optional(),
@@ -226,6 +228,7 @@ export function tripFormDefaults(): TripFormValues {
     noVat: false,
     priceExVat: true,
     partnerRateEur: undefined,
+    partnerRateIncVat: false,
     tracking: true,
     flightNumber: '',
     bufferTime: undefined,

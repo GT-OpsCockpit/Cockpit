@@ -33,6 +33,8 @@ export interface CreateTripDto {
   noVat?: boolean;
   priceExVat?: boolean;
   partnerRateEur?: number;
+  /** The partner rate is gross (incl. VAT) rather than net. */
+  partnerRateIncVat?: boolean;
   driverRef?: string;
   billing?: CreateTripDtoBilling;
   flightNumber?: string;

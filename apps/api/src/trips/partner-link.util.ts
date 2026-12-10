@@ -72,10 +72,17 @@ export function escapeHtml(text: string): string {
 export function buildPartnerEmailHtml(
   body: string,
   links: { confirmUrl: string; declineUrl: string; trackUrl?: string },
+  changedLines: string[] = [],
 ): string {
-  const text = escapeHtml(body)
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\r?\n/g, '<br>');
+  // What changed since the last email the partner received is highlighted.
+  const changed = new Set(changedLines);
+  const text = body
+    .split(/\r?\n/)
+    .map((line) => {
+      const html = escapeHtml(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      return changed.has(line.trim()) ? `<span style="background:#fff176;font-weight:bold;padding:1px 3px;">${html}</span>` : html;
+    })
+    .join('<br>');
   const button =
     'display:inline-block;padding:11px 22px;border-radius:6px;font-weight:bold;text-decoration:none;font-size:14px;';
   return [

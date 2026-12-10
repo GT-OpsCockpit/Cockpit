@@ -22,6 +22,7 @@ export interface TripEntity {
   priceExVat: boolean;
   /** @nullable */
   partnerRateEur: string | null;
+  partnerRateIncVat: boolean;
   client: ClientBaseEntity;
   /** @nullable */
   driver: DriverBaseEntity | null;
@@ -100,6 +101,8 @@ export interface TripEntity {
   vipMeetingPoint: string | null;
   /** @nullable */
   vipContactPhone: string | null;
+  /** @nullable */
+  partnerEmailBody: string | null;
   pickupIata: string | null;
   /** @nullable */
   dropoffIata: string | null;

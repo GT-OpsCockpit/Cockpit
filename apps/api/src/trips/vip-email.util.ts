@@ -86,7 +86,9 @@ export function buildVipEmail(
         : []),
     '',
     'Please confirm you can take care of this service using the validation link below.',
-    'The meeting point and a contact number on the day are mandatory to validate it.',
+    ...(direction?.kind === 'Departure'
+      ? ['The meeting point at the airport is required to validate it; a contact number on the day is welcome.']
+      : ['A contact number on the day is welcome when you validate.']),
     '',
     'Thank you,',
     '',
@@ -120,4 +122,36 @@ export function vipFingerprint(trip: {
     trip.luggageCount,
     trip.pickupLocation,
   ]);
+}
+
+const VIP_NOTE = /\n?Meet & Greet Service - (?:Arrival|Departure)[^\n]*/g;
+
+/** A typed value on one line (the note is one line, replaced as a whole). */
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * The line put in the driver's Info when a VIP Meet & Greet is booked — the
+ * direction of the service, then the meeting point and contact number once the
+ * VIP company has validated.
+ */
+export function vipDriverNote(
+  kind: 'Arrival' | 'Departure',
+  validated?: { meetingPoint: string | null; phone: string | null } | null,
+): string {
+  const parts = [`Meet & Greet Service - ${kind}`];
+  if (validated?.meetingPoint) parts.push(`Meeting point: ${oneLine(validated.meetingPoint)}`);
+  if (validated?.phone) parts.push(`Contact: ${oneLine(validated.phone)}`);
+  return parts.join(' - ');
+}
+
+/** The Info text with the VIP line set to `note`, or removed when null; the rest of the text is untouched. */
+export function withVipNote(instructions: string | null, note: string | null): string | null {
+  const base = (instructions ?? '').replace(VIP_NOTE, '').trim();
+  const next = note ? (base ? `${base}\n${note}` : note) : base;
+  return next || null;
+}
+
+/** The VIP line of an Info text, or null — to tell whether a booking's VIP note changed. */
+export function vipNoteOf(instructions: string | null): string | null {
+  return /Meet & Greet Service - (?:Arrival|Departure)[^\n]*/.exec(instructions ?? '')?.[0] ?? null;
 }

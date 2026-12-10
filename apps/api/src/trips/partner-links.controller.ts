@@ -210,6 +210,7 @@ export class VipLinksController {
     return vipValidationPage({
       ref,
       summary: result.summary ?? '',
+      askMeetingPoint: !!result.askMeetingPoint,
       action: `/api/vip-links/${encodeURIComponent(ref)}/confirm?t=${encodeURIComponent(token)}`,
     });
   }
@@ -234,6 +235,7 @@ export class VipLinksController {
         meetingPoint,
         phone,
         error: result.message,
+        askMeetingPoint: result.askMeetingPoint,
       });
     }
     return vipMessagePage({

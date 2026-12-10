@@ -48,6 +48,7 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
     noVat: trip.noVat,
     priceExVat: trip.priceExVat,
     partnerRateEur: trip.partnerRateEur != null ? Number(trip.partnerRateEur) : undefined,
+    partnerRateIncVat: trip.partnerRateIncVat,
     tracking: trip.tracking,
     flightNumber: trip.flightNumber ?? '',
     bufferTime: trip.bufferTime ?? undefined,
@@ -134,6 +135,7 @@ export function toCreateTripDto(values: TripFormValues, { dispatch }: { dispatch
       dto.partnerRef = values.partnerRef || undefined
     }
     dto.partnerRateEur = values.partnerRateEur
+    dto.partnerRateIncVat = !!values.partnerRateIncVat
   }
 
   return dto
@@ -168,6 +170,7 @@ export function toUpdateTripDto(
     // back. It also keeps `priceChanged` (trip-assignment) from reading the
     // loss as a price edit and 403-ing a DISPATCHER.
     partnerRateEur: values.partnerRateEur,
+    partnerRateIncVat: !!values.partnerRateIncVat,
     notifyDriver,
   }
 }

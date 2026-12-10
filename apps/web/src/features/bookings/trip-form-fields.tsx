@@ -93,6 +93,7 @@ export function TripFormFields({
   priceDisabled = false,
   priceDisabledReason,
   clientFieldDisabled = false,
+  hideVatMode = false,
   clientSeedOption = null,
   driverSeedOption = null,
   partnerSeedOption = null,
@@ -116,6 +117,8 @@ export function TripFormFields({
   priceDisabledReason?: string
   /** Locks just the Customer field (Events creation dialog, once an event is confirmed — see event-select-panel.tsx). */
   clientFieldDisabled?: boolean
+  /** Hides the Net / Gross switches of the prices (Events bulk creation: not relevant there). */
+  hideVatMode?: boolean
   /**
    * Seeds the Customer combobox with an option outside the normal (non-Event)
    * client search — the Events creation dialog's confirmed event is an
@@ -621,6 +624,7 @@ export function TripFormFields({
   const priceExVat = form.watch('priceExVat')
   const noVat = form.watch('noVat')
   const partnerRateEur = form.watch('partnerRateEur')
+  const partnerGross = !!form.watch('partnerRateIncVat')
   const hours = form.watch('hours')
 
   // What the form derives from what has been typed so far — see
@@ -1112,7 +1116,7 @@ export function TripFormFields({
                 <div className="flex flex-wrap items-center gap-2">
                   <FormControl>
                     <Input
-                      className="w-56 shrink-0"
+                      className="w-60 shrink-0"
                       placeholder="Name on the sign"
                       disabled={!rules.nameboardApplies}
                       {...field}
@@ -1429,11 +1433,22 @@ export function TripFormFields({
             className="col-span-3 lg:col-span-4"
           />
           {/* Level with the price input (below its label), not with the label. */}
+          {!hideVatMode && (
+            <FormField
+              control={form.control}
+              name="priceExVat"
+              render={({ field }) => (
+                <FormItem className="col-span-3 flex h-9 items-center space-y-0 self-start lg:col-span-2 lg:mt-[22px]">
+                  <NetGrossToggle gross={field.value === false} onChange={(gross) => field.onChange(!gross)} disabled={priceDisabled} label="Retail price" />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name="noVat"
             render={({ field }) => (
-              <FormItem className="col-span-6 flex h-9 flex-row items-center gap-2 space-y-0 self-start lg:col-span-8 lg:mt-[22px]">
+              <FormItem className={cn('col-span-6 flex h-9 flex-row items-center gap-2 space-y-0 self-start lg:mt-[22px]', hideVatMode ? 'lg:col-span-8' : 'lg:col-span-6')}>
                 <FormControl>
                   <Checkbox
                     checked={!!field.value || isOutsideFrance(countryCode)}
@@ -1457,13 +1472,24 @@ export function TripFormFields({
             <PriceField
               form={form}
               name="partnerRateEur"
-              label={service === TripEntityService.ASD ? 'Partner rate net / hour' : 'Partner rate net'}
+              label={`${service === TripEntityService.ASD ? 'Partner rate / hour' : 'Partner rate'} ${partnerGross ? 'gross' : 'net'}`}
               currency={selectedCountry?.currency}
               disabled={priceDisabled}
               disabledReason={priceDisabledReason}
               totalHint={rules.partnerAsdTotal}
               marginHint={rules.marginHint}
               className="col-span-3 lg:col-span-4"
+            />
+          )}
+          {subContractor && !hideVatMode && (
+            <FormField
+              control={form.control}
+              name="partnerRateIncVat"
+              render={({ field }) => (
+                <FormItem className="col-span-3 flex h-9 items-center space-y-0 self-start lg:col-span-8 lg:mt-[22px]">
+                  <NetGrossToggle gross={!!field.value} onChange={field.onChange} disabled={priceDisabled} label="Partner rate" />
+                </FormItem>
+              )}
             />
           )}
         </FormSection>
@@ -2000,5 +2026,40 @@ function PriceField({
         )
       }}
     />
+  )
+}
+
+/** Net (excl. VAT) / Gross (incl. VAT) switch of a price. */
+function NetGrossToggle({
+  gross,
+  onChange,
+  disabled = false,
+  label,
+}: {
+  gross: boolean
+  onChange: (gross: boolean) => void
+  disabled?: boolean
+  label: string
+}) {
+  const option = (isGross: boolean, text: string) => (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-pressed={gross === isGross}
+      aria-label={`${label} ${text.toLowerCase()}`}
+      onClick={() => onChange(isGross)}
+      className={cn(
+        'h-9 px-3 text-sm transition-colors disabled:opacity-50',
+        gross === isGross ? 'bg-primary text-primary-foreground font-medium' : 'text-muted-foreground hover:bg-muted',
+      )}
+    >
+      {text}
+    </button>
+  )
+  return (
+    <div role="group" aria-label={`${label} net or gross`} className="inline-flex overflow-hidden rounded-md border">
+      {option(false, 'Net')}
+      {option(true, 'Gross')}
+    </div>
   )
 }
