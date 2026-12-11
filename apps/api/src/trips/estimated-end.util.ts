@@ -1,13 +1,16 @@
 /**
  * When a trip is expected to end: the drop-off time shown after the pickup
  * in the Bookings list. Pickup time + the driving time Google estimates for
- * that departure + a margin for the service itself.
+ * that departure + a margin for the service itself: 15 min for a transfer,
+ * 45 min off a commercial flight, 30 min off a private jet.
  */
 
 /** Margin for an ordinary transfer, A to B or to an airport. */
 export const TRANSFER_MARGIN_MINUTES = 15;
 /** Margin when the passenger is met off a commercial flight (luggage, exit). */
 export const AIRPORT_ARRIVAL_MARGIN_MINUTES = 45;
+/** Margin when the passenger is met off a private jet, at the aircraft. */
+export const PRIVATE_JET_ARRIVAL_MARGIN_MINUTES = 30;
 
 export interface TripForEstimate {
   pickupAt: Date;
@@ -20,19 +23,23 @@ export interface TripForEstimate {
 }
 
 /**
- * A pickup at an airport off a commercial flight — same rule as the
- * nameboard's (apps/web/src/features/bookings/nameboard-rules.ts): an
- * airport pickup with a tail number and no flight number is a private jet,
- * whose passenger is met at the aircraft.
+ * An airport pickup with a tail number and no flight number is a private
+ * jet — same rule as the nameboard's
+ * (apps/web/src/features/bookings/nameboard-rules.ts).
  */
+export function isPrivateJetArrival(trip: TripForEstimate): boolean {
+  const atAirport = !!trip.pickupIata?.trim() || !!trip.flightNumber?.trim();
+  return atAirport && !trip.flightNumber?.trim() && !!trip.tailNbr?.trim();
+}
+
+/** A pickup at an airport off a commercial flight. */
 export function isAirportArrival(trip: TripForEstimate): boolean {
   const atAirport = !!trip.pickupIata?.trim() || !!trip.flightNumber?.trim();
-  const privateJet =
-    atAirport && !trip.flightNumber?.trim() && !!trip.tailNbr?.trim();
-  return atAirport && !privateJet;
+  return atAirport && !isPrivateJetArrival(trip);
 }
 
 export function marginMinutes(trip: TripForEstimate): number {
+  if (isPrivateJetArrival(trip)) return PRIVATE_JET_ARRIVAL_MARGIN_MINUTES;
   return isAirportArrival(trip)
     ? AIRPORT_ARRIVAL_MARGIN_MINUTES
     : TRANSFER_MARGIN_MINUTES;

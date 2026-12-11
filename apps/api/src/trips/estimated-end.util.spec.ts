@@ -31,11 +31,11 @@ describe('estimatedEndAt', () => {
     );
   });
 
-  it('keeps 15 min for a private jet, met at the aircraft', () => {
+  it('adds 30 min off a private jet, met at the aircraft', () => {
     const trip = { ...base, pickupIata: 'NCE', tailNbr: 'F-HBFA' };
     expect(isAirportArrival(trip)).toBe(false);
     expect(estimatedEndAt(trip, 25)?.getTime()).toBe(
-      base.pickupAt.getTime() + 40 * MIN,
+      base.pickupAt.getTime() + 55 * MIN,
     );
   });
 
