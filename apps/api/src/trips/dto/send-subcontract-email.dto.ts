@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsString } from 'class-validator';
 import { SubcontractEmailQueryDto } from './subcontract-email-query.dto';
 
 /**

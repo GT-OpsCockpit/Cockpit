@@ -22,7 +22,10 @@ export interface UpdateTripDto {
   passengerName: string;
   pocName?: string;
   pocPhone?: string;
+  /** WhatsApp updates to the on-site POC — off unless sent as true. */
   tracking?: boolean;
+  /** Confirmation / update / cancellation emails to the client's POC email, with the secure tracking link. */
+  emailConfirmation?: boolean;
   paxCount?: number;
   /** VehicleType NAME (not id/ref). */
   vehicleType?: string;

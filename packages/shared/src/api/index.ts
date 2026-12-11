@@ -8,6 +8,7 @@ import { getPriceListsControllerListQueryKey } from './endpoints/price-lists/pri
 export * from './model';
 export * from './fetcher';
 export * from './endpoints/auth/auth';
+export * from './endpoints/client-track/client-track';
 export * from './endpoints/clients/clients';
 export * from './endpoints/company/company';
 export * from './endpoints/drivers/drivers';

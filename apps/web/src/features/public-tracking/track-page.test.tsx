@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+
+const useClientTrack = vi.fn()
+vi.mock('@cockpit/shared/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cockpit/shared/api')>()),
+  useClientTrackControllerGet: (...args: unknown[]) => useClientTrack(...args) as unknown,
+}))
+// The live-update stream needs a server; what matters here is which ref it listens to.
+const usePublicTripEvents = vi.fn()
+vi.mock('./use-public-trip-events', () => ({ usePublicTripEvents: (...args: unknown[]) => usePublicTripEvents(...args) as unknown }))
+
+const { TrackPage } = await import('./track-page')
+
+afterEach(() => {
+  cleanup()
+  useClientTrack.mockReset()
+  usePublicTripEvents.mockReset()
+})
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/track/:token" element={<TrackPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+const TRIP = {
+  ref: 'R-CC1-26-31',
+  tracking: false,
+  assignmentCancelled: false,
+  clientName: 'RC Monaco Jets',
+  clientRef: 'CC1',
+  driverName: 'Julien Petit',
+  passengerName: 'Roland Degoumois',
+  paxCount: 2,
+  pocName: null,
+  pocPhone: null,
+  pickupAt: '2026-12-11T10:52:00.000Z',
+  timezone: 'Europe/Paris',
+  pickupLocation: 'Nice Airport T2',
+  dropoffLocation: 'Hôtel Negresco',
+  vehicleTypeName: 'First',
+  instructions: null,
+  steps: [{ id: 's1', step: 'ACCEPTED', occurredAt: '2026-12-11T07:12:00.000Z' }],
+}
+
+describe('TrackPage (client link)', () => {
+  it('looks the trip up by the token in the link and follows its ref live', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP } })
+    renderAt('/track/abcToken')
+
+    expect(useClientTrack.mock.calls[0][0]).toBe('abcToken')
+    expect(screen.getByText('Roland Degoumois')).toBeInTheDocument()
+    expect(screen.getByText(/Ref R-CC1-26-31/)).toBeInTheDocument()
+    expect(usePublicTripEvents.mock.calls[0][0]).toBe('R-CC1-26-31')
+  })
+
+  it('says the link expired, showing nothing of the trip', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'EXPIRED', ref: null, trip: null } })
+    renderAt('/track/abcToken')
+    expect(screen.getByText('This tracking link has expired')).toBeInTheDocument()
+    expect(screen.queryByText('Roland Degoumois')).not.toBeInTheDocument()
+  })
+
+  it('says the trip was cancelled', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'CANCELLED', ref: null, trip: null } })
+    renderAt('/track/abcToken')
+    expect(screen.getByText('This trip has been cancelled')).toBeInTheDocument()
+  })
+
+  it('rejects an unknown token', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: true, data: undefined })
+    renderAt('/track/nope')
+    expect(screen.getByText('This tracking link is not valid.')).toBeInTheDocument()
+  })
+})

@@ -1,6 +1,6 @@
 import { useParams } from 'react-router'
 import { DateTime } from 'luxon'
-import { useTripsControllerGetPublic, NotifyStepDtoStep, type PublicTripEntity } from '@cockpit/shared/api'
+import { useClientTrackControllerGet, ClientTrackStatus, NotifyStepDtoStep, type PublicTripEntity } from '@cockpit/shared/api'
 import { pickupLocalInstant } from '@/features/bookings/trip-display'
 import { usePublicTripEvents } from './use-public-trip-events'
 import { PublicPageShell, PublicPageEmpty, InfoRow, StepIcon } from './public-trip-ui'
@@ -20,12 +20,18 @@ function stepTime(steps: PublicTripEntity['steps'], step: string): string | null
   return found ? DateTime.fromISO(found.occurredAt).toFormat('HH:mm') : null
 }
 
+/**
+ * The client tracking link emailed with the booking confirmation
+ * (docs/feature-requests/client-email-confirmation.md): /track/<token>, where
+ * the random token — not the guessable trip ref — opens the page. It works
+ * until 72 h after the end of the service.
+ */
 export function TrackPage() {
-  const { ref = '' } = useParams()
+  const { token = '' } = useParams()
   // See driver-page.tsx for why this overrides the app-wide retry: false.
-  const query = useTripsControllerGetPublic(ref, {}, { query: { retry: retryPublicQuery } })
+  const query = useClientTrackControllerGet(token, { query: { retry: retryPublicQuery } })
 
-  usePublicTripEvents(ref, () => void query.refetch())
+  usePublicTripEvents(query.data?.ref ?? '', () => void query.refetch())
 
   if (query.isLoading) {
     return (
@@ -38,12 +44,30 @@ export function TrackPage() {
   if (query.isError || !query.data) {
     return (
       <PublicPageShell>
-        <PublicPageEmpty>Trip not found for ref {ref}.</PublicPageEmpty>
+        <PublicPageEmpty>This tracking link is not valid.</PublicPageEmpty>
       </PublicPageShell>
     )
   }
 
-  const trip = query.data
+  if (query.data.status !== ClientTrackStatus.ACTIVE || !query.data.trip) {
+    const cancelled = query.data.status === ClientTrackStatus.CANCELLED
+    return (
+      <PublicPageShell>
+        <div className="space-y-2 px-6 py-10 text-center">
+          <p className="text-base font-semibold">
+            {cancelled ? 'This trip has been cancelled' : 'This tracking link has expired'}
+          </p>
+          <p className="text-muted-foreground text-sm">
+            {cancelled
+              ? 'Please contact the dispatch team if you need information about this booking.'
+              : 'Tracking links stay active until 72 hours after the end of the service. Please contact the dispatch team if you need information about this trip.'}
+          </p>
+        </div>
+      </PublicPageShell>
+    )
+  }
+
+  const trip = query.data.trip
   const doneSteps = new Set(trip.steps.map((s) => s.step))
   const pickup = pickupLocalInstant(trip)
 

@@ -384,7 +384,18 @@ model Trip {
   pocName               String?
   pocPhone              String?
   pocEmail              String?
-  tracking              Boolean          @default(true)
+  /// WhatsApp updates to the on-site POC. Off unless the dispatcher ticks it
+  /// (docs/feature-requests/client-email-confirmation.md).
+  tracking              Boolean          @default(false)
+  /// Confirmation / update / cancellation emails to the client's POC email,
+  /// with the secure tracking link below.
+  emailConfirmation     Boolean          @default(false)
+  /// Random token of the client tracking link (/track/<token>) — never
+  /// derived from the guessable ref. Created with the first confirmation email.
+  clientTrackToken      String?          @unique
+  /// When the confirmation email went out: tells "send the confirmation"
+  /// apart from "send an update".
+  clientConfirmationSentAt DateTime?
   paxCount              Int?
   vehicleTypeId         String?
   vehicleType           VehicleType?     @relation(fields: [vehicleTypeId], references: [id])

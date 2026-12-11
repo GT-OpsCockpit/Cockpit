@@ -65,6 +65,8 @@ export class TripBaseEntity {
   pocPhone: string | null;
   pocEmail: string | null;
   tracking: boolean;
+  emailConfirmation: boolean;
+  clientConfirmationSentAt: Date | null;
   paxCount: number | null;
   vehicleTypeId: string | null;
   fleetVehicleId: string | null;

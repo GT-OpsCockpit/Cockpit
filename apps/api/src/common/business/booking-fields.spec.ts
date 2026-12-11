@@ -371,14 +371,25 @@ describe('resolveBookingFields', () => {
       );
     });
 
-    it('tracks the booking unless it was turned off explicitly', () => {
+    it('tracks the booking (WhatsApp) only when it was turned on explicitly', () => {
       expect(columnsOf(resolveBookingFields(dto(), deps())).tracking).toBe(
-        true,
+        false,
       );
       expect(
-        columnsOf(resolveBookingFields(dto({ tracking: false }), deps()))
+        columnsOf(resolveBookingFields(dto({ tracking: true }), deps()))
           .tracking,
+      ).toBe(true);
+    });
+
+    it('emails the client confirmation only when it was turned on explicitly', () => {
+      expect(
+        columnsOf(resolveBookingFields(dto(), deps())).emailConfirmation,
       ).toBe(false);
+      expect(
+        columnsOf(
+          resolveBookingFields(dto({ emailConfirmation: true }), deps()),
+        ).emailConfirmation,
+      ).toBe(true);
     });
 
     it.each([

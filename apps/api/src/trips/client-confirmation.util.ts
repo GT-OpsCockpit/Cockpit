@@ -1,0 +1,144 @@
+import { randomBytes } from 'node:crypto';
+import { DateTime } from 'luxon';
+import { escapeHtml } from './partner-link.util';
+
+/**
+ * The client confirmation email and its tracking link — see
+ * docs/feature-requests/client-email-confirmation.md.
+ */
+export enum ClientEmailKind {
+  CONFIRMED = 'CONFIRMED',
+  UPDATED = 'UPDATED',
+  CANCELLED = 'CANCELLED',
+}
+
+/** How long the link keeps working after the end of the service. */
+export const CLIENT_TRACK_GRACE_HOURS = 72;
+
+/** 32 random bytes: the link's only credential, never derived from the guessable ref. */
+export function newClientTrackToken(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+interface TripForExpiry {
+  pickupAt: Date;
+  hours: number | null;
+  steps: { step: string; occurredAt: Date }[];
+}
+
+/**
+ * The end of the service is the "Dropped off" time; a trip never marked
+ * dropped off ends at its pickup time plus the hours booked (disposals).
+ * The link works until 72 h after that.
+ */
+export function clientTrackExpiresAt(trip: TripForExpiry): Date {
+  const dropped = trip.steps.find((s) => s.step === 'DROPPED');
+  const end = dropped
+    ? dropped.occurredAt.getTime()
+    : trip.pickupAt.getTime() + (trip.hours ?? 0) * 3_600_000;
+  return new Date(end + CLIENT_TRACK_GRACE_HOURS * 3_600_000);
+}
+
+interface TripForClientChange {
+  pickupAt: Date;
+  pickupLocation: string;
+  dropoffLocation: string | null;
+  service: string;
+  paxCount: number | null;
+  passengerName: string;
+  vehicleType: { name: string } | null;
+}
+
+/** What the client was told in their confirmation: a change here sends them an "Updated" email. */
+export function clientRelevantChange(
+  before: TripForClientChange,
+  after: TripForClientChange,
+): boolean {
+  return (
+    before.pickupAt.getTime() !== after.pickupAt.getTime() ||
+    before.pickupLocation !== after.pickupLocation ||
+    (before.dropoffLocation ?? '') !== (after.dropoffLocation ?? '') ||
+    before.service !== after.service ||
+    before.paxCount !== after.paxCount ||
+    before.passengerName !== after.passengerName ||
+    (before.vehicleType?.name ?? null) !== (after.vehicleType?.name ?? null)
+  );
+}
+
+interface TripForClientEmail {
+  ref: string;
+  pickupAt: Date;
+  timezone: string | null;
+  passengerName: string;
+  pickupLocation: string;
+  dropoffLocation: string | null;
+}
+
+export interface ClientEmail {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+/** Subject = the trip ref (plus "Updated" / "Cancelled"), a short message and the tracking link. */
+export function buildClientEmail(
+  kind: ClientEmailKind,
+  trip: TripForClientEmail,
+  trackUrl: string | null,
+  companyName: string | null,
+): ClientEmail {
+  const when = DateTime.fromJSDate(trip.pickupAt, {
+    zone: trip.timezone ?? 'UTC',
+  });
+  const date = `${when.toFormat('dd/MM/yyyy')} at ${when.toFormat('HH:mm')}`;
+  const subject =
+    kind === ClientEmailKind.CONFIRMED
+      ? trip.ref
+      : `${trip.ref} – ${kind === ClientEmailKind.UPDATED ? 'Updated' : 'Cancelled'}`;
+  const intro =
+    kind === ClientEmailKind.CONFIRMED
+      ? `Your booking ${trip.ref} for ${trip.passengerName} on ${date} is confirmed.`
+      : kind === ClientEmailKind.UPDATED
+        ? `Your booking ${trip.ref} for ${trip.passengerName} has been updated. It is now scheduled on ${date}.`
+        : `Your booking ${trip.ref} for ${trip.passengerName} on ${date} has been cancelled.`;
+  const route = trip.dropoffLocation
+    ? `${trip.pickupLocation} → ${trip.dropoffLocation}`
+    : trip.pickupLocation;
+  const signature = companyName
+    ? `The ${companyName} dispatch team`
+    : 'The dispatch team';
+  const withLink = kind !== ClientEmailKind.CANCELLED && trackUrl;
+  const validity = `This link stays active until ${CLIENT_TRACK_GRACE_HOURS} hours after the end of the service.`;
+
+  const text = [
+    'Hello,',
+    '',
+    intro,
+    route,
+    ...(withLink
+      ? ['', 'You can follow the trip live here:', trackUrl, validity]
+      : []),
+    '',
+    'Kind regards,',
+    signature,
+  ].join('\n');
+
+  const p = (s: string) => `<p style="margin:0 0 12px">${s}</p>`;
+  const html = [
+    '<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#18212b;max-width:560px">',
+    p('Hello,'),
+    p(escapeHtml(intro)),
+    p(`<span style="color:#5f6b78">${escapeHtml(route)}</span>`),
+    ...(withLink
+      ? [
+          p('You can follow the trip live with the link below:'),
+          `<p style="margin:4px 0 14px"><a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#0f7a63;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:9px">Track this trip</a></p>`,
+          `<p style="margin:0 0 12px;font-size:13px;color:#5f6b78">${escapeHtml(validity)}</p>`,
+        ]
+      : []),
+    p(`Kind regards,<br>${escapeHtml(signature)}`),
+    '</div>',
+  ].join('\n');
+
+  return { subject, text, html };
+}

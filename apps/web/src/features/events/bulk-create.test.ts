@@ -28,6 +28,7 @@ function baseFormValues(overrides: Partial<TripFormValues> = {}): TripFormValues
     priceEur: 150,
     partnerRateEur: 90,
     tracking: true,
+    emailConfirmation: false,
     flightNumber: '',
     bufferTime: undefined,
     fboAddress: '',

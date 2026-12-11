@@ -13,6 +13,9 @@ import type { VehicleTypeEntity } from './vehicleTypeEntity';
 export interface InvoiceTripRecordEntity {
   /** @nullable */
   priceEur: string | null;
+  emailConfirmation: boolean;
+  /** @nullable */
+  clientConfirmationSentAt: string | null;
   noVat: boolean;
   priceExVat: boolean;
   /** @nullable */
