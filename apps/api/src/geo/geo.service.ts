@@ -39,6 +39,8 @@ const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 const GOOGLE_PLACES_SEARCH_URL =
   'https://places.googleapis.com/v1/places:searchText';
 const FX_API_URL = 'https://open.er-api.com/v6/latest/EUR';
+const GOOGLE_ROUTES_URL =
+  'https://routes.googleapis.com/directions/v2:computeRoutes';
 const FLIGHT_NUMBER_PATTERN = /^([A-Z]{2,3})\s?(\d{1,4}[A-Z]?)$/;
 const FLIGHT_TOLERANCE_MS = 90 * 60 * 1000;
 
@@ -50,6 +52,51 @@ export class GeoService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
+
+  /**
+   * Driving time in minutes between two addresses, for a departure at
+   * `departAt` — Google's traffic-aware estimate (typical traffic for that
+   * day and hour) when the departure is ahead, current traffic otherwise.
+   * Null when no Google key is set or Google can't route it: the trip then
+   * simply shows no estimated end.
+   */
+  async travelMinutes(
+    from: string,
+    to: string,
+    departAt: Date,
+  ): Promise<number | null> {
+    const apiKey = this.config.get('GOOGLE_MAPS_API_KEY', { infer: true });
+    if (!apiKey || !from.trim() || !to.trim()) return null;
+    try {
+      const res = await fetch(GOOGLE_ROUTES_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'routes.duration',
+        },
+        body: JSON.stringify({
+          origin: { address: from },
+          destination: { address: to },
+          travelMode: 'DRIVE',
+          routingPreference: 'TRAFFIC_AWARE',
+          // Google refuses a departure in the past.
+          ...(departAt.getTime() > Date.now()
+            ? { departureTime: departAt.toISOString() }
+            : {}),
+        }),
+      });
+      if (!res.ok) throw new Error(`google_routes_http_${res.status}`);
+      const body = (await res.json()) as { routes?: { duration?: string }[] };
+      const seconds = Number(body.routes?.[0]?.duration?.replace(/s$/, ''));
+      return Number.isFinite(seconds) && seconds > 0 ? seconds / 60 : null;
+    } catch (err) {
+      this.logger.warn(
+        `[routes] no driving time for "${from}" → "${to}": ${(err as Error).message}`,
+      );
+      return null;
+    }
+  }
 
   private get userAgent(): string {
     return this.config.get('NOMINATIM_USER_AGENT', { infer: true });
