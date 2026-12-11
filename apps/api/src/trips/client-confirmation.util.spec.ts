@@ -1,0 +1,121 @@
+import {
+  buildClientEmail,
+  clientRelevantChange,
+  clientTrackExpiresAt,
+  ClientEmailKind,
+  newClientTrackToken,
+} from './client-confirmation.util';
+
+const HOUR = 3_600_000;
+
+describe('newClientTrackToken', () => {
+  it('is long, random and URL-safe', () => {
+    const a = newClientTrackToken();
+    const b = newClientTrackToken();
+    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(a).not.toBe(b);
+  });
+});
+
+describe('clientTrackExpiresAt', () => {
+  const pickupAt = new Date('2026-12-11T10:00:00Z');
+
+  it('runs 72 h from the "Dropped off" time', () => {
+    const droppedAt = new Date('2026-12-11T11:30:00Z');
+    expect(
+      clientTrackExpiresAt({
+        pickupAt,
+        hours: null,
+        steps: [{ step: 'DROPPED', occurredAt: droppedAt }],
+      }).getTime(),
+    ).toBe(droppedAt.getTime() + 72 * HOUR);
+  });
+
+  it('falls back on the pickup time plus the hours booked when never dropped off', () => {
+    expect(
+      clientTrackExpiresAt({ pickupAt, hours: 4, steps: [] }).getTime(),
+    ).toBe(pickupAt.getTime() + (4 + 72) * HOUR);
+    expect(
+      clientTrackExpiresAt({
+        pickupAt,
+        hours: null,
+        steps: [{ step: 'ONBOARD', occurredAt: pickupAt }],
+      }).getTime(),
+    ).toBe(pickupAt.getTime() + 72 * HOUR);
+  });
+});
+
+describe('clientRelevantChange', () => {
+  const base = {
+    pickupAt: new Date('2026-12-11T10:00:00Z'),
+    pickupLocation: 'Nice Airport T2',
+    dropoffLocation: 'Hôtel Negresco',
+    service: 'TSF',
+    paxCount: 2,
+    passengerName: 'Roland Degoumois',
+    vehicleType: { name: 'First' },
+  };
+
+  it('ignores an identical booking', () => {
+    expect(clientRelevantChange(base, { ...base })).toBe(false);
+  });
+
+  it.each([
+    ['pickupAt', { pickupAt: new Date('2026-12-11T11:00:00Z') }],
+    ['pickupLocation', { pickupLocation: 'Nice Airport T1' }],
+    ['dropoffLocation', { dropoffLocation: null }],
+    ['service', { service: 'ASD' }],
+    ['paxCount', { paxCount: 3 }],
+    ['passengerName', { passengerName: 'Anna Keller' }],
+    ['vehicleType', { vehicleType: { name: 'Van' } }],
+  ])('spots a change of %s', (_field, change) => {
+    expect(clientRelevantChange(base, { ...base, ...change })).toBe(true);
+  });
+});
+
+describe('buildClientEmail', () => {
+  const trip = {
+    ref: 'R-CC1-26-31',
+    pickupAt: new Date('2026-12-11T10:52:00Z'),
+    timezone: 'Europe/Paris',
+    passengerName: 'Roland <Degoumois>',
+    pickupLocation: 'Nice Airport T2',
+    dropoffLocation: 'Hôtel Negresco',
+  };
+  const url = 'https://cockpit.example/track/abc';
+
+  it('uses the ref as the subject and carries the link, in local time', () => {
+    const email = buildClientEmail(
+      ClientEmailKind.CONFIRMED,
+      trip,
+      url,
+      'GT Ops',
+    );
+    expect(email.subject).toBe('R-CC1-26-31');
+    expect(email.text).toContain('11/12/2026 at 11:52');
+    expect(email.text).toContain(url);
+    expect(email.html).toContain(`href="${url}"`);
+    expect(email.text).toContain('72 hours after the end of the service');
+    expect(email.text).toContain('The GT Ops dispatch team');
+  });
+
+  it('escapes what was typed into the booking', () => {
+    const email = buildClientEmail(ClientEmailKind.CONFIRMED, trip, url, null);
+    expect(email.html).toContain('Roland &lt;Degoumois&gt;');
+    expect(email.html).not.toContain('<Degoumois>');
+  });
+
+  it('flags updates in the subject and keeps the link', () => {
+    const email = buildClientEmail(ClientEmailKind.UPDATED, trip, url, null);
+    expect(email.subject).toBe('R-CC1-26-31 – Updated');
+    expect(email.text).toContain(url);
+  });
+
+  it('sends no link with a cancellation', () => {
+    const email = buildClientEmail(ClientEmailKind.CANCELLED, trip, url, null);
+    expect(email.subject).toBe('R-CC1-26-31 – Cancelled');
+    expect(email.text).toContain('has been cancelled');
+    expect(email.text).not.toContain(url);
+    expect(email.html).not.toContain(url);
+  });
+});

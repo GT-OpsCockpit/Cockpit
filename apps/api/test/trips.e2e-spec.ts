@@ -81,6 +81,9 @@ describe('Trips (e2e)', () => {
     dropoffLocation: 'Cannes',
     service: 'TSF',
     passengerName: 'John Passenger',
+    // WhatsApp tracking is opt-in since the client email confirmation feature;
+    // these scenarios are about the POC messages, so they turn it on.
+    tracking: true,
   };
 
   it('creates a trip with an auto-generated R-{clientRef}-{YY}-{seq} ref', async () => {

@@ -14,6 +14,7 @@ import {
   VipLinksController,
 } from './partner-links.controller';
 import { MailerModule } from '../common/mailer/mailer.module';
+import { ClientTrackController } from './client-track.controller';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { MailerModule } from '../common/mailer/mailer.module';
     PartnerLinksController,
     VipLinksController,
     ChauffeurTrackingController,
+    ClientTrackController,
   ],
   providers: [TripsService, TripRefService],
 })

@@ -173,6 +173,15 @@ export function TripFormFields({
   const countryCode = form.watch('countryCode')
   const vehicleType = form.watch('vehicleType')
   const clientRef = form.watch('clientRef')
+  // Where the client confirmation email goes (Client.pocEmail): the customer
+  // just picked, else the one the booking already has.
+  const [pickedClientPocEmail, setPickedClientPocEmail] = useState<string | null | undefined>(undefined)
+  const clientPocEmail =
+    pickedClientPocEmail !== undefined
+      ? pickedClientPocEmail
+      : (clients.data?.data.find((c) => c.ref === clientRef)?.pocEmail ??
+        (trip?.client.ref === clientRef ? trip?.client.pocEmail : null) ??
+        null)
 
   // This customer's own registered contacts (Applicable clients' account
   // edit screen, ClientContactsSection) — offered as pickable options in the
@@ -683,6 +692,11 @@ export function TripFormFields({
                       form.setValue('passengerRef', '')
                       form.setValue('pocName', '')
                       form.setValue('pocPhone', '')
+                      // The confirmation email is ticked whenever the new
+                      // customer has a POC email to send it to.
+                      const picked = clients.data?.data.find((c) => c.ref === value)
+                      setPickedClientPocEmail(picked?.pocEmail ?? null)
+                      form.setValue('emailConfirmation', !!picked?.pocEmail)
                     }}
                     options={clientOptions}
                     placeholder="Ind. or Company…"
@@ -842,6 +856,34 @@ export function TripFormFields({
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
                 <FormLabel className="font-normal">Tracking (send WhatsApp updates)</FormLabel>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="emailConfirmation"
+            render={({ field }) => (
+              <FormItem className="col-span-6 flex flex-row items-start gap-2 lg:col-span-12">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value && !!clientPocEmail}
+                    onCheckedChange={field.onChange}
+                    disabled={!clientPocEmail}
+                    className="mt-0.5"
+                  />
+                </FormControl>
+                <div className="grid gap-0.5">
+                  <FormLabel className="font-normal">Email confirmation</FormLabel>
+                  <p className="text-muted-foreground text-xs">
+                    {!clientRef
+                      ? 'Pick a customer first.'
+                      : !clientPocEmail
+                        ? 'This customer has no POC email: add one on the customer record to send a confirmation.'
+                        : trip?.clientConfirmationSentAt
+                          ? `Confirmation sent to ${clientPocEmail}. Changes to the date, places, pax, vehicle or passenger email them an update.`
+                          : `Sent on save to ${clientPocEmail} (customer POC email), with a live tracking link valid until 72 h after the service.`}
+                  </p>
+                </div>
               </FormItem>
             )}
           />

@@ -27,6 +27,7 @@ function validBase(overrides: Partial<TripFormValues> = {}): TripFormValues {
     priceEur: 150,
     partnerRateEur: undefined,
     tracking: true,
+    emailConfirmation: false,
     flightNumber: '',
     bufferTime: undefined,
     fboAddress: '',
