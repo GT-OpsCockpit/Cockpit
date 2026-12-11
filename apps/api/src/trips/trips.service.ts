@@ -886,7 +886,7 @@ export class TripsService {
     const nextIndex = currentIndex + 1;
     if (nextIndex >= TRIP_STEP_ORDER.length) {
       throw new BadRequestException(
-        'This trip is already at its last status (Done).',
+        'This trip is already at its last status (Completed).',
       );
     }
     const nextStep = TRIP_STEP_ORDER[nextIndex];

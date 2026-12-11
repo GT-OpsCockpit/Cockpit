@@ -45,7 +45,7 @@ export function CompleteSubcontractDialog({
       open={!!trip}
       onOpenChange={close}
       title="Do you want to end this trip?"
-      description={trip && `Trip ${trip.ref} will be marked Done and become available for invoicing.`}
+      description={trip && `Trip ${trip.ref} will be marked Completed and become available for invoicing.`}
       confirmLabel="End trip"
       pending={complete.isPending}
       confirmDisabled={!password}
