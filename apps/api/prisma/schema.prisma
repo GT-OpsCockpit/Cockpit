@@ -385,6 +385,10 @@ model Trip {
   pocPhone              String?
   pocEmail              String?
   tracking              Boolean          @default(true)
+  /// Expected end of the service: pickup + Google's driving time + a margin
+  /// (15 min, 45 off a commercial flight) — see trips/estimated-end.util.ts.
+  /// Null when it can't be told (no drop-off, no Google answer).
+  estimatedEndAt        DateTime?
   paxCount              Int?
   vehicleTypeId         String?
   vehicleType           VehicleType?     @relation(fields: [vehicleTypeId], references: [id])
