@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { usePermission } from '@/features/auth/use-permission'
 import { STEP_ICONS } from './trip-step-icons'
+import { StepTimeline } from './step-timeline'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { NO_STATUS_LABEL, currentStatus, isStatusAdvanceable, isStatusCompletable, isStatusHighlighted, isSubcontractEarlyStatus, nextSubcontractLabel, statusLabel, type TripStatus } from './trip-status'
 
 // Pill-outline (tinted background + border and text in the status colour), on
@@ -35,7 +37,28 @@ function StatusIcon({ status }: { status: NonNullable<TripStatus> }) {
 }
 
 /** Mirrors the legacy's statusBadgeAndRowClass() badge half — pill-outline badge for highlighted steps, plain colored text otherwise. */
+/**
+ * The status, with the trip's step-by-step progress and times on hover — a
+ * pointer that hovers only (mouse, trackpad): on a phone the booking page
+ * shows the same timeline.
+ */
 export function StatusBadge({ trip, onAdvance }: { trip: TripEntity; onAdvance?: (trip: TripEntity) => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">
+          <StatusBadgeInner trip={trip} onAdvance={onAdvance} />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="left" className="bg-popover text-popover-foreground w-64 border p-3 shadow-md [&>svg]:hidden">
+        <p className="mb-2 text-xs font-semibold">{trip.ref} · progress</p>
+        <StepTimeline trip={trip} />
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+function StatusBadgeInner({ trip, onAdvance }: { trip: TripEntity; onAdvance?: (trip: TripEntity) => void }) {
   const canComplete = usePermission('trip:complete-subcontract')
   const status = currentStatus(trip)
   const completable = canComplete && isStatusCompletable(trip)
