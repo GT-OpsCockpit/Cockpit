@@ -13,7 +13,7 @@ Mockup: https://claude.ai/artifact/R3duWRL1JzCpYcwXCm2DkQ (booking form, email r
 ## 2. Outcome
 
 - WhatsApp tracking is **unticked by default** on new bookings (still available; existing bookings unchanged).
-- A new **"Email confirmation"** checkbox on the booking form. When ticked, the client contact receives an email whose **subject is the trip ref**, with a short message and a **"Track this trip" link**.
+- A new **"Booking confirmation"** checkbox on the booking form. When ticked, the client contact receives an email whose **subject is the trip ref**, with a short message and a **"Track this trip" link**.
 - The link carries a **random, unguessable token** created per booking. It works **until 72 hours after the end of the service**, then shows "This tracking link has expired".
 - The old guessable `/track/:ref` page is **closed**.
 

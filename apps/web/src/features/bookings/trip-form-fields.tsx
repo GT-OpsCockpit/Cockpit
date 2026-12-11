@@ -873,7 +873,7 @@ export function TripFormFields({
                   />
                 </FormControl>
                 <div className="grid gap-0.5">
-                  <FormLabel className="font-normal">Email confirmation</FormLabel>
+                  <FormLabel className="font-normal">Booking confirmation</FormLabel>
                   <p className="text-muted-foreground text-xs">
                     {!clientRef
                       ? 'Pick a customer first.'
