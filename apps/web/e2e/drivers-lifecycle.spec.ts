@@ -41,7 +41,7 @@ function row(page: Page, text: string) {
  * libphonenumber's `/max` metadata (see packages/shared/src/validation/phone.js),
  * which checks the digit *pattern* and not just the length — a raw timestamp
  * lands in unallocated ranges ("07 17 87 94 83" is not a French mobile) and is
- * rejected outright. Keeping the 06 prefix and varying only the tail stays
+ * rejected outright. Keeping the 06 12 prefix and varying only the tail stays
  * inside an allocated range whatever the clock says. `slot` keeps them unique
  * within a run: DriversService.create() dedups by phone, which is a unique
  * column.
@@ -51,10 +51,12 @@ function row(page: Page, text: string) {
  * is never truncated, so two runs that close together collided on the phone and
  * the create came back 409.
  */
-const PHONE_RUN_TAIL = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
+const PHONE_RUN_TAIL = String(Math.floor(Math.random() * 10_000)).padStart(4, '0')
 
+// "06 12": not every 06 xx block is allocated — about 8% of fully random
+// tails ("06 90…", "06 39…") were refused as invalid, and the create with them.
 function mobile(_stamp: number, slot: number) {
-  return `+336${PHONE_RUN_TAIL}${String(slot).padStart(2, '0')}`
+  return `+33612${PHONE_RUN_TAIL}${String(slot).padStart(2, '0')}`
 }
 
 /**
