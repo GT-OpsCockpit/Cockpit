@@ -170,6 +170,23 @@ describe('SearchCombobox', () => {
       expect(screen.queryByText('No results.')).not.toBeInTheDocument()
     })
 
+    // While the options are still loading, the typed text may well turn out
+    // to be one of them: offering "Use …" then swaps that row for the option
+    // under the pointer as soon as they land (issue #6).
+    it('offers no free-text row until the options have loaded', () => {
+      const { rerender } = render(
+        <SearchCombobox value="" onChange={vi.fn()} options={[]} allowCustomValue loading />,
+      )
+
+      fireEvent.click(screen.getByRole('combobox'))
+      fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: 'France (FR)' } })
+      expect(screen.queryByText('Use \u201cFrance (FR)\u201d')).not.toBeInTheDocument()
+
+      rerender(<SearchCombobox value="" onChange={vi.fn()} options={OPTIONS} allowCustomValue />)
+      expect(screen.getByRole('option', { name: 'France (FR)' })).toBeInTheDocument()
+      expect(screen.queryByText('Use \u201cFrance (FR)\u201d')).not.toBeInTheDocument()
+    })
+
     it('forgets what was typed once the popover closes', () => {
       const onChange = vi.fn()
       render(<SearchCombobox value="" onChange={onChange} options={OPTIONS} allowCustomValue />)

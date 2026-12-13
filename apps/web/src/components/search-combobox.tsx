@@ -43,10 +43,11 @@ interface SearchComboboxProps {
   searchValue?: string
   onSearchChange?: (value: string) => void
   /**
-   * Remote searches only: true while a query for the current search text is
-   * in flight (typically `query.isFetching`, debounce included — see
-   * `pendingSearch` below). Without it the list silently keeps showing the
-   * *previous* search's results, which reads as "the search did nothing".
+   * True while the options are on their way (typically `query.isFetching`,
+   * debounce included). Without it a remote list silently keeps showing the
+   * *previous* search's results, which reads as "the search did nothing"; and
+   * a free-text field would offer "Use …" for a value about to land as an
+   * option.
    */
   loading?: boolean
   /** Remote searches only: shown while `loading` and no result is on screen yet. */
@@ -174,8 +175,11 @@ export function SearchCombobox({
   const currentPrefix = selectedOption?.prefix ?? remembered?.prefix
 
   const trimmedSearch = (search ?? '').trim()
+  // Not while loading: the typed text may turn out to be one of the options,
+  // and the row would then be swapped for it under the pointer.
   const showCustomValue =
     allowCustomValue &&
+    !loading &&
     trimmedSearch.length > 0 &&
     !options.some((o) => !o.disabled && o.label.toLowerCase() === trimmedSearch.toLowerCase())
 
