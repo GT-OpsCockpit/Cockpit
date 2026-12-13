@@ -61,6 +61,8 @@ export function AreaField({
       onChange={onChange}
       options={options}
       disabled={disabled}
+      loading={suggestions.isLoading}
+      loadingText="Loading cities…"
       allowCustomValue
       placeholder={countryCode ? 'Area…' : 'Choose a country first…'}
       searchPlaceholder="Search or type an area…"
