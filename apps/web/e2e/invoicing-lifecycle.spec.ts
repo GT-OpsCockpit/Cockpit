@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { fillAddress, fillArea, fillPaxName } from './helpers'
+import { createdTripRef, fillAddress, fillArea, fillPaxName } from './helpers'
 
 /**
  * Covers the /invoicing Customer tab: search a pending trip, turn it into an
@@ -85,10 +85,7 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     await form.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('100')
 
     await form.getByRole('button', { name: 'Create', exact: true }).click()
-    const createdToast = toast(page, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
-    await expect(createdToast).toBeVisible()
-    const tripRef = (await createdToast.textContent())?.match(/Trip (R-[\w-]+) created/)?.[1]
-    if (!tripRef) throw new Error('Could not read the created trip ref off the toast.')
+    const tripRef = await createdTripRef(page, form, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
     await finishTrip(request, tripRef)
 
     // --- Invoicing: select the fresh client, widen dates to cover any pickup date ---
@@ -215,10 +212,7 @@ test.describe('Invoicing — Events mode', () => {
     await bookingDialog.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('250')
     await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
 
-    const createdToast = toast(page, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
-    await expect(createdToast).toBeVisible()
-    const tripRef = (await createdToast.textContent())?.match(/Trip (R-[\w-]+) created/)?.[1]
-    if (!tripRef) throw new Error('Could not read the created trip ref off the toast.')
+    const tripRef = await createdTripRef(page, bookingDialog, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
     await finishTrip(request, tripRef)
 
     // --- Invoicing, Events mode: the booking has to be listed as pending ---

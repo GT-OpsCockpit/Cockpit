@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName } from './helpers'
+import { createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName } from './helpers'
 
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
@@ -81,10 +81,7 @@ test.describe('Booking lifecycle', () => {
     await expect(createAndDispatch).toBeEnabled()
     await createAndDispatch.click()
 
-    const createdToast = toast(page, /^Trip (R-[\w-]+) created and dispatched\.$/)
-    await expect(createdToast).toBeVisible()
-    const ref = (await createdToast.textContent())?.match(/Trip (R-[\w-]+) created/)?.[1]
-    if (!ref) throw new Error('Could not read the created trip ref off the toast.')
+    const ref = await createdTripRef(page, form, /^Trip (R-[\w-]+) created and dispatched\.$/)
 
     const row = page.getByRole('row').filter({ hasText: ref })
     await expect(row).toBeVisible()
