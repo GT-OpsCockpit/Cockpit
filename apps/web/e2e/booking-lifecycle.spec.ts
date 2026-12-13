@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName } from './helpers'
+import { createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName, stubGeocoder } from './helpers'
 
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
@@ -52,6 +52,8 @@ function toast(page: Page, textOrPattern: string | RegExp) {
 }
 
 test.describe('Booking lifecycle', () => {
+  test.beforeEach(async ({ page }) => stubGeocoder(page))
+
   test('create & dispatch, advance every status to Done, upload a nameboard; no cancelling it then', async ({ page }) => {
     await page.goto('/bookings')
 
@@ -70,6 +72,7 @@ test.describe('Booking lifecycle', () => {
     await selectSearchCombobox(page, form, 'Customer', 'Marc', 'Marc Dubois')
     await fillPaxName(page, form, 'E2E Playwright Passenger')
     await fillAddress(page, form, 'PU', 'Nice Airport')
+    await form.getByRole('textbox', { name: 'Flight number' }).fill('AF7700')
     await fillAddress(page, form, 'DO', 'Hotel Negresco')
     await fillPocName(page, form, 'Sophie Durand')
     await form.getByLabel('POC Mobile').fill('+33612345678')

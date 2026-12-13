@@ -14,6 +14,48 @@ export function dateFromToday(days: number): string {
 }
 
 /**
+ * Answers the address lookups (`/api/geocode-tz`, `/api/geocode-search`) in
+ * the page itself, so a spec never depends on what OpenStreetMap answers today
+ * — or whether it is reachable at all. It is not here and is in CI: there
+ * "Nice Airport" resolved to the airport, which makes the flight details
+ * mandatory, and every create of a spec that did not expect it stood still.
+ *
+ * Searches return nothing (the typed text is committed as is, through the
+ * "Use “…”" row); a committed address resolves to Nice, and to Nice airport
+ * (NCE) when it names an airport — as the real lookup does.
+ */
+export async function stubGeocoder(page: Page) {
+  await page.route(/\/api\/geocode-(tz|search)\?/, (route) => {
+    const url = new URL(route.request().url())
+    const q = url.searchParams.get('q') ?? ''
+    const isAirport = /airport/i.test(q)
+    const json = url.pathname.endsWith('geocode-search')
+      ? { results: [] }
+      : {
+          tz: 'Europe/Paris',
+          lat: isAirport ? 43.6584 : 43.6951,
+          lon: isAirport ? 7.2159 : 7.2654,
+          displayName: q,
+          fullAddress: `${q}, Nice, France`,
+          placeId: null,
+          countryCode: 'FR',
+          postalCode: '06000',
+          isAirport,
+          isTrainStation: false,
+          iata: isAirport ? 'NCE' : null,
+        }
+    return route.fulfill({
+      // The API is on another origin than the page: answer the way it does.
+      headers: {
+        'access-control-allow-origin': route.request().headers()['origin'] ?? '*',
+        'access-control-allow-credentials': 'true',
+      },
+      json,
+    })
+  })
+}
+
+/**
  * Fills an Area field ("Area" or "Event area").
  *
  * Since the §8.5 port these are constrained comboboxes (AreaField over
