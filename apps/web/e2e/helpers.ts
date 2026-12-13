@@ -144,15 +144,17 @@ async function fillCombobox(
  * from the PR's annotations.
  */
 export async function createdTripRef(page: Page, form: Locator, pattern: RegExp): Promise<string> {
-  const onScreen = async () => {
-    const titles = await page.locator('[data-sonner-toast] [data-title]').allTextContents()
-    const toasts = await page.locator('[data-sonner-toast]').allTextContents()
-    const formMessages = await form.locator('[data-slot="form-message"]').allTextContents()
-    return { title: titles.find((t) => pattern.test(t)) ?? null, toasts, formMessages }
-  }
-  await expect.poll(onScreen, { timeout: 10_000 }).toMatchObject({ title: expect.stringMatching(pattern) })
-  const { title } = await onScreen()
-  const ref = title?.match(/Trip (R-[\w-]+) created/)?.[1]
+  // Polled as one string so a failure prints all of it ("Received string").
+  const onScreen = async () =>
+    JSON.stringify({
+      toastTitles: await page.locator('[data-sonner-toast] [data-title]').allTextContents(),
+      toasts: await page.locator('[data-sonner-toast]').allTextContents(),
+      formMessages: await form.locator('[data-slot="form-message"]').allTextContents(),
+      dialogOpen: await form.isVisible(),
+    })
+  const titlePattern = new RegExp(`"${pattern.source.replace(/^\^|\$$/g, '')}"`)
+  await expect.poll(onScreen, { timeout: 10_000 }).toMatch(titlePattern)
+  const ref = (await onScreen()).match(/Trip (R-[\w-]+) created/)?.[1]
   if (!ref) throw new Error('Could not read the created trip ref off the toast.')
   return ref
 }
