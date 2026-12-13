@@ -115,7 +115,18 @@ export function BookingsTable({
                     <PickupTime trip={trip} />
                     <div className="text-muted-foreground mt-0.5 text-[10px] md:hidden">{trip.ref}</div>
                   </TableCell>
-                  <TableCell className="hidden text-xs font-medium md:table-cell">{trip.ref}</TableCell>
+                  <TableCell className="hidden text-xs font-medium md:table-cell">
+                    {/* Opens the booking page in a new tab, as the eye button does on phones. */}
+                    <a
+                      href={`/bookings/${trip.ref}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`Open ${trip.ref} in a new tab`}
+                      className="text-primary underline-offset-2 hover:underline"
+                    >
+                      {trip.ref}
+                    </a>
+                  </TableCell>
                   <TableCell className="text-xs">
                     <div className="max-w-[14rem] truncate" title={customerTitle(account)}>
                       {account.primary}
