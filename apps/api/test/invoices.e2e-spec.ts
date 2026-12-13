@@ -202,13 +202,15 @@ describe('Invoices (e2e)', () => {
       return res.body as { start: string; end: string };
     };
 
-    function previousMonth(): { start: string; end: string } {
+    // From the 1st of last month to the end of the current one, so a trip can
+    // be invoiced as soon as it is finished (see invoicing-period.ts).
+    function openingWindow(): { start: string; end: string } {
       const now = new Date();
       const start = new Date(
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1),
       );
       const end = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0),
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
       );
       return {
         start: start.toISOString().slice(0, 10),
@@ -216,8 +218,8 @@ describe('Invoices (e2e)', () => {
       };
     }
 
-    it('opens on last month when nothing older is waiting to be billed', async () => {
-      expect(await period()).toEqual(previousMonth());
+    it('opens on last month through the end of this one when nothing older is waiting to be billed', async () => {
+      expect(await period()).toEqual(openingWindow());
     });
 
     it('reaches back to the month of the oldest unbilled booking', async () => {
@@ -225,7 +227,7 @@ describe('Invoices (e2e)', () => {
       await tripAt(client, '2024-11-20T10:00:00.000Z');
       expect(await period()).toEqual({
         start: '2024-11-01',
-        end: previousMonth().end,
+        end: openingWindow().end,
       });
     });
 
@@ -250,7 +252,7 @@ describe('Invoices (e2e)', () => {
 
       expect(await period()).toEqual({
         start: '2024-11-01',
-        end: previousMonth().end,
+        end: openingWindow().end,
       });
     });
 
@@ -263,7 +265,7 @@ describe('Invoices (e2e)', () => {
         .send({ tripRefs: [old.ref], clientRef: client.ref })
         .expect(201);
 
-      expect(await period()).toEqual(previousMonth());
+      expect(await period()).toEqual(openingWindow());
     });
   });
 
@@ -271,6 +273,12 @@ describe('Invoices (e2e)', () => {
     const client = await createClient();
     const billed = await createTrip(client, 100);
     const pending = await createTrip(client, 50);
+    const unfinished = await createTrip(client, 70);
+    // Billable only once the job is finished.
+    await request(server())
+      .post(`/api/trips/${pending.ref}/notify`)
+      .send({ step: 'DROPPED' })
+      .expect(201);
     await request(server())
       .post('/api/invoices')
       .set('Cookie', cookie)
@@ -284,6 +292,7 @@ describe('Invoices (e2e)', () => {
     const refs = (list.body as TripBody[]).map((t) => t.ref);
     expect(refs).toContain(pending.ref);
     expect(refs).not.toContain(billed.ref);
+    expect(refs).not.toContain(unfinished.ref);
   });
 
   it('lists created invoices', async () => {

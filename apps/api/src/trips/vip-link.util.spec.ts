@@ -1,32 +1,57 @@
-import { buildVipEmailHtml, vipValidationPage, vipValidationProblem } from './vip-link.util';
+import {
+  buildVipEmailHtml,
+  vipValidationPage,
+  vipValidationProblem,
+} from './vip-link.util';
 import { vipFingerprint } from './vip-email.util';
 
 describe('vipValidationProblem', () => {
   it('requires the meeting point for a departure only', () => {
-    expect(vipValidationProblem('Departure', '', '+33612345678')).toMatch(/meeting point/i);
+    expect(vipValidationProblem('Departure', '', '+33612345678')).toMatch(
+      /meeting point/i,
+    );
     expect(vipValidationProblem('Arrival', '', '')).toBeNull();
     expect(vipValidationProblem('Departure', 'Door 6', '')).toBeNull();
   });
 
   it('keeps the contact number optional, but valid when given', () => {
-    expect(vipValidationProblem('Arrival', '', 'abc')).toMatch(/valid contact number/i);
-    expect(vipValidationProblem('Departure', 'Door 6', '+33 6 12 34 56 78')).toBeNull();
+    expect(vipValidationProblem('Arrival', '', 'abc')).toMatch(
+      /valid contact number/i,
+    );
+    expect(
+      vipValidationProblem('Departure', 'Door 6', '+33 6 12 34 56 78'),
+    ).toBeNull();
   });
 });
 
 describe('VIP validation pages', () => {
   it('asks for the meeting point on a departure only, and escapes what was typed', () => {
-    const arrival = vipValidationPage({ ref: 'R-1', summary: 's', action: '/a', askMeetingPoint: false });
+    const arrival = vipValidationPage({
+      ref: 'R-1',
+      summary: 's',
+      action: '/a',
+      askMeetingPoint: false,
+    });
     expect(arrival).not.toContain('name="meetingPoint"');
     expect(arrival).toContain('name="phone"');
-    const html = vipValidationPage({ ref: 'R-1', summary: 's', action: '/a', meetingPoint: '<b>x</b>', askMeetingPoint: true });
+    const html = vipValidationPage({
+      ref: 'R-1',
+      summary: 's',
+      action: '/a',
+      meetingPoint: '<b>x</b>',
+      askMeetingPoint: true,
+    });
     expect(html).toContain('name="meetingPoint" required');
     expect(html).not.toContain('<b>x</b>');
   });
 
   it('puts the validate button in the email', () => {
-    expect(buildVipEmailHtml('Hello <script>', 'https://x/y?t=1')).toContain('Validate the service');
-    expect(buildVipEmailHtml('Hello <script>', 'https://x/y?t=1')).not.toContain('<script>');
+    expect(buildVipEmailHtml('Hello <script>', 'https://x/y?t=1')).toContain(
+      'Validate the service',
+    );
+    expect(
+      buildVipEmailHtml('Hello <script>', 'https://x/y?t=1'),
+    ).not.toContain('<script>');
   });
 });
 
@@ -42,6 +67,8 @@ describe('vipFingerprint', () => {
   };
   it('changes with the service details, so an old link stops working', () => {
     expect(vipFingerprint(trip)).toBe(vipFingerprint({ ...trip }));
-    expect(vipFingerprint({ ...trip, flightNumber: 'AF2' })).not.toBe(vipFingerprint(trip));
+    expect(vipFingerprint({ ...trip, flightNumber: 'AF2' })).not.toBe(
+      vipFingerprint(trip),
+    );
   });
 });

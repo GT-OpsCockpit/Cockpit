@@ -47,7 +47,8 @@ export function vipDirection(
   const pickup = trip.pickupIata?.toUpperCase();
   const dropoff = trip.dropoffIata?.toUpperCase();
   if (pickup && served.has(pickup)) return { kind: 'Arrival', airport: pickup };
-  if (dropoff && served.has(dropoff)) return { kind: 'Departure', airport: dropoff };
+  if (dropoff && served.has(dropoff))
+    return { kind: 'Departure', airport: dropoff };
   return null;
 }
 
@@ -62,7 +63,9 @@ export function buildVipEmail(
   provider: VipProviderForEmail,
   options: { companyName: string | null; hasNameboardFile: boolean },
 ): VipEmailDraft {
-  const local = DateTime.fromJSDate(trip.pickupAt).setZone(trip.timezone ?? 'utc');
+  const local = DateTime.fromJSDate(trip.pickupAt).setZone(
+    trip.timezone ?? 'utc',
+  );
   const direction = vipDirection(trip, provider.airports);
 
   const lines = [
@@ -88,7 +91,9 @@ export function buildVipEmail(
     '',
     'Please confirm you can take care of this service using the validation link below.',
     ...(direction?.kind === 'Departure'
-      ? ['The meeting point at the airport is required to validate it; a contact number on the day is welcome.']
+      ? [
+          'The meeting point at the airport is required to validate it; a contact number on the day is welcome.',
+        ]
       : ['A contact number on the day is welcome when you validate.']),
     '',
     'Thank you,',
@@ -142,13 +147,18 @@ export function vipDriverNote(
 ): string {
   const parts = [`Meet & Greet Service - ${kind}`];
   if (providerPhone) parts.push(`Provider phone: ${oneLine(providerPhone)}`);
-  if (validated?.meetingPoint) parts.push(`Meeting point: ${oneLine(validated.meetingPoint)}`);
-  if (validated?.phone) parts.push(`On-site contact: ${oneLine(validated.phone)}`);
+  if (validated?.meetingPoint)
+    parts.push(`Meeting point: ${oneLine(validated.meetingPoint)}`);
+  if (validated?.phone)
+    parts.push(`On-site contact: ${oneLine(validated.phone)}`);
   return parts.join(' - ');
 }
 
 /** The Info text with the VIP line set to `note`, or removed when null; the rest of the text is untouched. */
-export function withVipNote(instructions: string | null, note: string | null): string | null {
+export function withVipNote(
+  instructions: string | null,
+  note: string | null,
+): string | null {
   const base = (instructions ?? '').replace(VIP_NOTE, '').trim();
   const next = note ? (base ? `${base}\n${note}` : note) : base;
   return next || null;
@@ -156,5 +166,9 @@ export function withVipNote(instructions: string | null, note: string | null): s
 
 /** The VIP line of an Info text, or null — to tell whether a booking's VIP note changed. */
 export function vipNoteOf(instructions: string | null): string | null {
-  return /Meet & Greet Service - (?:Arrival|Departure)[^\n]*/.exec(instructions ?? '')?.[0] ?? null;
+  return (
+    /Meet & Greet Service - (?:Arrival|Departure)[^\n]*/.exec(
+      instructions ?? '',
+    )?.[0] ?? null
+  );
 }

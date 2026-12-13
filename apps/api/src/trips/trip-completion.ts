@@ -51,7 +51,8 @@ export function isTripCompleted(
   },
   now: Date,
 ): boolean {
-  if (trip.invoiced || trip.steps.some((s) => s.step === 'DROPPED')) return true;
+  if (trip.invoiced || trip.steps.some((s) => s.step === 'DROPPED'))
+    return true;
   return (
     !!trip.directPartnerId &&
     !trip.partnerDeclinedAt &&

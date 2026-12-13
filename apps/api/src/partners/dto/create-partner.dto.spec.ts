@@ -2,7 +2,9 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreatePartnerDto } from './create-partner.dto';
 
-function validBase(overrides: Partial<CreatePartnerDto> = {}): Record<string, unknown> {
+function validBase(
+  overrides: Partial<CreatePartnerDto> = {},
+): Record<string, unknown> {
   return {
     individual: false,
     companyName: 'Riviera VTC Services',
@@ -13,7 +15,9 @@ function validBase(overrides: Partial<CreatePartnerDto> = {}): Record<string, un
   };
 }
 
-function validIndividual(overrides: Partial<CreatePartnerDto> = {}): Record<string, unknown> {
+function validIndividual(
+  overrides: Partial<CreatePartnerDto> = {},
+): Record<string, unknown> {
   return validBase({
     individual: true,
     companyName: undefined,
@@ -41,7 +45,7 @@ describe('CreatePartnerDto', () => {
   // The email is required — a partner Cockpit can't email defeats the point of
   // the feature (automatic notification on assign/unassign/cancel). The
   // landline is optional, but never malformed when given.
-  describe('phone optional, email required — unlike Driver\'s', () => {
+  describe("phone optional, email required — unlike Driver's", () => {
     it('accepts a missing phone', async () => {
       expect(await errorsFor({ phone: undefined })).toHaveLength(0);
     });
@@ -108,7 +112,12 @@ describe('CreatePartnerDto', () => {
     it('does not require them for a company partner', async () => {
       const errors = await errorsFor();
       expect(errors.map((e) => e.property)).not.toEqual(
-        expect.arrayContaining(['vehicleCategory', 'vehicleMake', 'vehicleModel', 'vehicleRegNbr']),
+        expect.arrayContaining([
+          'vehicleCategory',
+          'vehicleMake',
+          'vehicleModel',
+          'vehicleRegNbr',
+        ]),
       );
     });
 
@@ -125,7 +134,12 @@ describe('CreatePartnerDto', () => {
       const errors = await validate(dto);
       const properties = errors.map((e) => e.property);
       expect(properties).toEqual(
-        expect.arrayContaining(['vehicleCategory', 'vehicleMake', 'vehicleModel', 'vehicleRegNbr']),
+        expect.arrayContaining([
+          'vehicleCategory',
+          'vehicleMake',
+          'vehicleModel',
+          'vehicleRegNbr',
+        ]),
       );
     });
 

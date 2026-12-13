@@ -419,6 +419,7 @@ describe('Permissions (e2e)', () => {
         firstName: 'Del',
         lastName: 'Etable',
         phone: '+33600000042',
+        email: 'driver-0042@drivers.test',
         countryCode: 'FR',
       })
       .expect(201);

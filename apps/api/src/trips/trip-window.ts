@@ -1,6 +1,10 @@
 import { DateTime } from 'luxon';
 import type { Prisma } from '../../generated/prisma/client';
-import { ClientType, Service, TripStepKind } from '../../generated/prisma/enums';
+import {
+  ClientType,
+  Service,
+  TripStepKind,
+} from '../../generated/prisma/enums';
 import type { TripCategory, TripPeriod } from './dto/list-trips-query.dto';
 
 /**

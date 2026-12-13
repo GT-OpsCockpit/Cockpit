@@ -33,13 +33,19 @@ export function vipRetailAmount(
   const own = kind === 'Departure' && !rate.sameForDepartures;
   const base = own ? (rate.departureBaseRate ?? 0) : rate.baseRate;
   const paxIncluded = own ? (rate.departurePaxIncluded ?? 0) : rate.paxIncluded;
-  const bagsIncluded = own ? (rate.departureLuggageIncluded ?? 0) : rate.luggageIncluded;
+  const bagsIncluded = own
+    ? (rate.departureLuggageIncluded ?? 0)
+    : rate.luggageIncluded;
   const extraPax = own ? (rate.departureExtraPaxRate ?? 0) : rate.extraPaxRate;
-  const extraBag = own ? (rate.departureExtraLuggageRate ?? 0) : rate.extraLuggageRate;
+  const extraBag = own
+    ? (rate.departureExtraLuggageRate ?? 0)
+    : rate.extraLuggageRate;
   const markUp = own ? (rate.departureMarkUpPercent ?? 0) : rate.markUpPercent;
   const cost =
-    base + Math.max(0, pax - paxIncluded) * extraPax + Math.max(0, bags - bagsIncluded) * extraBag;
-  return priceWithMarkUp(cost, markUp) as number;
+    base +
+    Math.max(0, pax - paxIncluded) * extraPax +
+    Math.max(0, bags - bagsIncluded) * extraBag;
+  return priceWithMarkUp(cost, markUp);
 }
 
 /** France: M&G is billed with 20 % VAT; anywhere else, none. */

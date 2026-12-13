@@ -101,16 +101,19 @@ describe('buildSubcontractEmail', () => {
 
   it('shows the FBO address before the tail number for a private-aviation pickup', () => {
     const body = buildSubcontractEmail(
-      trip({ tailNbr: 'N123AB', fboAddress: 'Signature Flight Support, Dulles' }),
+      trip({
+        tailNbr: 'N123AB',
+        fboAddress: 'Signature Flight Support, Dulles',
+      }),
       'x@y.test',
     ).body;
     expect(body).toContain('FBO address: Signature Flight Support, Dulles');
     expect(body).toContain('Tail nbr: N123AB');
     expect(body).not.toContain('Flight:');
     const lines = body.split('\n');
-    expect(lines.indexOf('FBO address: Signature Flight Support, Dulles')).toBeLessThan(
-      lines.indexOf('Tail nbr: N123AB'),
-    );
+    expect(
+      lines.indexOf('FBO address: Signature Flight Support, Dulles'),
+    ).toBeLessThan(lines.indexOf('Tail nbr: N123AB'));
   });
 
   it('places the airport info right after the pickup location', () => {
@@ -148,7 +151,10 @@ describe('buildSubcontractEmail', () => {
 
   it('prefers the typed nameboard text over an uploaded image', () => {
     const body = buildSubcontractEmail(
-      trip({ nameboard: 'MR SMITH', nameboardUrl: '/uploads/nameboards/abc.png' }),
+      trip({
+        nameboard: 'MR SMITH',
+        nameboardUrl: '/uploads/nameboards/abc.png',
+      }),
       'x@y.test',
     ).body;
     expect(body).toContain('Nameboard: MR SMITH');
@@ -193,7 +199,11 @@ describe('buildCanceledSubcontractEmail', () => {
 describe('buildPartnerWhatsapp', () => {
   it('puts the subject first, then the message, then the links', () => {
     expect(
-      buildPartnerWhatsapp('NEW BOOKING', 'Pickup at 14:30', '\n\nConfirm: https://x/c'),
+      buildPartnerWhatsapp(
+        'NEW BOOKING',
+        'Pickup at 14:30',
+        '\n\nConfirm: https://x/c',
+      ),
     ).toBe('NEW BOOKING\n\nPickup at 14:30\n\nConfirm: https://x/c');
   });
 
@@ -209,9 +219,13 @@ describe('buildPartnerWhatsapp', () => {
 describe('changedEmailLines', () => {
   it('lists the lines that differ from the last email, and nothing for a first one', () => {
     const before = 'Dear Team,\nRef: R-1\nInfo: Child seat\nPickup time: 09:30';
-    const after = 'Dear Team,\nRef: R-1\nInfo: Child seat\nMeet & Greet Service - Arrival\nPickup time: 10:00';
+    const after =
+      'Dear Team,\nRef: R-1\nInfo: Child seat\nMeet & Greet Service - Arrival\nPickup time: 10:00';
     expect(changedEmailLines(null, after)).toEqual([]);
-    expect(changedEmailLines(before, after)).toEqual(['Meet & Greet Service - Arrival', 'Pickup time: 10:00']);
+    expect(changedEmailLines(before, after)).toEqual([
+      'Meet & Greet Service - Arrival',
+      'Pickup time: 10:00',
+    ]);
     expect(changedEmailLines(before, before)).toEqual([]);
   });
 });
