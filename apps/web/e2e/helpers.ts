@@ -151,6 +151,20 @@ export async function createdTripRef(page: Page, form: Locator, pattern: RegExp)
       toasts: await page.locator('[data-sonner-toast]').allTextContents(),
       formMessages: await form.locator('[data-slot="form-message"]').allTextContents(),
       dialogOpen: await form.isVisible(),
+      dialogs: await page.locator('[role="dialog"] h2, [role="alertdialog"] h2').allTextContents(),
+      buttons: await form.getByRole('button', { name: /^(Create|Creating)/ }).evaluateAll((els) =>
+        els.map((el) => `${el.textContent?.trim()}${(el as HTMLButtonElement).disabled ? ' (disabled)' : ''}`),
+      ),
+      invalid: await form.locator('[aria-invalid="true"]').evaluateAll((els) =>
+        els.map((el) => el.getAttribute('aria-label') ?? el.id),
+      ),
+      api: await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .filter((e) => new URL(e.name).pathname.startsWith('/api/'))
+          .slice(-15)
+          .map((e) => `${new URL(e.name).pathname} ${Math.round(e.duration)}ms`),
+      ),
     })
   const titlePattern = new RegExp(`"${pattern.source.replace(/^\^|\$$/g, '')}"`)
   await expect.poll(onScreen, { timeout: 10_000 }).toMatch(titlePattern)
