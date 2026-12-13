@@ -67,6 +67,8 @@ export class TripBaseEntity {
   tracking: boolean;
   emailConfirmation: boolean;
   clientConfirmationSentAt: Date | null;
+  /** Pickup + driving time + margin; null when it can't be estimated. */
+  estimatedEndAt: Date | null;
   paxCount: number | null;
   vehicleTypeId: string | null;
   fleetVehicleId: string | null;

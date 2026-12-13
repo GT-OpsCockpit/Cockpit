@@ -112,7 +112,7 @@ export function BookingsTable({
               return (
                 <TableRow key={trip.ref} className={cn(rowClass)}>
                   <TableCell className="whitespace-nowrap text-xs">
-                    <PickupTime trip={trip} />
+                    <PickupTime trip={trip} withEstimatedEnd />
                     <div className="text-muted-foreground mt-0.5 text-[10px] md:hidden">{trip.ref}</div>
                   </TableCell>
                   <TableCell className="hidden text-xs font-medium md:table-cell">{trip.ref}</TableCell>

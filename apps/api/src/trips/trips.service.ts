@@ -137,6 +137,11 @@ import {
   ClientEmailKind,
   newClientTrackToken,
 } from './client-confirmation.util';
+import {
+  estimatedEndAt,
+  estimateInputsChanged,
+  needsTravelTime,
+} from './estimated-end.util';
 
 const TRIP_INCLUDE = {
   client: true,
@@ -335,6 +340,7 @@ export class TripsService {
       },
     });
 
+    await this.refreshEstimatedEnd(ref);
     const created = await this.findByRefOrThrow(ref);
     // A failed send never undoes the booking: the dispatcher is warned.
     const warnings: string[] = [];
@@ -669,6 +675,11 @@ export class TripsService {
         subcontractUpdateRequired = false;
     }
 
+    // Each Google call is billed: only when the drive itself may differ.
+    if (estimateInputsChanged(trip, full)) {
+      await this.refreshEstimatedEnd(newRef);
+    }
+
     this.realtime.emitTripChanged(newRef);
     // A page still open on the former ref (the client's tracking link) has to
     // hear that this booking changed too.
@@ -990,6 +1001,27 @@ export class TripsService {
       ref: trip.ref,
       trip: toPublicTrip(trip, false),
     };
+  }
+
+  /**
+   * Stores when the trip is expected to end (Bookings list, after the pickup
+   * time). Never fails the save: without an answer from Google the trip just
+   * shows no estimate.
+   */
+  private async refreshEstimatedEnd(ref: string): Promise<void> {
+    const trip = await this.prisma.trip.findUnique({ where: { ref } });
+    if (!trip) return;
+    const travel = needsTravelTime(trip)
+      ? await this.geo.travelMinutes(
+          trip.pickupLocation,
+          trip.dropoffLocation ?? '',
+          trip.pickupAt,
+        )
+      : null;
+    await this.prisma.trip.update({
+      where: { id: trip.id },
+      data: { estimatedEndAt: estimatedEndAt(trip, travel) },
+    });
   }
 
   private requireAdminPassword(

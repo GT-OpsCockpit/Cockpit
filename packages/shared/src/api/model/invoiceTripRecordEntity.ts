@@ -53,6 +53,11 @@ export interface InvoiceTripRecordEntity {
   /** @nullable */
   pocEmail: string | null;
   tracking: boolean;
+  /**
+   * Pickup + driving time + margin; null when it can't be estimated.
+   * @nullable
+   */
+  estimatedEndAt: string | null;
   /** @nullable */
   paxCount: number | null;
   /** @nullable */

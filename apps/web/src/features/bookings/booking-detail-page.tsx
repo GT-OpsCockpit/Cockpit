@@ -143,7 +143,7 @@ function Detail({
 
       <Section title="Trip">
         <Row label="Pickup">
-          <PickupTime trip={trip} />
+          <PickupTime trip={trip} withEstimatedEnd />
         </Row>
         <Row label="From">{trip.pickupLocation}</Row>
         <Row label="To">{trip.dropoffLocation ?? '—'}</Row>
