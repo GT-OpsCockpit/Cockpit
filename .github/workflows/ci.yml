@@ -95,18 +95,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Same image as docker-compose.yml. A service container can't take
-      # `server /data` as its command, hence a plain docker run.
-      - name: Start MinIO
+      # Any S3-compatible server will do for the tests. MinIO's images are no
+      # longer published (quay.io answers 401, Docker Hub has none left), so
+      # CI runs moto's S3 server from PyPI on the same port.
+      - name: Start S3 server (moto)
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          python3 -m venv /tmp/moto
+          /tmp/moto/bin/pip install --quiet "moto[server]"
+          /tmp/moto/bin/moto_server -p 9000 > /tmp/moto.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -sf http://localhost:9000/minio/health/live && exit 0
-            sleep 2
+            curl -sf http://localhost:9000/ > /dev/null && exit 0
+            sleep 1
           done
-          docker logs minio
+          cat /tmp/moto.log
           exit 1
 
       # apps/api/.env.test is gitignored (each dev keeps their own); CI writes a
