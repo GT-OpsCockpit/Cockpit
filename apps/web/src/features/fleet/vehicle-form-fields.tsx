@@ -440,7 +440,6 @@ export function VehicleFormFields({
                       onSearchChange={setPartnerSearch}
                       loading={partnerSearchPending || partners.isFetching}
                       allowCustomValue
-                      customValueLabel={(typed) => `Use “${typed}”`}
                       selectedLabel={field.value || undefined}
                     />
                   </FormControl>

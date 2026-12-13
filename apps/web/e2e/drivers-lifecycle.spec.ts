@@ -70,6 +70,14 @@ async function showOnly(page: Page, ref: string) {
   await page.getByPlaceholder('Search by ref, name, company, email or phone…').fill(ref)
 }
 
+/**
+ * The drivers' own "Show deactivated" box: the Partners section on the same
+ * page has one too, under the same label.
+ */
+function showDeactivatedDrivers(page: Page) {
+  return page.locator('#dr-show-inactive')
+}
+
 async function createDriverAndReadRef(page: Page, fill: () => Promise<void>): Promise<string> {
   await page.getByRole('button', { name: 'New driver' }).click()
   await fill()
@@ -84,6 +92,9 @@ async function createDriverAndReadRef(page: Page, fill: () => Promise<void>): Pr
 
 test.describe('Drivers — lifecycle (ADMIN)', () => {
   test('creates each driver kind, edits, sets/clears unavailability, searches and paginates', async ({ page, request }) => {
+    // The whole roster lifecycle in one walk (each create waits out its toast):
+    // longer than the default 30 s.
+    test.slow()
     const stamp = Date.now()
     await page.goto('/drivers')
     const dialog = page.getByRole('dialog')
@@ -98,6 +109,7 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
     await dialog.getByLabel('First name', { exact: true }).fill(`E2E${stamp}`)
     await dialog.getByLabel('Last name', { exact: true }).fill('Internal')
     await dialog.getByLabel('Phone', { exact: true }).fill(mobile(stamp, 1))
+    await dialog.getByLabel('Email', { exact: true }).fill(`internal${stamp}@example.test`)
     await fillCountry(page, dialog, 'France', 'FR')
     await dialog.getByRole('button', { name: 'Create' }).click()
     const internalToast = toast(page, /^Driver (\S+) created\.$/)
@@ -164,14 +176,14 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
     await expect(toast(page, `Driver ${internalRef} deactivated.`)).toBeVisible()
     await expect(row(page, internalRef)).toHaveCount(0) // default filters hide inactive drivers
 
-    await page.getByLabel('Show deactivated', { exact: true }).check()
+    await showDeactivatedDrivers(page).check()
     await expect(row(page, internalRef)).toBeVisible()
     await expect(row(page, internalRef)).toHaveClass(/opacity-50/)
 
     await row(page, internalRef).getByRole('button', { name: 'Reactivate' }).click()
     await expect(toast(page, `Driver ${internalRef} reactivated.`)).toBeVisible()
     await expect(row(page, internalRef)).not.toHaveClass(/opacity-50/)
-    await page.getByLabel('Show deactivated', { exact: true }).uncheck()
+    await showDeactivatedDrivers(page).uncheck()
 
     // --- Search: server-side, bounded to this spec's own fixtures ---
     const search = page.getByPlaceholder('Search by ref, name, company, email or phone…')
@@ -193,7 +205,7 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
         // E.164 since the phone port: @IsPhone rejects a national number
         // outright, there is no server-side guess (validation/phone.js).
         const res = await request.post(`${API_BASE_URL}/api/drivers`, {
-          data: { countryCode: 'FR', firstName: paginationPrefix, lastName: `${i}`, phone: mobile(stamp, 10 + i) },
+          data: { countryCode: 'FR', firstName: paginationPrefix, lastName: `${i}`, phone: mobile(stamp, 10 + i), email: `page${stamp}-${i}@example.test` },
         })
         expect(res.ok()).toBe(true)
         createdRefs.push(((await res.json()) as { ref: string }).ref)
@@ -390,13 +402,13 @@ test.describe('Drivers — reactivate RBAC (DISPATCHER)', () => {
   test('deactivate succeeds, reactivate is blocked (UI-disabled and API-rejected)', async ({ page, request }) => {
     const stamp = Date.now()
     const createResponse = await request.post(`${API_BASE_URL}/api/drivers`, {
-      data: { countryCode: 'FR', firstName: 'RBAC', lastName: `Test ${stamp}`, phone: mobile(stamp, 3) },
+      data: { countryCode: 'FR', firstName: 'RBAC', lastName: `Test ${stamp}`, phone: mobile(stamp, 3), email: `rbac${stamp}@example.test` },
     })
     expect(createResponse.ok()).toBe(true)
     const driver = (await createResponse.json()) as { ref: string }
 
     await page.goto('/drivers')
-    await page.getByLabel('Show deactivated', { exact: true }).check()
+    await showDeactivatedDrivers(page).check()
     await showOnly(page, driver.ref)
     await row(page, driver.ref).getByRole('button', { name: 'Deactivate' }).click()
     await expect(toast(page, `Driver ${driver.ref} deactivated.`)).toBeVisible()

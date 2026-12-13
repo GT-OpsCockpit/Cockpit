@@ -222,7 +222,6 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
               onSearchChange={setPickupSearch}
               loading={pickupQuery.length >= ADDRESS_MIN_CHARS && (pickupPending || pickupSuggestions.isFetching)}
               allowCustomValue
-              customValueLabel={(typed) => `Use "${typed}"`}
               selectedLabel={draft.pickupLocation || undefined}
             />
             <SearchCombobox
@@ -239,7 +238,6 @@ export function PassengerRoutesSection({ passenger }: { passenger: PassengerEnti
               onSearchChange={setDropoffSearch}
               loading={dropoffQuery.length >= ADDRESS_MIN_CHARS && (dropoffPending || dropoffSuggestions.isFetching)}
               allowCustomValue
-              customValueLabel={(typed) => `Use "${typed}"`}
               selectedLabel={draft.dropoffLocation || undefined}
             />
           </div>

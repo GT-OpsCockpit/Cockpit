@@ -59,7 +59,7 @@ test.describe('Trip edit — RBAC (DISPATCHER)', () => {
     await page.getByRole('row', { name: futurePassenger }).getByRole('button', { name: 'Edit' }).click()
     const futureDialog = page.getByRole('dialog')
     await expect(futureDialog.getByText('Changing the Retail net / Partner rate net requires the Admin role.')).toBeVisible()
-    await expect(futureDialog.getByLabel('Retail net')).toBeDisabled()
+    await expect(futureDialog.getByRole('spinbutton', { name: 'Retail excl. VAT' })).toBeDisabled()
     await expect(futureDialog.getByLabel('Pax Name')).toBeEnabled()
     await expect(futureDialog.getByRole('button', { name: 'Confirm', exact: true })).toBeEnabled()
     await futureDialog.getByRole('button', { name: 'Cancel' }).click()
