@@ -24,7 +24,9 @@ import { MailerModule } from '../common/mailer/mailer.module';
     MailerModule,
     GeoModule,
   ],
-  controllers: [TripsController, NameboardController,
+  controllers: [
+    TripsController,
+    NameboardController,
     PartnerLinksController,
     VipLinksController,
     ChauffeurTrackingController,

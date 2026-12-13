@@ -65,9 +65,17 @@ export const MESSAGES = {
   // dropped (the legacy's "accepted" and "on my way" messages are gone — those
   // two steps are still recorded, they just no longer message anyone).
   assigned: (t: TripMessageContext) =>
-    [`${greeting(t)}, a driver has been assigned to your booking.`, '', ...pocBookingLines(t)].join('\n'),
+    [
+      `${greeting(t)}, a driver has been assigned to your booking.`,
+      '',
+      ...pocBookingLines(t),
+    ].join('\n'),
   updated: (t: TripMessageContext) =>
-    [`${greeting(t)}, your booking has been updated. Please find the new details below.`, '', ...pocBookingLines(t)].join('\n'),
+    [
+      `${greeting(t)}, your booking has been updated. Please find the new details below.`,
+      '',
+      ...pocBookingLines(t),
+    ].join('\n'),
   arrived: (t: TripMessageContext) =>
     [
       `${greeting(t)}, the chauffeur ${t.driverName ?? ''} appointed for ${t.passengerName} has arrived at the pickup location (${t.pickupLocation}).`,

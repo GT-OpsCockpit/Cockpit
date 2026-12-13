@@ -21,7 +21,10 @@ import type { Passenger, Prisma } from '../../generated/prisma/client';
 
 const INCLUDE = {
   client: true,
-  routes: { include: { vehicleType: true }, orderBy: { createdAt: 'asc' as const } },
+  routes: {
+    include: { vehicleType: true },
+    orderBy: { createdAt: 'asc' as const },
+  },
   addresses: { orderBy: { createdAt: 'asc' as const } },
 };
 
@@ -37,13 +40,22 @@ const INCLUDE = {
 // regardless of how fresh the fetch was.
 function withName<
   T extends Pick<Passenger, 'firstName' | 'lastName'> & {
-    client: { ref: string; company: string | null; contactFirstName: string | null; contactLastName: string | null } | null;
+    client: {
+      ref: string;
+      company: string | null;
+      contactFirstName: string | null;
+      contactLastName: string | null;
+    } | null;
   },
 >(
   passenger: T,
 ): Omit<T, 'client'> & {
   name: string;
-  client: T['client'] extends infer C ? (C extends null ? null : C & { name: string }) : never;
+  client: T['client'] extends infer C
+    ? C extends null
+      ? null
+      : C & { name: string }
+    : never;
 } {
   const name = [passenger.firstName, passenger.lastName]
     .filter(Boolean)
@@ -52,7 +64,14 @@ function withName<
   return {
     ...passenger,
     name,
-    ...(passenger.client ? { client: { ...passenger.client, name: clientDisplayName(passenger.client) } } : {}),
+    ...(passenger.client
+      ? {
+          client: {
+            ...passenger.client,
+            name: clientDisplayName(passenger.client),
+          },
+        }
+      : {}),
     // TypeScript cannot prove the conditional `client` type from the spread above.
   } as unknown as ReturnType<typeof withName<T>>;
 }
@@ -144,9 +163,7 @@ export class PassengersService {
           where: { ref: dto.clientRef },
         });
         if (!client)
-          throw new BadRequestException(
-            `Client "${dto.clientRef}" not found`,
-          );
+          throw new BadRequestException(`Client "${dto.clientRef}" not found`);
         clientId = client.id;
       }
     }
@@ -243,7 +260,10 @@ export class PassengersService {
     });
   }
 
-  async deleteAddress(ref: string, addressId: string): Promise<OkResponseEntity> {
+  async deleteAddress(
+    ref: string,
+    addressId: string,
+  ): Promise<OkResponseEntity> {
     await this.findAddressOrThrow(ref, addressId);
     await this.prisma.passengerAddress.delete({ where: { id: addressId } });
     return { ok: true };
@@ -260,7 +280,8 @@ export class PassengersService {
   private async findRouteOrThrow(ref: string, routeId: string) {
     const passenger = await this.findByRefOrThrow(ref);
     const route = passenger.routes.find((r) => r.id === routeId);
-    if (!route) throw new NotFoundException('Route not found on this passenger');
+    if (!route)
+      throw new NotFoundException('Route not found on this passenger');
     return route;
   }
 

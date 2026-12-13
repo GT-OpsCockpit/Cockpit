@@ -20,7 +20,9 @@ function makeConfig(overrides: Record<string, unknown> = {}) {
   } as unknown as ConfigService<EnvironmentVariables, true>;
 }
 
-function mockFetch(impl: (...args: unknown[]) => unknown): jest.Mock {
+function mockFetch(
+  impl: (...args: unknown[]) => unknown,
+): jest.Mock<unknown, unknown[]> {
   const mock = jest.fn(impl);
   global.fetch = mock as unknown as typeof fetch;
   return mock;
@@ -100,7 +102,11 @@ describe('GeoService', () => {
           location: { latitude: 43.5698, longitude: 7.0123 },
           types: ['car_dealer', 'point_of_interest', 'establishment'],
           addressComponents: [
-            { longText: 'Le Cannet', shortText: 'Le Cannet', types: ['locality'] },
+            {
+              longText: 'Le Cannet',
+              shortText: 'Le Cannet',
+              types: ['locality'],
+            },
             { longText: 'France', shortText: 'FR', types: ['country'] },
             { longText: '06110', shortText: '06110', types: ['postal_code'] },
           ],
@@ -118,7 +124,9 @@ describe('GeoService', () => {
       );
       const { results } = await service.geocodeSearch('Maserati Cannes', 5);
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(String(fetchMock.mock.calls[0][0])).toContain('places.googleapis.com');
+      expect(String(fetchMock.mock.calls[0][0])).toContain(
+        'places.googleapis.com',
+      );
       expect(results).toHaveLength(1);
       expect(results[0]).toEqual(
         expect.objectContaining({
@@ -146,7 +154,11 @@ describe('GeoService', () => {
                     display_name: 'Cannes, Alpes-Maritimes, France',
                     osm_type: 'relation',
                     osm_id: 1,
-                    address: { city: 'Cannes', country: 'France', country_code: 'fr' },
+                    address: {
+                      city: 'Cannes',
+                      country: 'France',
+                      country_code: 'fr',
+                    },
                   },
                 ]),
             }),
@@ -326,7 +338,12 @@ describe('GeoService — an airport typed by its IATA code', () => {
             hit({
               class: 'amenity',
               display_name: 'LBG Coiffure, Le Bourget',
-              address: { amenity: 'LBG Coiffure', city: 'Le Bourget', country: 'France', country_code: 'fr' },
+              address: {
+                amenity: 'LBG Coiffure',
+                city: 'Le Bourget',
+                country: 'France',
+                country_code: 'fr',
+              },
               osm_type: 'node',
               osm_id: 1,
             }),
@@ -334,7 +351,12 @@ describe('GeoService — an airport typed by its IATA code', () => {
               class: 'aeroway',
               type: 'aerodrome',
               display_name: 'Aéroport de Paris-Le Bourget, Le Bourget, France',
-              address: { aeroway: 'Aéroport de Paris-Le Bourget', city: 'Le Bourget', country: 'France', country_code: 'fr' },
+              address: {
+                aeroway: 'Aéroport de Paris-Le Bourget',
+                city: 'Le Bourget',
+                country: 'France',
+                country_code: 'fr',
+              },
               osm_type: 'way',
               osm_id: 2,
             }),
@@ -343,19 +365,31 @@ describe('GeoService — an airport typed by its IATA code', () => {
     );
     const service = new GeoService({} as PrismaService, makeConfig({}));
     const { results } = await service.geocodeSearch('LBG', 5);
-    expect(decodeURIComponent(String(fetchMock.mock.calls[0][0]))).toContain('Le Bourget');
+    expect(decodeURIComponent(String(fetchMock.mock.calls[0][0]))).toContain(
+      'Le Bourget',
+    );
     expect(results[0]).toEqual(
-      expect.objectContaining({ isAirport: true, iata: 'LBG', displayName: expect.stringContaining('Le Bourget') }),
+      expect.objectContaining({
+        isAirport: true,
+        iata: 'LBG',
+        displayName: expect.stringContaining('Le Bourget') as unknown,
+      }),
     );
   });
 
   it('reads the code in lower case too, and leaves any other text alone', async () => {
-    const fetchMock = mockFetch(() => Promise.resolve({ ok: true, json: () => Promise.resolve([]) }));
+    const fetchMock = mockFetch(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve([]) }),
+    );
     const service = new GeoService({} as PrismaService, makeConfig({}));
     await service.geocodeSearch('lbg', 5);
-    expect(decodeURIComponent(String(fetchMock.mock.calls[0][0]))).toContain('Le Bourget');
+    expect(decodeURIComponent(String(fetchMock.mock.calls[0][0]))).toContain(
+      'Le Bourget',
+    );
     await service.geocodeSearch('Hotel Negresco', 5);
-    expect(decodeURIComponent(String(fetchMock.mock.calls[1][0]))).toContain('q=Hotel Negresco');
+    expect(decodeURIComponent(String(fetchMock.mock.calls[1][0]))).toContain(
+      'q=Hotel Negresco',
+    );
   });
 });
 

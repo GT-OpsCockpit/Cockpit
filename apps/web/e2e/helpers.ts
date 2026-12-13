@@ -10,6 +10,19 @@ import { expect, type Locator, type Page } from '@playwright/test'
  * So a value is committed by picking either the matching suggestion or the
  * "Use “…”" row, never by typing alone.
  */
+/**
+ * A local yyyy-MM-dd date `days` from today, for <input type="date">. Use it
+ * instead of a literal date wherever the test needs a *future* booking: a
+ * hard-coded one becomes past one day and drops out of the default
+ * "Upcoming" bookings list.
+ */
+export function dateFromToday(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 export async function fillArea(page: Page, scope: Locator, value: string, label = 'Area') {
   await scope.getByLabel(label, { exact: true }).click()
   await page.getByPlaceholder('Search or type an area…').fill(value)

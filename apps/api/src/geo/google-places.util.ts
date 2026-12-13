@@ -69,8 +69,7 @@ export function googlePlaceToResult(
   const isAirport = types.includes('airport');
   const isTrainStation =
     types.includes('train_station') || types.includes('transit_station');
-  const isNamedPlace =
-    !!name && !types.every((t) => ADDRESS_ONLY_TYPES.has(t));
+  const isNamedPlace = !!name && !types.every((t) => ADDRESS_ONLY_TYPES.has(t));
 
   const address: NominatimAddress = {};
   if (isAirport) address.aeroway = name;
@@ -88,7 +87,8 @@ export function googlePlaceToResult(
   if (city) address.city = city;
   const country = component(place, 'country');
   if (country?.longText) address.country = country.longText;
-  if (country?.shortText) address.country_code = country.shortText.toLowerCase();
+  if (country?.shortText)
+    address.country_code = country.shortText.toLowerCase();
   const postcode = component(place, 'postal_code')?.longText;
   if (postcode) address.postcode = postcode;
 

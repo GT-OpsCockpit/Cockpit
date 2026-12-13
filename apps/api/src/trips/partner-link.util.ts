@@ -79,8 +79,13 @@ export function buildPartnerEmailHtml(
   const text = body
     .split(/\r?\n/)
     .map((line) => {
-      const html = escapeHtml(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      return changed.has(line.trim()) ? `<span style="background:#fff176;font-weight:bold;padding:1px 3px;">${html}</span>` : html;
+      const html = escapeHtml(line).replace(
+        /\*\*(.+?)\*\*/g,
+        '<strong>$1</strong>',
+      );
+      return changed.has(line.trim())
+        ? `<span style="background:#fff176;font-weight:bold;padding:1px 3px;">${html}</span>`
+        : html;
     })
     .join('<br>');
   const button =
@@ -128,10 +133,14 @@ export function partnerMailPage(args: {
 }
 
 /** Shown once a decline is recorded. */
-export function partnerDeclinedPage(args: { tripRef: string; mailto: string }): string {
+export function partnerDeclinedPage(args: {
+  tripRef: string;
+  mailto: string;
+}): string {
   return partnerMailPage({
     title: `Booking ${args.tripRef} declined`,
-    message: 'The dispatch team has been notified. Please add the reason in the email that opens now.',
+    message:
+      'The dispatch team has been notified. Please add the reason in the email that opens now.',
     mailto: args.mailto,
     buttonLabel: 'Write the reason',
     color: '#b91c1c',
@@ -139,10 +148,14 @@ export function partnerDeclinedPage(args: { tripRef: string; mailto: string }): 
 }
 
 /** Shown when a partner who declined says they can do it after all — nothing changes in Cockpit, the email is the message. */
-export function partnerAvailablePage(args: { tripRef: string; mailto: string }): string {
+export function partnerAvailablePage(args: {
+  tripRef: string;
+  mailto: string;
+}): string {
   return partnerMailPage({
     title: `Booking ${args.tripRef}`,
-    message: 'You had declined this booking. Send us the email that opens now to let us know you can take it — we will come back to you.',
+    message:
+      'You had declined this booking. Send us the email that opens now to let us know you can take it — we will come back to you.',
     mailto: args.mailto,
     buttonLabel: 'Write to the dispatch team',
     color: '#16a34a',

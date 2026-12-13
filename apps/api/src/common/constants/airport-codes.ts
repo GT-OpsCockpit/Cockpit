@@ -16,7 +16,10 @@ export interface AirportCode {
 export const AIRPORT_CODES: AirportCode[] = [
   // Paris
   { iata: 'LBG', query: 'Aéroport de Paris-Le Bourget, Le Bourget, France' },
-  { iata: 'CDG', query: 'Aéroport Paris-Charles de Gaulle, Roissy-en-France, France' },
+  {
+    iata: 'CDG',
+    query: 'Aéroport Paris-Charles de Gaulle, Roissy-en-France, France',
+  },
   { iata: 'ORY', query: 'Aéroport de Paris-Orly, Orly, France' },
   { iata: 'BVA', query: 'Aéroport de Paris-Beauvais, Tillé, France' },
   { iata: 'TNF', query: 'Aérodrome de Toussus-le-Noble, France' },
@@ -26,23 +29,38 @@ export const AIRPORT_CODES: AirportCode[] = [
   { iata: 'LTT', query: 'Aéroport de La Môle Saint-Tropez, La Môle, France' },
   { iata: 'TLN', query: 'Aéroport Toulon-Hyères, Hyères, France' },
   { iata: 'MRS', query: 'Aéroport Marseille Provence, Marignane, France' },
-  { iata: 'LYS', query: 'Aéroport de Lyon-Saint-Exupéry, Colombier-Saugnieu, France' },
+  {
+    iata: 'LYS',
+    query: 'Aéroport de Lyon-Saint-Exupéry, Colombier-Saugnieu, France',
+  },
   { iata: 'BOD', query: 'Aéroport de Bordeaux-Mérignac, Mérignac, France' },
   { iata: 'TLS', query: 'Aéroport de Toulouse-Blagnac, Blagnac, France' },
   { iata: 'NTE', query: 'Aéroport de Nantes Atlantique, Bouguenais, France' },
   { iata: 'LIL', query: 'Aéroport de Lille-Lesquin, Lesquin, France' },
   { iata: 'SXB', query: 'Aéroport de Strasbourg, Entzheim, France' },
-  { iata: 'MPL', query: 'Aéroport de Montpellier-Méditerranée, Mauguio, France' },
-  { iata: 'AJA', query: 'Aéroport d’Ajaccio Napoléon Bonaparte, Ajaccio, France' },
+  {
+    iata: 'MPL',
+    query: 'Aéroport de Montpellier-Méditerranée, Mauguio, France',
+  },
+  {
+    iata: 'AJA',
+    query: 'Aéroport d’Ajaccio Napoléon Bonaparte, Ajaccio, France',
+  },
   { iata: 'BIA', query: 'Aéroport de Bastia Poretta, Lucciana, France' },
   { iata: 'CMF', query: 'Aéroport de Chambéry-Savoie, Viviers-du-Lac, France' },
-  { iata: 'GNB', query: 'Aéroport de Grenoble-Isère, Saint-Étienne-de-Saint-Geoirs, France' },
+  {
+    iata: 'GNB',
+    query: 'Aéroport de Grenoble-Isère, Saint-Étienne-de-Saint-Geoirs, France',
+  },
   // Monaco
   { iata: 'MCM', query: 'Héliport de Monaco, Fontvieille, Monaco' },
   // Switzerland
   { iata: 'GVA', query: 'Aéroport de Genève, Genève, Switzerland' },
   { iata: 'ZRH', query: 'Zurich Airport, Kloten, Switzerland' },
-  { iata: 'BSL', query: 'EuroAirport Basel Mulhouse Freiburg, Saint-Louis, France' },
+  {
+    iata: 'BSL',
+    query: 'EuroAirport Basel Mulhouse Freiburg, Saint-Louis, France',
+  },
   { iata: 'SIR', query: 'Sion Airport, Sion, Switzerland' },
   { iata: 'LUG', query: 'Lugano Airport, Agno, Switzerland' },
   // United Kingdom
@@ -85,7 +103,10 @@ export const AIRPORT_CODES: AirportCode[] = [
   // Middle East and North America
   { iata: 'DXB', query: 'Dubai International Airport, United Arab Emirates' },
   { iata: 'DOH', query: 'Hamad International Airport, Doha, Qatar' },
-  { iata: 'JFK', query: 'John F. Kennedy International Airport, New York, United States' },
+  {
+    iata: 'JFK',
+    query: 'John F. Kennedy International Airport, New York, United States',
+  },
   { iata: 'EWR', query: 'Newark Liberty International Airport, United States' },
   { iata: 'TEB', query: 'Teterboro Airport, United States' },
   { iata: 'LAX', query: 'Los Angeles International Airport, United States' },

@@ -170,7 +170,10 @@ export class GeoService {
   ): Promise<NominatimResult[]> {
     const airport = airportForCode(q);
     if (!airport) return this.rawPlaceSearch(q, limit);
-    const results = await this.rawPlaceSearch(airport.query, Math.max(limit, 3));
+    const results = await this.rawPlaceSearch(
+      airport.query,
+      Math.max(limit, 3),
+    );
     const first = results.find((r) => isAirportResult(r));
     if (!first) return results.slice(0, limit);
     first.extratags = { ...first.extratags, iata: airport.iata };
@@ -237,10 +240,7 @@ export class GeoService {
   ): Promise<GeocodeSearchResponseEntity> {
     if (q.trim().length < 2) return { results: [] };
     try {
-      const results = await this.placeSearch(
-        q.trim(),
-        Math.min(limit || 5, 8),
-      );
+      const results = await this.placeSearch(q.trim(), Math.min(limit || 5, 8));
       const mapped = results
         .map((r) => {
           let tz: string | null;
@@ -280,7 +280,8 @@ export class GeoService {
         const existing = byDisplayName.get(r.displayName);
         if (
           !existing ||
-          ((r.isAirport || r.isTrainStation) && !(existing.isAirport || existing.isTrainStation))
+          ((r.isAirport || r.isTrainStation) &&
+            !(existing.isAirport || existing.isTrainStation))
         ) {
           byDisplayName.set(r.displayName, r);
         }

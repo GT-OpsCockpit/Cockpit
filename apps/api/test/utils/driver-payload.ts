@@ -14,6 +14,9 @@ export function driverPayload(overrides: Record<string, unknown> = {}) {
     firstName: 'Bob',
     lastName: 'Driver',
     phone: '+33622222222',
+    // Required since the driver email became mandatory; unique per call so
+    // specs creating several drivers never collide.
+    email: `driver-${Math.random().toString(36).slice(2, 10)}@example.com`,
     ...overrides,
   };
 }

@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { fillAddress, fillArea, fillPocName } from './helpers'
+import { dateFromToday, fillAddress, fillArea, fillPocName } from './helpers'
 
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
@@ -64,7 +64,7 @@ test.describe('Booking lifecycle', () => {
     // Choosing a Country clears the Area (resetAreaField, common.js:871), so it
     // is always filled after the Country, never before.
     await fillArea(page, form, 'Nice')
-    await form.locator('input[type="date"]').fill('2026-09-25')
+    await form.locator('input[type="date"]').fill(dateFromToday(30))
     await form.locator('input[type="time"]').fill('14:30')
     await selectFromDropdown(page, form, 'Vehicle', 'Business')
     await selectSearchCombobox(page, form, 'Customer', 'Marc', 'Marc Dubois')
