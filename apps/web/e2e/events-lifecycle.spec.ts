@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { createdTripRef, fillAddress, fillArea, fillPaxName } from './helpers'
+import { createdTripRef, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
 
 /**
  * Covers the /events vertical: create an Events-type client via the page's
@@ -54,7 +54,9 @@ async function fillBookingForm(page: Page, dialog: Locator, passengerName: strin
   await dialog.locator('input[type="time"]').fill('10:00')
   await selectFromDropdown(page, dialog, 'Vehicle', 'Business')
   await fillPaxName(page, dialog, passengerName)
-  await fillAddress(page, dialog, 'PU', 'Nice Airport')
+  // A town address, not an airport: what these specs check is how an event's
+  // days chain, and an airport pickup would bring its flight details along.
+  await fillAddress(page, dialog, 'PU', 'Place Masséna')
   await fillAddress(page, dialog, 'DO', 'Hotel Negresco')
   await dialog.getByLabel('POC Mobile').fill('+33612345678')
   // The client price must be on the booking (no route rate to propose here).
@@ -62,6 +64,8 @@ async function fillBookingForm(page: Page, dialog: Locator, passengerName: strin
 }
 
 test.describe('Events — select/create event, bulk-create bookings', () => {
+  test.beforeEach(async ({ page }) => stubGeocoder(page))
+
   test('creates an Events account, confirms it, creates a booking, then bulk-creates a chained range', async ({
     page,
   }) => {
@@ -128,16 +132,16 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
 
     // --- Event name filter: narrow to just this run's trips before asserting on
     // itinerary text — the test DB isn't truncated between runs (see this file's
-    // module comment), so unscoped text like "Nice Airport → Hotel Negresco" would
+    // module comment), so unscoped text like "Place Masséna → Hotel Negresco" would
     // also match earlier runs' leftover trips.
     await page.getByPlaceholder('Search event name…').fill(eventName)
 
     // --- Chaining rule: day 1 as typed, day 2 stays put, last day forced to ASD ---
     // Matched loosely on purpose: since shortPlaceLabel was restored
     // (2026-08-29, §15 of the parity audit) a single-segment address is
-    // prefixed with its timezone city — "Paris, Nice Airport". What this test
+    // prefixed with its timezone city — "Paris, Place Masséna". What this test
     // is about is the chaining rule, not the label format.
-    await expect(page.getByText(/Nice Airport → .*Hotel Negresco/)).toHaveCount(2) // the single trip + bulk day 1
+    await expect(page.getByText(/Place Masséna → .*Hotel Negresco/)).toHaveCount(2) // the single trip + bulk day 1
     await expect(page.getByText(/Hotel Negresco → .*Hotel Negresco/)).toBeVisible() // bulk day 2
     await expect(page.getByText(/Hotel Negresco → ASD \(4h\)/)).toBeVisible() // bulk day 3 (last)
 
