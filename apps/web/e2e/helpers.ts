@@ -1,16 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 /**
- * Fills an Area field ("Area" or "Event area").
- *
- * Since the §8.5 port these are constrained comboboxes (AreaField over
- * search-combobox's `allowCustomValue`), not plain inputs: they suggest the
- * chosen country's major cities and only offer "Local" in France, while still
- * accepting a city that isn't catalogued — exactly as the legacy's field did.
- * So a value is committed by picking either the matching suggestion or the
- * "Use “…”" row, never by typing alone.
- */
-/**
  * A local yyyy-MM-dd date `days` from today, for <input type="date">. Use it
  * instead of a literal date wherever the test needs a *future* booking: a
  * hard-coded one becomes past one day and drops out of the default
@@ -23,11 +13,23 @@ export function dateFromToday(days: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/**
+ * Fills an Area field ("Area" or "Event area").
+ *
+ * Since the §8.5 port these are constrained comboboxes (AreaField over
+ * search-combobox's `allowCustomValue`), not plain inputs: they suggest the
+ * chosen country's major cities and only offer "Local" in France, while still
+ * accepting a city that isn't catalogued — exactly as the legacy's field did.
+ * So a value is committed by picking either the matching suggestion or the
+ * "Use “…”" row, never by typing alone.
+ *
+ * Goes through fillCombobox like the other free-text fields, so it waits for
+ * the cities to have loaded (the list is aria-busy until then) rather than
+ * racing them: picking "Use “Nice”" while "Nice" was about to land as an
+ * option is what made it flaky (issue #6).
+ */
 export async function fillArea(page: Page, scope: Locator, value: string, label = 'Area') {
-  await scope.getByLabel(label, { exact: true }).click()
-  await page.getByPlaceholder('Search or type an area…').fill(value)
-  await page.getByRole('option', { name: new RegExp(`^(${value}|Use “${value}”)$`) }).click()
-  await expect(scope.getByLabel(label, { exact: true })).toHaveText(value)
+  await fillCombobox(page, scope, label, value, 'Search or type an area…')
 }
 
 /**
@@ -72,6 +74,15 @@ export async function fillPocName(page: Page, scope: Locator, value: string) {
 }
 
 /**
+ * Fills the booking form's "Pax Name", a combobox over the customer's saved
+ * passengers: free text is still accepted (a new, unregistered passenger), and
+ * that free-text row is the one picked here.
+ */
+export async function fillPaxName(page: Page, scope: Locator, value: string) {
+  await fillCombobox(page, scope, 'Pax Name', value, 'Search or type a name…')
+}
+
+/**
  * Fills the Vehicles form's "Partner" field with a company that need not exist
  * yet.
  *
@@ -107,9 +118,9 @@ async function fillCombobox(
   await scope.getByLabel(label, { exact: true }).click()
   await expect(search).toHaveCount(1)
   await search.fill(value)
-  // These lists are remote and debounced: rows are re-rendered as results
-  // land, which detaches the one being clicked. CommandList marks the wait
-  // with aria-busy, so wait for it rather than racing the re-render.
+  // Rows are re-rendered as results land (remote, debounced searches; the
+  // Area field's cities), which detaches the one being clicked. CommandList
+  // marks the wait with aria-busy, so wait for it rather than racing it.
   await expect(page.locator('[data-slot="command-list"][aria-busy="true"]')).toHaveCount(0)
   // Matched on the start, not the whole name: an option renders its
   // description beside its label (a POC's phone number, an address's

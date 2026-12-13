@@ -564,6 +564,11 @@ export function TripFormFields({
     if (!subContractor) setChosenPartnerRef('')
   }, [subContractor])
   const chosenPartner = (directPartners.data ?? []).find((p) => p.ref === chosenPartnerRef)
+  // The schema blames partnerRef or directPartnerRef when no partner is named,
+  // and neither has a field on screen until one is picked: said under Partner.
+  const partnerMissing = chosenPartnerRef
+    ? undefined
+    : (form.formState.errors.directPartnerRef ?? form.formState.errors.partnerRef)?.message
   const choosePartner = (ref: string) => {
     setChosenPartnerRef(ref)
     const picked = (directPartners.data ?? []).find((p) => p.ref === ref)
@@ -729,7 +734,6 @@ export function TripFormFields({
                     searchPlaceholder="Search or type a name…"
                     loading={passengers.isFetching}
                     allowCustomValue
-                    customValueLabel={(typed) => `Use "${typed}"`}
                     selectedLabel={field.value || undefined}
                   />
                 </FormControl>
@@ -806,7 +810,6 @@ export function TripFormFields({
                     // customer's own registered contacts are suggested, but
                     // the list never closes off a one-off name typed by hand.
                     allowCustomValue
-                    customValueLabel={(typed) => `Use “${typed}”`}
                     selectedLabel={field.value || undefined}
                     disabled={rules.pocLocked}
                   />
@@ -1312,6 +1315,11 @@ export function TripFormFields({
                       : 'Individual partner — dispatched to them directly by email.'
                     : "Company — dispatched by email; tick the box to pick one of its drivers."}
                 </p>
+                {partnerMissing && (
+                  <p data-slot="form-message" className="text-destructive text-sm">
+                    {partnerMissing}
+                  </p>
+                )}
               </FormItem>
               <FormItem className="col-span-6 flex flex-row items-center gap-2 lg:col-span-6">
                 <Checkbox
@@ -1656,7 +1664,6 @@ function LocationField({
               // suggests, it never closes the field — same as the legacy's,
               // which geocoded a typed address on blur rather than refusing it.
               allowCustomValue
-              customValueLabel={(typed) => `Use “${typed}”`}
               selectedLabel={field.value || undefined}
             />
           </FormControl>
@@ -1819,7 +1826,6 @@ function FlightInfoFields({
                 onSearchChange={setFboSearch}
                 loading={fboQuery.length >= ADDRESS_MIN_CHARS && (fboPending || fboSuggestions.isFetching)}
                 allowCustomValue
-                customValueLabel={(typed) => `Use "${typed}"`}
                 selectedLabel={field.value || undefined}
                 disabled={commercialFlight}
               />

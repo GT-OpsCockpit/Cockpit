@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { dateFromToday, fillAddress, fillArea, fillPocName } from './helpers'
+import { dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName } from './helpers'
 
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
@@ -52,7 +52,7 @@ function toast(page: Page, textOrPattern: string | RegExp) {
 }
 
 test.describe('Booking lifecycle', () => {
-  test('create & dispatch, advance every status to Completed, upload a nameboard, then cancel', async ({ page }) => {
+  test('create & dispatch, advance every status to Completed, upload a nameboard; no cancelling it then', async ({ page }) => {
     await page.goto('/bookings')
 
     // Since the UI refresh the creation bar is a dialog (BookingCreateDialog),
@@ -68,14 +68,14 @@ test.describe('Booking lifecycle', () => {
     await form.locator('input[type="time"]').fill('14:30')
     await selectFromDropdown(page, form, 'Vehicle', 'Business')
     await selectSearchCombobox(page, form, 'Customer', 'Marc', 'Marc Dubois')
-    await form.getByLabel('Pax Name').fill('E2E Playwright Passenger')
+    await fillPaxName(page, form, 'E2E Playwright Passenger')
     await fillAddress(page, form, 'PU', 'Nice Airport')
     await fillAddress(page, form, 'DO', 'Hotel Negresco')
     await fillPocName(page, form, 'Sophie Durand')
     await form.getByLabel('POC Mobile').fill('+33612345678')
     await selectSearchCombobox(page, form, 'Driver', 'Julien', 'Julien Petit')
     await selectFromDropdown(page, form, 'Reg Nbr', 'AA-001-BC — Business')
-    await form.getByLabel('Retail net').fill('150')
+    await form.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('150')
 
     const createAndDispatch = form.getByRole('button', { name: 'Create & Dispatch' })
     await expect(createAndDispatch).toBeEnabled()
@@ -91,7 +91,7 @@ test.describe('Booking lifecycle', () => {
     await expect(row.getByText('Julien P.')).toBeVisible()
 
     // --- Advance through every status step to Completed ---
-    const advanceButton = row.getByTitle('Click to validate the next step')
+    const advanceButton = row.getByTitle('Click to validate the next step').filter({ visible: true })
     for (let i = 0; i < ADVANCE_STEP_COUNT; i++) {
       await advanceButton.click()
       await page.getByRole('alertdialog', { name: 'Valid step?' }).getByRole('button', { name: 'Valid step' }).click()
@@ -99,7 +99,7 @@ test.describe('Booking lifecycle', () => {
       // sentence, and the previous one is still on screen when the next lands.
       await expect(page.getByText(`Trip ${ref} moved to the next step.`).last()).toBeVisible()
     }
-    await expect(row.getByText('Completed', { exact: true })).toBeVisible()
+    await expect(row.getByText('Completed', { exact: true }).filter({ visible: true })).toBeVisible()
 
     // --- Upload a nameboard ---
     await row.getByRole('button', { name: 'Upload nameboard' }).click()
@@ -111,23 +111,8 @@ test.describe('Booking lifecycle', () => {
     await expect(toast(page, `Nameboard uploaded for trip ${ref}.`)).toBeVisible()
     await expect(row.getByRole('button', { name: 'View / replace nameboard' })).toBeVisible()
 
-    // --- Cancel it with a 50% fee ---
-    // The dialog's own default is Free, which the backend treats as "never
-    // really happened" and hard-deletes the trip outright (cancelAssignment,
-    // `result.deleted` — a check purely on the fee, unrelated to how far the
-    // trip got dispatched/advanced). Picking a paying fee here instead
-    // exercises the *other* branch: the assignment is cleared but the trip
-    // record — and its whole advance-step history above — is kept, badge
-    // flips to Stop. That's the more interesting path to cover given
-    // everything this test already built up.
-    await row.getByRole('button', { name: 'Cancel' }).click()
-    const cancelDialog = page.getByRole('dialog', { name: `Cancel booking — ${ref}` })
-    await cancelDialog.getByRole('combobox', { name: 'Cancellation fee' }).click()
-    await page.getByRole('option', { name: '50%', exact: true }).click()
-    await expect(cancelDialog.getByRole('button', { name: 'Cancel booking' })).toBeEnabled()
-    await cancelDialog.getByRole('button', { name: 'Cancel booking' }).click()
-
-    await expect(toast(page, `Trip ${ref} cancelled (50% fee) — assignment cleared.`)).toBeVisible()
-    await expect(row.getByText('Stop', { exact: true })).toBeVisible()
+    // --- A completed trip can no longer be cancelled from the list ---
+    // (cancelling with a fee is covered on a live trip by the api e2e suite).
+    await expect(row.getByTitle('A completed trip cannot be cancelled')).toBeDisabled()
   })
 })

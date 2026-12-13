@@ -18,6 +18,18 @@ function mockSuggestions(cities: string[], localAllowed: boolean) {
 }
 
 describe('AreaField', () => {
+  // Marked busy while the country's cities are on their way, so nothing is
+  // offered (and nothing replaced under the pointer) before they land.
+  it('reports its list busy while the cities are loading', () => {
+    useAreaSuggestions.mockReturnValue({ data: undefined, isLoading: true })
+    render(<AreaField countryCode="FR" value="" onChange={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.change(screen.getByPlaceholderText('Search or type an area…'), { target: { value: 'Nice' } })
+    expect(document.querySelector('[data-slot="command-list"]')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('Use “Nice”')).not.toBeInTheDocument()
+  })
+
   it('offers the country’s cities as suggestions', () => {
     mockSuggestions(['Nice', 'Cannes', 'Paris'], true)
     render(<AreaField countryCode="FR" value="" onChange={vi.fn()} />)
