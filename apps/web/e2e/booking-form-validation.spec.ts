@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillAddress, stubGeocoder } from './helpers'
 
 /**
  * What the New booking dialog says when it refuses to submit.
@@ -54,6 +55,23 @@ test.describe('New booking — validation messages', () => {
     await form.getByRole('button', { name: 'Create', exact: true }).click()
 
     await expect(form.getByText('Partner company is required to sub-contract a booking.')).toBeVisible()
+  })
+
+  // An airport pickup needs its flight details: the dispatcher is told so
+  // (the lookup is stubbed, so the airport answer is the same everywhere).
+  test('says why it will not create an airport pickup with no flight details', async ({ page }) => {
+    await stubGeocoder(page)
+    await page.goto('/bookings')
+    await page.getByRole('button', { name: 'New booking' }).click()
+    const form = page.getByRole('dialog', { name: 'New booking' })
+
+    await fillAddress(page, form, 'PU', 'Nice Airport')
+    await expect(form.getByRole('textbox', { name: 'Flight number' })).toBeVisible()
+    await form.getByRole('button', { name: 'Create', exact: true }).click()
+
+    await expect(
+      form.getByText('Airport pickup: enter the flight number, or the tail number for a private flight.'),
+    ).toBeVisible()
   })
 
   test('says why it will not accept a negative price', async ({ page }) => {

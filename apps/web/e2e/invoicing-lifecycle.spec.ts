@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { createdTripRef, fillAddress, fillArea, fillPaxName } from './helpers'
+import { createdTripRef, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
 
 /**
  * Covers the /invoicing Customer tab: search a pending trip, turn it into an
@@ -51,6 +51,8 @@ async function finishTrip(request: APIRequestContext, ref: string) {
 }
 
 test.describe('Invoicing — Customer tab lifecycle', () => {
+  test.beforeEach(async ({ page }) => stubGeocoder(page))
+
   test('search a pending trip, invoice it, then exercise PDF/Excel/Send/Correct', async ({ page, request }) => {
     const stamp = Date.now()
     const clientName = `E2E Invoicing ${stamp}`
@@ -80,6 +82,7 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     await selectInDialog(page, form, 'Customer', clientName, clientName)
     await fillPaxName(page, form, 'E2E Invoicing Passenger')
     await fillAddress(page, form, 'PU', 'Nice Airport')
+    await form.getByRole('textbox', { name: 'Flight number' }).fill('AF7700')
     await fillAddress(page, form, 'DO', 'Cannes')
     await form.getByLabel('POC Mobile').fill('+33612345678')
     await form.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('100')
@@ -179,6 +182,8 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
  * accounts from its Customer picker. So this walks the one route there is.
  */
 test.describe('Invoicing — Events mode', () => {
+  test.beforeEach(async ({ page }) => stubGeocoder(page))
+
   test('invoices an Events booking through the Customer tab', async ({ page, request }) => {
     const stamp = Date.now()
     const eventName = `E2E Inv Gala ${stamp}`
@@ -207,6 +212,7 @@ test.describe('Invoicing — Events mode', () => {
     await selectFromDropdown(page, bookingDialog, 'Vehicle', 'Business')
     await fillPaxName(page, bookingDialog, `E2E Inv Event Pax ${stamp}`)
     await fillAddress(page, bookingDialog, 'PU', 'Nice Airport')
+    await bookingDialog.getByRole('textbox', { name: 'Flight number' }).fill('AF7700')
     await fillAddress(page, bookingDialog, 'DO', 'Hotel Negresco')
     await bookingDialog.getByLabel('POC Mobile').fill('+33612345678')
     await bookingDialog.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('250')
