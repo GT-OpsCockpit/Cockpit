@@ -392,3 +392,86 @@ describe('GeoService — an airport typed by its IATA code', () => {
     );
   });
 });
+
+describe('GeoService.travelMinutes', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+  const later = new Date(Date.now() + 86_400_000);
+
+  it('asks Google Routes for a traffic-aware drive at the pickup time', async () => {
+    const fetchMock = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ routes: [{ duration: '1530s' }] }),
+      }),
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const service = new GeoService(
+      {} as PrismaService,
+      {
+        get: (k: string) => (k === 'GOOGLE_MAPS_API_KEY' ? 'key' : undefined),
+      } as unknown as ConfigService<EnvironmentVariables, true>,
+    );
+    await expect(
+      service.travelMinutes('Nice Airport', 'Monaco', later),
+    ).resolves.toBe(25.5);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toContain('routes.googleapis.com');
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      origin: { address: 'Nice Airport' },
+      destination: { address: 'Monaco' },
+      routingPreference: 'TRAFFIC_AWARE',
+      departureTime: later.toISOString(),
+    });
+  });
+
+  it('gives nothing without a key, and nothing when Google fails', async () => {
+    const noKey = new GeoService(
+      {} as PrismaService,
+      { get: () => undefined } as unknown as ConfigService<
+        EnvironmentVariables,
+        true
+      >,
+    );
+    await expect(noKey.travelMinutes('A', 'B', later)).resolves.toBeNull();
+
+    global.fetch = jest.fn(() =>
+      Promise.resolve({ ok: false, status: 403 }),
+    ) as unknown as typeof fetch;
+    const withKey = new GeoService(
+      {} as PrismaService,
+      {
+        get: (k: string) => (k === 'GOOGLE_MAPS_API_KEY' ? 'key' : undefined),
+      } as unknown as ConfigService<EnvironmentVariables, true>,
+    );
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(withKey.travelMinutes('A', 'B', later)).resolves.toBeNull();
+  });
+  // Awaited by the booking save: a Google that never answers must not hold it.
+  it('gives up after a few seconds when Google does not answer', async () => {
+    global.fetch = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason as Error),
+          );
+        }),
+    ) as unknown as typeof fetch;
+    const service = new GeoService(
+      {} as PrismaService,
+      {
+        get: (k: string) => (k === 'GOOGLE_MAPS_API_KEY' ? 'key' : undefined),
+      } as unknown as ConfigService<EnvironmentVariables, true>,
+    );
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const started = Date.now();
+    await expect(service.travelMinutes('A', 'B', later)).resolves.toBeNull();
+    expect(Date.now() - started).toBeLessThan(6_000);
+  }, 10_000);
+});

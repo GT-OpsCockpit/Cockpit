@@ -65,6 +65,8 @@ export class TripBaseEntity {
   pocPhone: string | null;
   pocEmail: string | null;
   tracking: boolean;
+  /** Pickup + driving time + margin; null when it can't be estimated. */
+  estimatedEndAt: Date | null;
   paxCount: number | null;
   vehicleTypeId: string | null;
   fleetVehicleId: string | null;

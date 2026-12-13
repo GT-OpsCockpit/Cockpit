@@ -125,6 +125,11 @@ import {
   PublicTripEntity,
   PublicTripActionResponseEntity,
 } from './dto/public-trip.entity';
+import {
+  estimatedEndAt,
+  estimateInputsChanged,
+  needsTravelTime,
+} from './estimated-end.util';
 
 const TRIP_INCLUDE = {
   client: true,
@@ -319,6 +324,7 @@ export class TripsService {
       },
     });
 
+    await this.refreshEstimatedEnd(ref);
     const created = await this.findByRefOrThrow(ref);
     // The POC is told who their driver is as soon as one is assigned.
     if (driverId && created.tracking) {
@@ -598,6 +604,11 @@ export class TripsService {
         subcontractUpdateRequired = false;
     }
 
+    // Each Google call is billed: only when the drive itself may differ.
+    if (estimateInputsChanged(trip, full)) {
+      await this.refreshEstimatedEnd(newRef);
+    }
+
     this.realtime.emitTripChanged(newRef);
     return {
       ok: true,
@@ -827,6 +838,27 @@ export class TripsService {
     ]);
     this.realtime.emitTripChanged(ref);
     return { ok: true, trip: await this.findByRefOrThrow(ref), notifyWarning };
+  }
+
+  /**
+   * Stores when the trip is expected to end (Bookings list, after the pickup
+   * time). Never fails the save: without an answer from Google the trip just
+   * shows no estimate.
+   */
+  private async refreshEstimatedEnd(ref: string): Promise<void> {
+    const trip = await this.prisma.trip.findUnique({ where: { ref } });
+    if (!trip) return;
+    const travel = needsTravelTime(trip)
+      ? await this.geo.travelMinutes(
+          trip.pickupLocation,
+          trip.dropoffLocation ?? '',
+          trip.pickupAt,
+        )
+      : null;
+    await this.prisma.trip.update({
+      where: { id: trip.id },
+      data: { estimatedEndAt: estimatedEndAt(trip, travel) },
+    });
   }
 
   private requireAdminPassword(
