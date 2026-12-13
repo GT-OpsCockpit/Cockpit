@@ -60,9 +60,10 @@ avec le legacy) : [`docs/agents/dev-environment.md`](docs/agents/dev-environment
 ## Vérifier avant de livrer
 
 ```bash
-cd apps/api && pnpm exec tsc --noEmit -p tsconfig.json && pnpm exec eslint "src/**/*.ts" "test/**/*.ts" && pnpm exec jest && pnpm test:e2e
-cd apps/web && pnpm exec tsc --noEmit -p tsconfig.app.json && pnpm exec vitest run && pnpm exec playwright test
+bash scripts/verify.sh
 ```
+
+Lance toutes les suites (typecheck, lint, unitaires, e2e API, Playwright). Claude ne peut pas `git push` tant qu'elles ne sont pas vertes sur l'état exact du code.
 
 Méthode "rouge d'abord" et politique zéro test mort/désactivé : [`docs/agents/testing.md`](docs/agents/testing.md).
 
@@ -72,7 +73,7 @@ Trois workflows dans `.github/workflows/` :
 
 | Workflow | Déclencheur | Rôle |
 |---|---|---|
-| `ci.yml` | PR + push `main` | Lint, build, tests |
+| `ci.yml` | toute PR (quelle que soit la branche cible) + push `main` | Lint, build, tests unitaires, e2e API, Playwright |
 | `build-push.yml` | push `main` | Build les images `prod` et les pousse sur Docker Hub (`gtopscockpit/cockpit-api`, `gtopscockpit/cockpit-web`) |
 | `deploy.yml` | manuel | Déploiement SSH sur le VPS (secrets requis : voir les commentaires du fichier) |
 
