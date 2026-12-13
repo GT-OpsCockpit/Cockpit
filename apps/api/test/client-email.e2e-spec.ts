@@ -6,6 +6,7 @@ import { configureApp } from '../src/bootstrap';
 import { PartnerMailerService } from '../src/common/mailer/partner-mailer.service';
 import { WHATSAPP_PROVIDER } from '../src/notifications/whatsapp-provider.interface';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { RealtimeService } from '../src/realtime/realtime.service';
 import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
@@ -250,6 +251,133 @@ describe('Client email confirmation & tracking link (e2e)', () => {
       .get(`/api/client-track/${token}`)
       .expect(200);
     expect(view.body).toEqual({ status: 'EXPIRED', ref: null, trip: null });
+  });
+
+  async function createDriver(): Promise<{ ref: string }> {
+    const res = await request(server())
+      .post('/api/drivers')
+      .set('Cookie', cookie)
+      .send({
+        countryCode: 'FR',
+        firstName: 'Bob',
+        lastName: 'Driver',
+        phone: '+33622222222',
+        email: 'bob@drivers.test',
+      })
+      .expect(201);
+    return res.body as { ref: string };
+  }
+
+  it('moves the confirmation to a new customer: the former one is told it is cancelled and loses the link', async () => {
+    const former = await createClient('former@client.test');
+    const next = await createClient('next@client.test');
+    const trip = await createTrip(former.ref, { emailConfirmation: true });
+    const formerToken = tokenOf(mailer.sent[0].text);
+
+    const res = await request(server())
+      .put(`/api/trips/${trip.ref}`)
+      .set('Cookie', cookie)
+      .send({ ...BASE_TRIP, clientRef: next.ref, emailConfirmation: true })
+      .expect(200);
+    const newRef = (res.body as { trip: TripBody }).trip.ref;
+    expect(newRef).not.toBe(trip.ref);
+
+    expect(mailer.sent.slice(1).map((m) => [m.to, m.subject])).toEqual([
+      ['former@client.test', `${trip.ref} – Cancelled`],
+      ['next@client.test', newRef],
+    ]);
+    await request(server()).get(`/api/client-track/${formerToken}`).expect(404);
+    const nextToken = tokenOf(mailer.sent[2].text);
+    expect(nextToken).not.toBe(formerToken);
+    const view = await request(server())
+      .get(`/api/client-track/${nextToken}`)
+      .expect(200);
+    expect((view.body as TrackBody).ref).toBe(newRef);
+  });
+
+  it('signals the old ref too when a change of customer renames the booking, so an open page hears about it', async () => {
+    const former = await createClient('former@client.test');
+    const next = await createClient('next@client.test');
+    const trip = await createTrip(former.ref, { emailConfirmation: true });
+    const emit = jest.spyOn(app.get(RealtimeService), 'emitTripChanged');
+
+    await request(server())
+      .put(`/api/trips/${trip.ref}`)
+      .set('Cookie', cookie)
+      .send({ ...BASE_TRIP, clientRef: next.ref, emailConfirmation: true })
+      .expect(200);
+    expect(emit).toHaveBeenCalledWith(trip.ref);
+    emit.mockRestore();
+  });
+
+  it('tells the client the booking is back on when a cancelled one gets a driver again', async () => {
+    const client = await createClient('booker@client.test');
+    const driver = await createDriver();
+    const trip = await createTrip(client.ref, { emailConfirmation: true });
+    const token = tokenOf(mailer.sent[0].text);
+    await request(server())
+      .post(`/api/trips/${trip.ref}/cancel-assignment`)
+      .set('Cookie', cookie)
+      .send({ cancellationFee: 'FIFTY' })
+      .expect(201);
+
+    await request(server())
+      .put(`/api/trips/${trip.ref}`)
+      .set('Cookie', cookie)
+      .send({
+        ...BASE_TRIP,
+        clientRef: client.ref,
+        emailConfirmation: true,
+        driverRef: driver.ref,
+      })
+      .expect(200);
+    expect(mailer.sent.map((m) => m.subject)).toEqual([
+      trip.ref,
+      `${trip.ref} – Cancelled`,
+      trip.ref,
+    ]);
+    expect(tokenOf(mailer.sent[2].text)).toBe(token);
+    const view = await request(server())
+      .get(`/api/client-track/${token}`)
+      .expect(200);
+    expect((view.body as TrackBody).status).toBe('ACTIVE');
+  });
+
+  it('does the same when the driver is given from the planning (/assign)', async () => {
+    const client = await createClient('booker@client.test');
+    const driver = await createDriver();
+    const trip = await createTrip(client.ref, { emailConfirmation: true });
+    await request(server())
+      .post(`/api/trips/${trip.ref}/cancel-assignment`)
+      .set('Cookie', cookie)
+      .send({ cancellationFee: 'FIFTY' })
+      .expect(201);
+
+    await request(server())
+      .patch(`/api/trips/${trip.ref}/assign`)
+      .set('Cookie', cookie)
+      .send({ driverRef: driver.ref })
+      .expect(200);
+    expect(mailer.sent.map((m) => m.subject)).toEqual([
+      trip.ref,
+      `${trip.ref} – Cancelled`,
+      trip.ref,
+    ]);
+  });
+
+  it('still creates the booking when the confirmation fails, and warns the dispatcher', async () => {
+    const client = await createClient('booker@client.test');
+    mailer.fail = true;
+    const res = await request(server())
+      .post('/api/trips')
+      .set('Cookie', cookie)
+      .send({ ...BASE_TRIP, clientRef: client.ref, emailConfirmation: true })
+      .expect(201);
+    const body = res.body as TripBody & { notifyWarning: string | null };
+    expect(body.notifyWarning).toContain(
+      'confirmed email to the client (booker@client.test) failed to send',
+    );
+    expect(body.clientConfirmationSentAt).toBeNull();
   });
 
   it('404s an unknown token', async () => {

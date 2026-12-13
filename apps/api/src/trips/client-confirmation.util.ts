@@ -65,6 +65,30 @@ export function clientRelevantChange(
   );
 }
 
+interface TripForClientEmailDecision extends TripForClientChange {
+  emailConfirmation: boolean;
+  clientConfirmationSentAt: Date | null;
+  assignmentCancelled: boolean;
+}
+
+/**
+ * The email, if any, the client gets after an edit: the confirmation when none
+ * went out yet (box just ticked, a new customer, an earlier send that failed)
+ * or when a cancelled booking is back on, then an update whenever what they
+ * were told changes.
+ */
+export function clientEmailAfterEdit(
+  before: TripForClientEmailDecision,
+  after: TripForClientEmailDecision,
+): ClientEmailKind | null {
+  if (!after.emailConfirmation) return null;
+  if (!after.clientConfirmationSentAt) return ClientEmailKind.CONFIRMED;
+  if (before.assignmentCancelled && !after.assignmentCancelled) {
+    return ClientEmailKind.CONFIRMED;
+  }
+  return clientRelevantChange(before, after) ? ClientEmailKind.UPDATED : null;
+}
+
 interface TripForClientEmail {
   ref: string;
   pickupAt: Date;

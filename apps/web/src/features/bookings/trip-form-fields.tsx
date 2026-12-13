@@ -124,7 +124,7 @@ export function TripFormFields({
    * Events-type client, deliberately excluded from that search. Ignored once
    * `trip` is set (the edit dialog's own seed takes priority).
    */
-  clientSeedOption?: { value: string; label: string } | null
+  clientSeedOption?: { value: string; label: string; pocEmail?: string | null } | null
   /** Seeds the Driver/Partner/Reg Nbr comboboxes the same way — used by BookingCreateDialog's row-level prefill (Drivers/Vehicles pages). Ignored once `trip` is set. */
   driverSeedOption?: { value: string; label: string } | null
   partnerSeedOption?: { value: string; label: string } | null
@@ -174,13 +174,14 @@ export function TripFormFields({
   const vehicleType = form.watch('vehicleType')
   const clientRef = form.watch('clientRef')
   // Where the client confirmation email goes (Client.pocEmail): the customer
-  // just picked, else the one the booking already has.
+  // just picked, else the one the booking already has, else the prefilled one.
   const [pickedClientPocEmail, setPickedClientPocEmail] = useState<string | null | undefined>(undefined)
   const clientPocEmail =
     pickedClientPocEmail !== undefined
       ? pickedClientPocEmail
       : (clients.data?.data.find((c) => c.ref === clientRef)?.pocEmail ??
         (trip?.client.ref === clientRef ? trip?.client.pocEmail : null) ??
+        (clientSeedOption?.value === clientRef ? clientSeedOption.pocEmail : null) ??
         null)
 
   // This customer's own registered contacts (Applicable clients' account

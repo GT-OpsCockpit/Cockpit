@@ -47,6 +47,8 @@ Mockup: https://claude.ai/artifact/R3duWRL1JzCpYcwXCm2DkQ (booking form, email r
 | Link validity | Until **72 h after the end of the service** = the "Dropped off" time; if the trip was never marked dropped off, pickup time + booked hours. |
 | Email language | English, like every other Cockpit email. |
 | Sending failure (SMTP down) | Never blocks the save: the booking is saved and the dispatcher gets a warning, like the WhatsApp warnings. |
+| Booking moved to another customer | The former customer gets the **Cancelled** email (with the old ref) and their link stops working; the new customer gets a **confirmation** with a new link. An open tracking page hears about it (the old ref is signalled too). |
+| Cancelled with a fee, then given a driver again | The client gets the **confirmation** again and the same link works again (also from the planning, `/assign`). |
 
 ## 5. Data model
 

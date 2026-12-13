@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { DateTime } from 'luxon'
 import { useClientTrackControllerGet, ClientTrackStatus, NotifyStepDtoStep, type PublicTripEntity } from '@cockpit/shared/api'
@@ -31,7 +32,13 @@ export function TrackPage() {
   // See driver-page.tsx for why this overrides the app-wide retry: false.
   const query = useClientTrackControllerGet(token, { query: { retry: retryPublicQuery } })
 
-  usePublicTripEvents(query.data?.ref ?? '', () => void query.refetch())
+  // The last ref the link showed: a cancelled booking hides it, yet a
+  // reassignment can bring the link back. (A change of customer gives the
+  // booking a new ref, and the API signals the old one too.)
+  const [knownRef, setKnownRef] = useState('')
+  const liveRef = query.data?.ref
+  if (liveRef && liveRef !== knownRef) setKnownRef(liveRef)
+  usePublicTripEvents(liveRef ?? knownRef, () => void query.refetch())
 
   if (query.isLoading) {
     return (

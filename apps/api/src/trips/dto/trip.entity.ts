@@ -136,6 +136,12 @@ export class TripEntity extends TripBaseEntity {
   steps: TripStepEntity[];
 }
 
+/** create(): the booking, plus what could not be sent about it. */
+export class CreatedTripEntity extends TripEntity {
+  /** Set when the POC's WhatsApp or the client's confirmation email failed to send — the booking is saved either way. */
+  notifyWarning: string | null;
+}
+
 export class UpdateTripResponseEntity {
   ok: boolean;
   trip: TripEntity;

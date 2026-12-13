@@ -67,6 +67,23 @@ describe('TrackPage (client link)', () => {
     expect(screen.queryByText('Roland Degoumois')).not.toBeInTheDocument()
   })
 
+  // A cancellation with a fee keeps the booking: a reassignment brings the
+  // link back, so the page must still hear about that booking.
+  it('keeps following the booking once it shows as cancelled', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP } })
+    const { rerender } = renderAt('/track/abcToken')
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'CANCELLED', ref: null, trip: null } })
+    rerender(
+      <MemoryRouter initialEntries={['/track/abcToken']}>
+        <Routes>
+          <Route path="/track/:token" element={<TrackPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('This trip has been cancelled')).toBeInTheDocument()
+    expect(usePublicTripEvents.mock.calls.at(-1)?.[0]).toBe('R-CC1-26-31')
+  })
+
   it('says the trip was cancelled', () => {
     useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'CANCELLED', ref: null, trip: null } })
     renderAt('/track/abcToken')

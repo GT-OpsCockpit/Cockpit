@@ -1,5 +1,6 @@
 import {
   buildClientEmail,
+  clientEmailAfterEdit,
   clientRelevantChange,
   clientTrackExpiresAt,
   ClientEmailKind,
@@ -70,6 +71,46 @@ describe('clientRelevantChange', () => {
     ['vehicleType', { vehicleType: { name: 'Van' } }],
   ])('spots a change of %s', (_field, change) => {
     expect(clientRelevantChange(base, { ...base, ...change })).toBe(true);
+  });
+});
+
+describe('clientEmailAfterEdit', () => {
+  const sent = {
+    pickupAt: new Date('2026-12-11T10:00:00Z'),
+    pickupLocation: 'Nice Airport T2',
+    dropoffLocation: 'Hôtel Negresco',
+    service: 'TSF',
+    paxCount: 2,
+    passengerName: 'Roland Degoumois',
+    vehicleType: { name: 'First' },
+    emailConfirmation: true,
+    clientConfirmationSentAt: new Date('2026-12-01T09:00:00Z'),
+    assignmentCancelled: false,
+  };
+
+  it('sends nothing while the box is unticked', () => {
+    expect(
+      clientEmailAfterEdit(sent, { ...sent, emailConfirmation: false }),
+    ).toBeNull();
+  });
+
+  it('confirms the booking when no confirmation went out yet', () => {
+    expect(
+      clientEmailAfterEdit(sent, { ...sent, clientConfirmationSentAt: null }),
+    ).toBe(ClientEmailKind.CONFIRMED);
+  });
+
+  it('confirms it again when a cancelled booking is back on', () => {
+    expect(
+      clientEmailAfterEdit({ ...sent, assignmentCancelled: true }, sent),
+    ).toBe(ClientEmailKind.CONFIRMED);
+  });
+
+  it('sends an update for a change the client was told about, nothing otherwise', () => {
+    expect(clientEmailAfterEdit(sent, { ...sent, paxCount: 3 })).toBe(
+      ClientEmailKind.UPDATED,
+    );
+    expect(clientEmailAfterEdit(sent, { ...sent })).toBeNull();
   });
 });
 

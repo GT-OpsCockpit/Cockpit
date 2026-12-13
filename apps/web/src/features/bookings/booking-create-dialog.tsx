@@ -23,6 +23,7 @@ import { VipEmailDialog } from './vip-email-dialog'
 import { toCreateTripDto } from './trip-form-mapping'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
 import type { CopyOptions } from './booking-duplicate'
+import { withPrefill } from './booking-prefill'
 
 /**
  * A row's already-known client/driver/vehicle, carried into the form as a starting
@@ -34,6 +35,8 @@ import type { CopyOptions } from './booking-duplicate'
 export interface BookingPrefill {
   clientRef?: string
   clientLabel?: string
+  /** The customer's POC email: ticks Booking confirmation, and is where it goes. */
+  clientPocEmail?: string | null
   driverRef?: string
   driverLabel?: string
   subContractor?: boolean
@@ -67,19 +70,6 @@ function clearDraft(draftKey: string) {
     localStorage.removeItem(draftKey)
   } catch {
     // ignore
-  }
-}
-
-function withPrefill(base: TripFormValues, prefill?: BookingPrefill): TripFormValues {
-  if (!prefill) return base
-  return {
-    ...base,
-    ...(prefill.clientRef !== undefined && { clientRef: prefill.clientRef }),
-    ...(prefill.driverRef !== undefined && { driverRef: prefill.driverRef }),
-    ...(prefill.subContractor !== undefined && { subContractor: prefill.subContractor }),
-    ...(prefill.partnerRef !== undefined && { partnerRef: prefill.partnerRef }),
-    ...(prefill.vehicleType !== undefined && { vehicleType: prefill.vehicleType }),
-    ...(prefill.fleetRegNbr !== undefined && { fleetRegNbr: prefill.fleetRegNbr }),
   }
 }
 
@@ -160,6 +150,7 @@ export function BookingCreateDialog({
       const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values, { dispatch: false }) })
       await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
+      if (trip.notifyWarning) toast.warning(trip.notifyWarning)
       if (values.subContractor) {
         setEmailTarget({ ref: trip.ref, kind: 'assigned' })
       }
@@ -180,6 +171,7 @@ export function BookingCreateDialog({
       } catch (dispatchError) {
         toast.error(`Trip ${trip.ref} created, but dispatch failed: ${getApiErrorMessage(dispatchError, 'unknown error')}`)
       }
+      if (trip.notifyWarning) toast.warning(trip.notifyWarning)
       // Independent of whether the WhatsApp dispatch above succeeded — the
       // email is its own notification channel (common.js:4400).
       if (values.subContractor) {
@@ -204,6 +196,7 @@ export function BookingCreateDialog({
       const trip = await createTrip.mutateAsync({ data: toCreateTripDto(copySource, { dispatch: false }) })
       await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
+      if (trip.notifyWarning) toast.warning(trip.notifyWarning)
       if (copySource.subContractor) setEmailTarget({ ref: trip.ref, kind: 'assigned' })
       if (copySource.vipProviderId) setVipEmailRef(trip.ref)
       try {
@@ -274,7 +267,11 @@ export function BookingCreateDialog({
     >
       <TripFormFields
         form={form}
-        clientSeedOption={prefill?.clientRef ? { value: prefill.clientRef, label: prefill.clientLabel ?? prefill.clientRef } : null}
+        clientSeedOption={
+          prefill?.clientRef
+            ? { value: prefill.clientRef, label: prefill.clientLabel ?? prefill.clientRef, pocEmail: prefill.clientPocEmail }
+            : null
+        }
         driverSeedOption={prefill?.driverRef ? { value: prefill.driverRef, label: prefill.driverLabel ?? prefill.driverRef } : null}
         partnerSeedOption={prefill?.partnerRef ? { value: prefill.partnerRef, label: prefill.partnerLabel ?? prefill.partnerRef } : null}
         regNbrSeedOption={prefill?.fleetRegNbr ? { value: prefill.fleetRegNbr, label: prefill.regNbrLabel ?? prefill.fleetRegNbr } : null}
