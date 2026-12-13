@@ -133,4 +133,23 @@ describe('Estimated end of a trip (e2e)', () => {
       .expect(201);
     expect((res.body as TripBody).estimatedEndAt).toBeNull();
   });
+  // Each call is billed by Google: an edit to something the drive does not
+  // depend on never asks again, estimate or not.
+  it('asks Google again only when the route, time or service changes', async () => {
+    travel.mockResolvedValue(null);
+    const ref = await clientRef();
+    const created = await request(server())
+      .post('/api/trips')
+      .set('Cookie', cookie)
+      .send({ ...BASE, clientRef: ref })
+      .expect(201);
+    expect(travel).toHaveBeenCalledTimes(1);
+
+    await request(server())
+      .put(`/api/trips/${(created.body as TripBody).ref}`)
+      .set('Cookie', cookie)
+      .send({ ...BASE, clientRef: ref, passengerName: 'Someone Else' })
+      .expect(200);
+    expect(travel).toHaveBeenCalledTimes(1);
+  });
 });

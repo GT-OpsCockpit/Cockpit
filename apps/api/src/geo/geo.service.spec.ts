@@ -453,4 +453,25 @@ describe('GeoService.travelMinutes', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await expect(withKey.travelMinutes('A', 'B', later)).resolves.toBeNull();
   });
+  // Awaited by the booking save: a Google that never answers must not hold it.
+  it('gives up after a few seconds when Google does not answer', async () => {
+    global.fetch = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason as Error),
+          );
+        }),
+    ) as unknown as typeof fetch;
+    const service = new GeoService(
+      {} as PrismaService,
+      {
+        get: (k: string) => (k === 'GOOGLE_MAPS_API_KEY' ? 'key' : undefined),
+      } as unknown as ConfigService<EnvironmentVariables, true>,
+    );
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const started = Date.now();
+    await expect(service.travelMinutes('A', 'B', later)).resolves.toBeNull();
+    expect(Date.now() - started).toBeLessThan(6_000);
+  }, 10_000);
 });

@@ -41,6 +41,9 @@ const GOOGLE_PLACES_SEARCH_URL =
 const FX_API_URL = 'https://open.er-api.com/v6/latest/EUR';
 const GOOGLE_ROUTES_URL =
   'https://routes.googleapis.com/directions/v2:computeRoutes';
+// The booking save waits for this answer: past a few seconds the trip is
+// saved without an estimate rather than held.
+const GOOGLE_ROUTES_TIMEOUT_MS = 4_000;
 const FLIGHT_NUMBER_PATTERN = /^([A-Z]{2,3})\s?(\d{1,4}[A-Z]?)$/;
 const FLIGHT_TOLERANCE_MS = 90 * 60 * 1000;
 
@@ -70,6 +73,7 @@ export class GeoService {
     try {
       const res = await fetch(GOOGLE_ROUTES_URL, {
         method: 'POST',
+        signal: AbortSignal.timeout(GOOGLE_ROUTES_TIMEOUT_MS),
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': apiKey,

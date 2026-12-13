@@ -604,7 +604,8 @@ export class TripsService {
         subcontractUpdateRequired = false;
     }
 
-    if (estimateInputsChanged(trip, full) || !full.estimatedEndAt) {
+    // Each Google call is billed: only when the drive itself may differ.
+    if (estimateInputsChanged(trip, full)) {
       await this.refreshEstimatedEnd(newRef);
     }
 
