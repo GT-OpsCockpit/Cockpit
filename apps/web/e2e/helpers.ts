@@ -134,3 +134,25 @@ async function fillCombobox(
   await expect(scope.getByLabel(label, { exact: true })).toHaveText(value)
   await expect(search).toHaveCount(0)
 }
+
+/**
+ * Waits for a booking's "Trip R-… created…" toast and returns its ref.
+ *
+ * On failure it says what *was* on screen instead — every toast and every
+ * form message — rather than a bare "element(s) not found": a create that
+ * failed in CI only (refused by the API, or by a form rule) is then readable
+ * from the PR's annotations.
+ */
+export async function createdTripRef(page: Page, form: Locator, pattern: RegExp): Promise<string> {
+  const onScreen = async () => {
+    const titles = await page.locator('[data-sonner-toast] [data-title]').allTextContents()
+    const toasts = await page.locator('[data-sonner-toast]').allTextContents()
+    const formMessages = await form.locator('[data-slot="form-message"]').allTextContents()
+    return { title: titles.find((t) => pattern.test(t)) ?? null, toasts, formMessages }
+  }
+  await expect.poll(onScreen, { timeout: 10_000 }).toMatchObject({ title: expect.stringMatching(pattern) })
+  const { title } = await onScreen()
+  const ref = title?.match(/Trip (R-[\w-]+) created/)?.[1]
+  if (!ref) throw new Error('Could not read the created trip ref off the toast.')
+  return ref
+}

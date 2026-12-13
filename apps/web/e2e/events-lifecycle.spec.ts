@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { fillAddress, fillArea, fillPaxName } from './helpers'
+import { createdTripRef, fillAddress, fillArea, fillPaxName } from './helpers'
 
 /**
  * Covers the /events vertical: create an Events-type client via the page's
@@ -105,10 +105,7 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     // --- Plain "Create": a single booking tied to the confirmed event ---
     await fillBookingForm(page, bookingDialog, 'E2E Playwright Passenger')
     await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
-    const singleToast = toast(page, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
-    await expect(singleToast).toBeVisible()
-    const singleRef = (await singleToast.textContent())?.match(/Trip (R-[\w-]+) created/)?.[1]
-    if (!singleRef) throw new Error('Could not read the created trip ref off the toast.')
+    const singleRef = await createdTripRef(page, bookingDialog, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
     await expect(page.getByRole('row').filter({ hasText: singleRef })).toBeVisible()
 
     // --- "Create bulk": reopen the dialog, refill it, then a 3-day chained range ---
