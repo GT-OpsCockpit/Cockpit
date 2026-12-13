@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SearchCombobox, type ComboboxOption } from './search-combobox'
 
 afterEach(cleanup)
@@ -218,5 +218,35 @@ describe('SearchCombobox', () => {
     fireEvent.click(local)
 
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  // Picking an option closes the list and hands focus back to its trigger a
+  // tick later. If the next field was opened in between (a quick user, or a
+  // test), that late focus closed it again under the pointer (issue #6).
+  it('leaves the next field open when its own list closes after it was opened', async () => {
+    render(
+      <div>
+        <SearchCombobox aria-label="First" value="" onChange={vi.fn()} options={OPTIONS} searchPlaceholder="Search first…" />
+        <SearchCombobox aria-label="Second" value="" onChange={vi.fn()} options={OPTIONS} searchPlaceholder="Search second…" />
+      </div>,
+    )
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'First' }))
+    fireEvent.click(screen.getByRole('option', { name: 'France (FR)' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Second' }))
+    screen.getByPlaceholderText('Search second…').focus()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+    expect(screen.getByPlaceholderText('Search second…')).toBeInTheDocument()
+  })
+
+  it('still hands focus back to its trigger when nothing else took it', async () => {
+    render(<SearchCombobox aria-label="Only" value="" onChange={vi.fn()} options={OPTIONS} />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Only' }))
+    fireEvent.click(screen.getByRole('option', { name: 'France (FR)' }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+    expect(screen.getByRole('combobox', { name: 'Only' })).toHaveFocus()
   })
 })

@@ -211,7 +211,16 @@ export function SearchCombobox({
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+      <PopoverContent
+        className="w-[--radix-popover-trigger-width] p-0"
+        align="start"
+        // Radix hands focus back to the trigger a tick after the list closes.
+        // If something else already has it (the next field, opened in the
+        // meantime), leave it there: stealing it closed that field again.
+        onCloseAutoFocus={(event) => {
+          if (document.activeElement && document.activeElement !== document.body) event.preventDefault()
+        }}
+      >
         <Command shouldFilter={!remote}>
           <CommandInput
             placeholder={searchPlaceholder}
