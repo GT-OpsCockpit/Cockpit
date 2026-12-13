@@ -101,7 +101,6 @@ function GeocodedAddressInput({
       onSearchChange={setSearch}
       loading={query.length >= ADDRESS_MIN_CHARS && (pending || suggestions.isFetching)}
       allowCustomValue
-      customValueLabel={(typed) => `Use "${typed}"`}
       selectedLabel={value || undefined}
     />
   )

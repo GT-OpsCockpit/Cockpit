@@ -74,6 +74,15 @@ export async function fillPocName(page: Page, scope: Locator, value: string) {
 }
 
 /**
+ * Fills the booking form's "Pax Name", a combobox over the customer's saved
+ * passengers: free text is still accepted (a new, unregistered passenger), and
+ * that free-text row is the one picked here.
+ */
+export async function fillPaxName(page: Page, scope: Locator, value: string) {
+  await fillCombobox(page, scope, 'Pax Name', value, 'Search or type a name…')
+}
+
+/**
  * Fills the Vehicles form's "Partner" field with a company that need not exist
  * yet.
  *
