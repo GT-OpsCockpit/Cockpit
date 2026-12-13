@@ -68,6 +68,11 @@ export interface CreatedTripEntity {
   emailConfirmation: boolean;
   /** @nullable */
   clientConfirmationSentAt: string | null;
+  /**
+   * Pickup + driving time + margin; null when it can't be estimated.
+   * @nullable
+   */
+  estimatedEndAt: string | null;
   /** @nullable */
   paxCount: number | null;
   /** @nullable */
