@@ -1,4 +1,10 @@
-import { IsArray, IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 
 // A route here is defined either by exact address (pickupLocation) or by
 // postal code(s) — pickupPostalCodes, matching ANY of the listed codes at

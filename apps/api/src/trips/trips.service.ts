@@ -1,6 +1,10 @@
 import { GeoService } from '../geo/geo.service';
 import { COUNTRIES } from '../common/constants/countries';
-import { VIP_FRENCH_VAT_RATE, vipRetailAmount, type VipRateForPrice } from './vip-price.util';
+import {
+  VIP_FRENCH_VAT_RATE,
+  vipRetailAmount,
+  type VipRateForPrice,
+} from './vip-price.util';
 import {
   BadRequestException,
   ConflictException,
@@ -37,10 +41,7 @@ import {
   signPartnerLink,
   verifyPartnerLink,
 } from './partner-link.util';
-import {
-  CHAUFFEUR_FLOW,
-  type ChauffeurView,
-} from './chauffeur-page.util';
+import { CHAUFFEUR_FLOW, type ChauffeurView } from './chauffeur-page.util';
 import {
   buildCanceledSubcontractEmail,
   buildPartnerWhatsapp,
@@ -48,7 +49,14 @@ import {
   changedEmailLines,
   type TripForSubcontractEmail,
 } from './subcontract-email.util';
-import { buildVipEmail, vipDirection, vipDriverNote, vipFingerprint, vipNoteOf, withVipNote } from './vip-email.util';
+import {
+  buildVipEmail,
+  vipDirection,
+  vipDriverNote,
+  vipFingerprint,
+  vipNoteOf,
+  withVipNote,
+} from './vip-email.util';
 import { buildVipEmailHtml, vipValidationProblem } from './vip-link.util';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
@@ -432,9 +440,7 @@ export class TripsService {
     // A partner driver being (re)assigned takes over from a bare partner
     // company, and vice versa — the payload only ever names one of the two.
     const finalPartnerIdResolved =
-      finalDirectPartnerId && partnerId === undefined
-        ? null
-        : finalPartnerId;
+      finalDirectPartnerId && partnerId === undefined ? null : finalPartnerId;
     const finalDirectPartnerIdResolved =
       finalPartnerIdResolved && directPartnerId === undefined
         ? null
@@ -560,7 +566,10 @@ export class TripsService {
     // nothing leaves until the dispatcher clicks Send.
     const partnerWarnings: string[] = [];
     if (previousPartnerId && previousPartnerId !== finalPartnerIdResolved) {
-      const warning = await this.notifyPartnerDriverCancelled(trip.partner, full);
+      const warning = await this.notifyPartnerDriverCancelled(
+        trip.partner,
+        full,
+      );
       if (warning) partnerWarnings.push(warning);
     }
     if (
@@ -581,8 +590,12 @@ export class TripsService {
     // A Meet & Greet was added to (or changed on) a job the partner already
     // has: they are told at once, so the review screen is not needed.
     let subcontractUpdateRequired = awaitingUpdateEmail;
-    if (awaitingUpdateEmail && vipNoteOf(trip.instructions) !== vipNoteOf(full.instructions)) {
-      if (await this.autoUpdatePartner(newRef, true)) subcontractUpdateRequired = false;
+    if (
+      awaitingUpdateEmail &&
+      vipNoteOf(trip.instructions) !== vipNoteOf(full.instructions)
+    ) {
+      if (await this.autoUpdatePartner(newRef, true))
+        subcontractUpdateRequired = false;
     }
 
     this.realtime.emitTripChanged(newRef);
@@ -868,7 +881,7 @@ export class TripsService {
           data: { dispatched: true, partnerUpdatePending: false },
         });
       }
-      await this.stampStep(trip.id, subcontractStep as TripStepKind);
+      await this.stampStep(trip.id, subcontractStep);
       this.realtime.emitTripChanged(ref);
       return { ok: true, trip: await this.findByRefOrThrow(ref) };
     }
@@ -1074,7 +1087,11 @@ export class TripsService {
     const to = driver.partner?.email ?? driver.email;
     if (to) {
       const company = await this.company.get();
-      const draft = buildCanceledSubcontractEmail(trip, to, company.name ?? null);
+      const draft = buildCanceledSubcontractEmail(
+        trip,
+        to,
+        company.name ?? null,
+      );
       try {
         await this.partnerMailer.send(to, draft.subject, draft.body);
       } catch (err) {
@@ -1148,7 +1165,12 @@ export class TripsService {
       previousVip,
     }: {
       previousDriverId?: string | null;
-      previousVip?: { providerId: string | null; meetingPoint: string | null; phone: string | null; confirmed: boolean };
+      previousVip?: {
+        providerId: string | null;
+        meetingPoint: string | null;
+        phone: string | null;
+        confirmed: boolean;
+      };
     } = {},
   ) {
     const [vehicleType, fleetVehicle, client, driver, countryInfo] =
@@ -1179,9 +1201,12 @@ export class TripsService {
         ? await this.findReservedVehicle(driver.id, dto.vehicleType)
         : null;
 
-    let vipProvider:
-      | { phone: string; countryCode: string; pricesIncludeVat: boolean; rates: VipRateForPrice[] }
-      | null = null;
+    let vipProvider: {
+      phone: string;
+      countryCode: string;
+      pricesIncludeVat: boolean;
+      rates: VipRateForPrice[];
+    } | null = null;
     if (dto.vipProviderId) {
       vipProvider = await this.prisma.vipProvider.findUnique({
         where: { id: dto.vipProviderId },
@@ -1207,15 +1232,22 @@ export class TripsService {
     // validated, its meeting point and contact); unticking it removes the line.
     const direction = vipProvider
       ? vipDirection(
-          { pickupIata: dto.pickupIata ?? null, dropoffIata: dto.dropoffIata ?? null },
+          {
+            pickupIata: dto.pickupIata ?? null,
+            dropoffIata: dto.dropoffIata ?? null,
+          },
           vipProvider.rates.map((r) => r.airportIata),
         )
       : null;
     const keep =
-      previousVip?.confirmed && previousVip.providerId === dto.vipProviderId ? previousVip : null;
+      previousVip?.confirmed && previousVip.providerId === dto.vipProviderId
+        ? previousVip
+        : null;
     resolved.data.instructions = withVipNote(
       resolved.data.instructions ?? null,
-      direction ? vipDriverNote(direction.kind, keep, vipProvider?.phone) : null,
+      direction
+        ? vipDriverNote(direction.kind, keep, vipProvider?.phone)
+        : null,
     );
 
     // The M&G is billed on its own invoice line: its retail price (the
@@ -1223,7 +1255,12 @@ export class TripsService {
     // fixed in euros now, at the rate of the day.
     const price =
       vipProvider && direction
-        ? await this.vipPriceFor(vipProvider, direction, dto.paxCount ?? 1, dto.luggageCount ?? 0)
+        ? await this.vipPriceFor(
+            vipProvider,
+            direction,
+            dto.paxCount ?? 1,
+            dto.luggageCount ?? 0,
+          )
         : null;
     resolved.data.vipPriceEur = price?.eur ?? null;
     resolved.data.vipPriceIncVat = price?.incVat ?? false;
@@ -1233,27 +1270,40 @@ export class TripsService {
 
   /** The M&G price in euros, with its VAT rule — null when there is nothing to bill or no rate for the airport. */
   private async vipPriceFor(
-    provider: { countryCode: string; pricesIncludeVat: boolean; rates: VipRateForPrice[] },
+    provider: {
+      countryCode: string;
+      pricesIncludeVat: boolean;
+      rates: VipRateForPrice[];
+    },
     direction: { kind: 'Arrival' | 'Departure'; airport: string },
     pax: number,
     bags: number,
   ): Promise<{ eur: number; incVat: boolean; vatRate: number } | null> {
-    const rate = provider.rates.find((r) => r.airportIata.toUpperCase() === direction.airport);
+    const rate = provider.rates.find(
+      (r) => r.airportIata.toUpperCase() === direction.airport,
+    );
     if (!rate) return null;
     const amount = vipRetailAmount(rate, direction.kind, pax, bags);
-    const currency = COUNTRIES.find((c) => c.code === provider.countryCode)?.currency ?? 'EUR';
+    const currency =
+      COUNTRIES.find((c) => c.code === provider.countryCode)?.currency ?? 'EUR';
     let eur = amount;
     if (currency !== 'EUR') {
       try {
         const fx = await this.geo.fxRate(currency);
         eur = Math.round(amount * Number(fx.eurPerUnit) * 100) / 100;
       } catch (err) {
-        this.logger.warn(`VIP M&G price not converted from ${currency}: ${(err as Error).message}`);
+        this.logger.warn(
+          `VIP M&G price not converted from ${currency}: ${(err as Error).message}`,
+        );
         return null;
       }
     }
     const france = provider.countryCode === 'FR';
-    return { eur, incVat: france && provider.pricesIncludeVat, vatRate: france ? VIP_FRENCH_VAT_RATE : 0 };
+    return {
+      eur,
+      incVat: france && provider.pricesIncludeVat,
+      vatRate: france ? VIP_FRENCH_VAT_RATE : 0,
+    };
   }
 
   /**
@@ -1401,7 +1451,9 @@ export class TripsService {
           declineUrl: link('decline'),
           trackUrl,
         },
-        dto.kind === SubcontractEmailKind.UPDATED ? changedEmailLines(trip.partnerEmailBody, dto.body) : [],
+        dto.kind === SubcontractEmailKind.UPDATED
+          ? changedEmailLines(trip.partnerEmailBody, dto.body)
+          : [],
       );
       linksText = `\n\nConfirm this booking: ${link('confirm')}\nDecline this booking: ${link('decline')}`;
       emailText = `${linksText}\nChauffeur booking status tracking: ${trackUrl}`;
@@ -1414,15 +1466,14 @@ export class TripsService {
     );
     // What this email said, to highlight what differs in the next update.
     if (dto.kind !== SubcontractEmailKind.CANCELLED) {
-      await this.prisma.trip.update({ where: { id: trip.id }, data: { partnerEmailBody: dto.body } });
+      await this.prisma.trip.update({
+        where: { id: trip.id },
+        data: { partnerEmailBody: dto.body },
+      });
     }
     // The same notice goes to the partner's WhatsApp when they have a number.
     // The email is already out, so a failure here is reported, not thrown.
-    const whatsapp = await this.sendPartnerWhatsapp(
-      trip,
-      dto,
-      linksText,
-    );
+    const whatsapp = await this.sendPartnerWhatsapp(trip, dto, linksText);
     if (dto.kind === SubcontractEmailKind.UPDATED) {
       // The updated recap is out: "Updated - Send ?" becomes "Sent", waiting
       // for the partner's Confirm or Decline.
@@ -1455,7 +1506,10 @@ export class TripsService {
    * the sub-contract email: always an explicit click, only the subject and body
    * come from the caller — the address and the file are the booking's own.
    */
-  async sendVipEmail(ref: string, dto: SendVipEmailDto): Promise<VipEmailSentEntity> {
+  async sendVipEmail(
+    ref: string,
+    dto: SendVipEmailDto,
+  ): Promise<VipEmailSentEntity> {
     const { trip, provider, attachment } = await this.vipEmailContext(ref);
     // The validation link (meeting point + contact number, both mandatory) is
     // added like the sub-contract Confirm link; the dispatch mailbox is always
@@ -1464,7 +1518,9 @@ export class TripsService {
     let text = dto.body;
     let html: string | undefined;
     if (secret) {
-      const base = this.config.get('PUBLIC_API_URL', { infer: true }).replace(/\/+$/, '');
+      const base = this.config
+        .get('PUBLIC_API_URL', { infer: true })
+        .replace(/\/+$/, '');
       const url = this.vipConfirmUrl(base, secret, trip);
       text = `${dto.body}\n\nValidate the service (meeting point and contact number are mandatory): ${url}`;
       html = buildVipEmailHtml(dto.body, url);
@@ -1486,7 +1542,14 @@ export class TripsService {
         vipMeetingPoint: null,
         vipContactPhone: null,
         ...(vipDirection(trip, provider.airports) && {
-          instructions: withVipNote(trip.instructions, vipDriverNote(vipDirection(trip, provider.airports)!.kind, null, provider.phone)),
+          instructions: withVipNote(
+            trip.instructions,
+            vipDriverNote(
+              vipDirection(trip, provider.airports)!.kind,
+              null,
+              provider.phone,
+            ),
+          ),
         }),
       },
     });
@@ -1499,7 +1562,12 @@ export class TripsService {
     secret: string,
     trip: Parameters<typeof vipFingerprint>[0] & { ref: string },
   ): string {
-    const token = signPartnerLink(secret, trip.ref, `vip:${trip.vipProviderId}`, vipFingerprint(trip));
+    const token = signPartnerLink(
+      secret,
+      trip.ref,
+      `vip:${trip.vipProviderId}`,
+      vipFingerprint(trip),
+    );
     return `${base}/api/vip-links/${encodeURIComponent(trip.ref)}/confirm?t=${token}`;
   }
 
@@ -1507,31 +1575,52 @@ export class TripsService {
     const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
     const trip = await this.prisma.trip.findUnique({ where: { ref } });
     if (!secret || !trip || !trip.vipProviderId) return null;
-    return verifyPartnerLink(secret, trip.ref, `vip:${trip.vipProviderId}`, vipFingerprint(trip), token)
+    return verifyPartnerLink(
+      secret,
+      trip.ref,
+      `vip:${trip.vipProviderId}`,
+      vipFingerprint(trip),
+      token,
+    )
       ? trip
       : null;
   }
 
-  private async vipTripDirection(trip: { vipProviderId: string | null; pickupIata: string | null; dropoffIata: string | null }) {
+  private async vipTripDirection(trip: {
+    vipProviderId: string | null;
+    pickupIata: string | null;
+    dropoffIata: string | null;
+  }) {
     if (!trip.vipProviderId) return null;
     const provider = await this.prisma.vipProvider.findUnique({
       where: { id: trip.vipProviderId },
       include: { rates: { select: { airportIata: true } } },
     });
-    const direction = vipDirection(trip, (provider?.rates ?? []).map((r) => r.airportIata));
-    return direction ? { ...direction, providerPhone: provider?.phone ?? null } : null;
+    const direction = vipDirection(
+      trip,
+      (provider?.rates ?? []).map((r) => r.airportIata),
+    );
+    return direction
+      ? { ...direction, providerPhone: provider?.phone ?? null }
+      : null;
   }
 
   /** What the VIP company sees on opening its validation link: the service, and the form to fill in. */
   async vipLinkPreview(
     ref: string,
     token: string,
-  ): Promise<{ state: 'invalid' | 'already' | 'ready'; summary?: string; askMeetingPoint?: boolean }> {
+  ): Promise<{
+    state: 'invalid' | 'already' | 'ready';
+    summary?: string;
+    askMeetingPoint?: boolean;
+  }> {
     const trip = await this.vipLinkTrip(ref, token);
     if (!trip) return { state: 'invalid' };
     if (trip.vipConfirmedAt) return { state: 'already' };
     const direction = await this.vipTripDirection(trip);
-    const local = DateTime.fromJSDate(trip.pickupAt).setZone(trip.timezone ?? 'utc');
+    const local = DateTime.fromJSDate(trip.pickupAt).setZone(
+      trip.timezone ?? 'utc',
+    );
     return {
       state: 'ready',
       askMeetingPoint: direction?.kind === 'Departure',
@@ -1553,9 +1642,17 @@ export class TripsService {
     if (!trip) return { outcome: 'invalid' };
     if (trip.vipConfirmedAt) return { outcome: 'already' };
     const direction = await this.vipTripDirection(trip);
-    const problem = vipValidationProblem(direction?.kind ?? null, meetingPoint, phone);
+    const problem = vipValidationProblem(
+      direction?.kind ?? null,
+      meetingPoint,
+      phone,
+    );
     if (problem) {
-      return { outcome: 'missing', message: problem, askMeetingPoint: direction?.kind === 'Departure' };
+      return {
+        outcome: 'missing',
+        message: problem,
+        askMeetingPoint: direction?.kind === 'Departure',
+      };
     }
     // The meeting point only exists for a departure.
     const meeting = direction?.kind === 'Departure' ? meetingPoint.trim() : '';
@@ -1592,7 +1689,10 @@ export class TripsService {
    * transmitted" check when the caller knows it was (an edit of a sent job).
    * Returns whether the email went out.
    */
-  private async autoUpdatePartner(ref: string, alreadySent = false): Promise<boolean> {
+  private async autoUpdatePartner(
+    ref: string,
+    alreadySent = false,
+  ): Promise<boolean> {
     try {
       const trip = await this.findByRefOrThrow(ref);
       const sentToPartner =
@@ -1600,9 +1700,12 @@ export class TripsService {
         (!!trip.partnerId || !!trip.directPartnerId) &&
         !trip.assignmentCancelled &&
         !trip.partnerDeclinedAt &&
-        (alreadySent || trip.steps.some((s) => s.step === TripStepKind.TRANSMITTED));
+        (alreadySent ||
+          trip.steps.some((s) => s.step === TripStepKind.TRANSMITTED));
       if (!sentToPartner) return false;
-      const draft = await this.subcontractEmail(ref, { kind: SubcontractEmailKind.UPDATED });
+      const draft = await this.subcontractEmail(ref, {
+        kind: SubcontractEmailKind.UPDATED,
+      });
       await this.sendSubcontractEmail(ref, {
         kind: SubcontractEmailKind.UPDATED,
         subject: draft.subject,
@@ -1610,7 +1713,9 @@ export class TripsService {
       });
       return true;
     } catch (err) {
-      this.logger.warn(`The partner of ${ref} could not be notified of the VIP change: ${(err as Error).message}`);
+      this.logger.warn(
+        `The partner of ${ref} could not be notified of the VIP change: ${(err as Error).message}`,
+      );
       return false;
     }
   }
@@ -1627,13 +1732,15 @@ export class TripsService {
     if (!provider) throw new NotFoundException('VIP M&G provider not found.');
 
     let attachment:
-      | { filename: string; content: Buffer; contentType: string }
-      | undefined;
+      { filename: string; content: Buffer; contentType: string } | undefined;
     if (trip.nameboardUrl?.startsWith(`${NAMEBOARD_URL_PREFIX}/`)) {
       const filename = basename(trip.nameboardUrl);
-      const stored = await this.storage.get(`${NAMEBOARD_KEY_PREFIX}/${filename}`);
+      const stored = await this.storage.get(
+        `${NAMEBOARD_KEY_PREFIX}/${filename}`,
+      );
       const chunks: Buffer[] = [];
-      for await (const chunk of stored.stream) chunks.push(Buffer.from(chunk as Uint8Array));
+      for await (const chunk of stored.stream)
+        chunks.push(Buffer.from(chunk as Uint8Array));
       attachment = {
         filename: `nameboard-${trip.ref}${extname(filename)}`,
         content: Buffer.concat(chunks),
@@ -1746,7 +1853,9 @@ export class TripsService {
       trip.partnerDeclinedRef
     ) {
       const ref = trip.partnerDeclinedRef;
-      const asCompany = await this.prisma.partner.findUnique({ where: { ref } });
+      const asCompany = await this.prisma.partner.findUnique({
+        where: { ref },
+      });
       if (asCompany) return asCompany.companyName || asCompany.contactName;
       partnerRefOverride = ref;
     }
@@ -1811,7 +1920,8 @@ export class TripsService {
     ref: string,
     token: string,
   ): Promise<
-    { outcome: 'confirmed' | 'already' | 'invalid' } | { outcome: 'declined'; mailto: string }
+    | { outcome: 'confirmed' | 'already' | 'invalid' }
+    | { outcome: 'declined'; mailto: string }
   > {
     const trip = await this.prisma.trip.findUnique({
       where: { ref },
@@ -1864,7 +1974,8 @@ export class TripsService {
         // assign"), but is remembered so their links still resolve.
         data: {
           partnerDeclinedAt: new Date(),
-          partnerDeclinedRef: trip.partner?.ref ?? trip.directPartner?.ref ?? null,
+          partnerDeclinedRef:
+            trip.partner?.ref ?? trip.directPartner?.ref ?? null,
           partnerDeclinedRegNbr: trip.fleetVehicle?.regNbr ?? null,
           partnerId: null,
           directPartnerId: null,
@@ -2001,7 +2112,7 @@ export class TripsService {
       secret,
       trip.ref,
       key,
-      driverFingerprint(sentTrip as typeof trip),
+      driverFingerprint(sentTrip),
       token,
     );
   }
@@ -2033,7 +2144,10 @@ export class TripsService {
    */
   private async resolvePartnerEmail(
     trip: {
-      partner: { email: string | null; partner: { email: string } | null } | null;
+      partner: {
+        email: string | null;
+        partner: { email: string } | null;
+      } | null;
       directPartner: { email: string } | null;
     },
     partnerRefOverride?: string,

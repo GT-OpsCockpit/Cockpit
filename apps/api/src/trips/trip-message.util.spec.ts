@@ -1,4 +1,10 @@
-import { buildTripMessageContext, driverFingerprint, driverRelevantChange, pocRelevantChange, TripForMessage } from './trip-message.util';
+import {
+  buildTripMessageContext,
+  driverFingerprint,
+  driverRelevantChange,
+  pocRelevantChange,
+  TripForMessage,
+} from './trip-message.util';
 
 const BASE: TripForMessage = {
   ref: 'R-CI1-26-1',
@@ -95,15 +101,28 @@ describe('buildTripMessageContext', () => {
   });
 
   it('computes the cash-collection amount as retail net + 10%, only for cash bookings', () => {
-    const cash = buildTripMessageContext({ ...BASE, billing: 'CASH', priceEur: 100 });
+    const cash = buildTripMessageContext({
+      ...BASE,
+      billing: 'CASH',
+      priceEur: 100,
+    });
     expect(cash.cashAmount).toBeCloseTo(110);
 
-    const account = buildTripMessageContext({ ...BASE, billing: 'ACCOUNT', priceEur: 100 });
+    const account = buildTripMessageContext({
+      ...BASE,
+      billing: 'ACCOUNT',
+      priceEur: 100,
+    });
     expect(account.cashAmount).toBeNull();
   });
 
   it('collects the price as it is, with no 10% on top, for a "No VAT" cash booking', () => {
-    const cash = buildTripMessageContext({ ...BASE, billing: 'CASH', priceEur: 100, noVat: true });
+    const cash = buildTripMessageContext({
+      ...BASE,
+      billing: 'CASH',
+      priceEur: 100,
+      noVat: true,
+    });
     expect(cash.cashAmount).toBeCloseTo(100);
   });
 });
@@ -154,7 +173,9 @@ describe('driverRelevantChange', () => {
 
 describe('driverFingerprint', () => {
   it('is stable for edits the partner was not told about', () => {
-    expect(driverFingerprint({ ...BASE, partnerRateEur: 1 } as never)).toBe(driverFingerprint(BASE));
+    expect(driverFingerprint({ ...BASE, partnerRateEur: 1 } as never)).toBe(
+      driverFingerprint(BASE),
+    );
   });
 
   it('changes exactly when driverRelevantChange says so', () => {
@@ -166,7 +187,9 @@ describe('driverFingerprint', () => {
       { fleetVehicle: { regNbr: 'ZZ' } },
     ] as const) {
       const after = { ...BASE, ...patch };
-      expect(driverFingerprint(after) !== driverFingerprint(BASE)).toBe(driverRelevantChange(BASE, after));
+      expect(driverFingerprint(after) !== driverFingerprint(BASE)).toBe(
+        driverRelevantChange(BASE, after),
+      );
     }
   });
 });

@@ -151,6 +151,7 @@ describe('Drivers (e2e)', () => {
           firstName: 'John',
           lastName: 'Smith',
           phone,
+          email: 'john@smith.test',
         })
         .expect(400);
     }
@@ -173,6 +174,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'John',
         lastName: 'Smith',
         phone: '+33612345678',
+        email: 'driver-5678@drivers.test',
       })
       .expect(201);
 
@@ -184,6 +186,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'Someone',
         lastName: 'Else',
         phone: '+33612345678',
+        email: 'driver-5678@drivers.test',
       })
       .expect(201);
 
@@ -416,6 +419,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'John',
         lastName: 'Smith',
         phone: '+33612345678',
+        email: 'driver-5678@drivers.test',
       })
       .expect(201);
     const ref = (created.body as DriverBody).ref;
@@ -459,7 +463,12 @@ describe('Drivers (e2e)', () => {
     await request(server())
       .post('/api/drivers')
       .set('Cookie', cookie)
-      .send({ firstName: 'Sans', lastName: 'Pays', phone: '+33655000001' })
+      .send({
+        firstName: 'Sans',
+        lastName: 'Pays',
+        phone: '+33655000001',
+        email: 'sans.pays@drivers.test',
+      })
       .expect(400);
 
     const created = await request(server())
@@ -470,6 +479,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'Avec',
         lastName: 'Pays',
         phone: '+33655000002',
+        email: 'driver-0002@drivers.test',
       })
       .expect(201);
 
@@ -491,6 +501,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'John',
         lastName: 'Smith',
         phone: '+33612345678',
+        email: 'driver-5678@drivers.test',
       })
       .expect(201);
     const second = await request(server())
@@ -501,6 +512,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'Jane',
         lastName: 'Doe',
         phone: '+33699999999',
+        email: 'driver-9999@drivers.test',
       })
       .expect(201);
 
@@ -512,6 +524,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'Jane',
         lastName: 'Doe',
         phone: '+33612345678',
+        email: 'driver-9999@drivers.test',
       })
       .expect(409);
   });
@@ -525,6 +538,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'John',
         lastName: 'Smith',
         phone: '+33612345678',
+        email: 'driver-5678@drivers.test',
       })
       .expect(201);
     const ref = (created.body as DriverBody).ref;
@@ -549,6 +563,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'John',
         lastName: 'Smith',
         phone: '+33612345678',
+        email: 'driver-5678@drivers.test',
       })
       .expect(201);
     const ref = (created.body as DriverBody).ref;
@@ -636,6 +651,7 @@ describe('Drivers (e2e)', () => {
           firstName: 'Riviera',
           lastName: `Driver${i}`,
           phone: `+3361111000${i}`,
+          email: `riviera-${i}@drivers.test`,
         })
         .expect(201);
     }
@@ -647,6 +663,7 @@ describe('Drivers (e2e)', () => {
         firstName: 'Someone',
         lastName: 'Else',
         phone: '+33622220000',
+        email: 'driver-0000@drivers.test',
       })
       .expect(201);
     await request(server())
@@ -739,7 +756,13 @@ describe('Drivers (e2e)', () => {
       const res = await request(server())
         .post('/api/drivers')
         .set('Cookie', cookie)
-        .send({ countryCode: 'FR', firstName: 'Inter', lastName: 'Nal', phone })
+        .send({
+          countryCode: 'FR',
+          firstName: 'Inter',
+          lastName: 'Nal',
+          phone,
+          email: `driver-${phone.slice(-4)}@drivers.test`,
+        })
         .expect(201);
       return res.body as DriverBody;
     }

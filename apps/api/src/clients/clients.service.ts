@@ -328,7 +328,10 @@ export class ClientsService {
     const priceLists = await this.prisma.priceList.findMany({
       where: { clients: { some: { ref } } },
       include: {
-        entries: { include: { vehicleType: true }, orderBy: { createdAt: 'asc' } },
+        entries: {
+          include: { vehicleType: true },
+          orderBy: { createdAt: 'asc' },
+        },
         clients: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -393,7 +396,13 @@ export class ClientsService {
     });
     const order = (last._max.order ?? -1) + 1;
     return this.prisma.clientContact.create({
-      data: { clientId: client.id, name: dto.name, phone: dto.phone, email: dto.email, order },
+      data: {
+        clientId: client.id,
+        name: dto.name,
+        phone: dto.phone,
+        email: dto.email,
+        order,
+      },
     });
   }
 
@@ -442,7 +451,10 @@ export class ClientsService {
     });
   }
 
-  async deleteContact(ref: string, contactId: string): Promise<OkResponseEntity> {
+  async deleteContact(
+    ref: string,
+    contactId: string,
+  ): Promise<OkResponseEntity> {
     await this.findContactOrThrow(ref, contactId);
     await this.prisma.clientContact.delete({ where: { id: contactId } });
     return { ok: true };
@@ -451,7 +463,8 @@ export class ClientsService {
   private async findContactOrThrow(ref: string, contactId: string) {
     const contacts = await this.listContacts(ref);
     const contact = contacts.find((c) => c.id === contactId);
-    if (!contact) throw new NotFoundException('Contact not found on this client');
+    if (!contact)
+      throw new NotFoundException('Contact not found on this client');
     return contact;
   }
 

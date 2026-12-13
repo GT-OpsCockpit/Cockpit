@@ -14,8 +14,16 @@ const maserati: GooglePlace = {
   types: ['car_dealer', 'store', 'point_of_interest', 'establishment'],
   addressComponents: [
     { longText: '440', shortText: '440', types: ['street_number'] },
-    { longText: 'Avenue du Campon', shortText: 'Av. du Campon', types: ['route'] },
-    { longText: 'Le Cannet', shortText: 'Le Cannet', types: ['locality', 'political'] },
+    {
+      longText: 'Avenue du Campon',
+      shortText: 'Av. du Campon',
+      types: ['route'],
+    },
+    {
+      longText: 'Le Cannet',
+      shortText: 'Le Cannet',
+      types: ['locality', 'political'],
+    },
     { longText: 'France', shortText: 'FR', types: ['country', 'political'] },
     { longText: '06110', shortText: '06110', types: ['postal_code'] },
   ],
@@ -60,6 +68,8 @@ describe('googlePlaceToResult', () => {
   });
 
   it('drops a place without coordinates', () => {
-    expect(googlePlaceToResult({ ...maserati, location: undefined })).toBeNull();
+    expect(
+      googlePlaceToResult({ ...maserati, location: undefined }),
+    ).toBeNull();
   });
 });

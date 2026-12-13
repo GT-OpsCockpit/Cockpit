@@ -92,7 +92,8 @@ export class FleetVehiclesService {
         },
       });
     }
-    if (query.isLocal !== undefined) conditions.push({ isLocal: query.isLocal });
+    if (query.isLocal !== undefined)
+      conditions.push({ isLocal: query.isLocal });
     if (query.partnerId) conditions.push({ partnerId: query.partnerId });
     if (query.countryCode) conditions.push({ countryCode: query.countryCode });
     if (query.area) conditions.push({ area: query.area });

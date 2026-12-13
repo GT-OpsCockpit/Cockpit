@@ -198,7 +198,10 @@ export class VipLinksController {
   @Public()
   @Get(':ref/confirm')
   @Header('Content-Type', 'text/html; charset=utf-8')
-  async page(@Param('ref') ref: string, @Query('t') token = ''): Promise<string> {
+  async page(
+    @Param('ref') ref: string,
+    @Query('t') token = '',
+  ): Promise<string> {
     const result = await this.tripsService.vipLinkPreview(ref, token);
     if (result.state === 'invalid') return INVALID_PAGE();
     if (result.state === 'already') {
@@ -225,7 +228,12 @@ export class VipLinksController {
   ): Promise<string> {
     const meetingPoint = String(body?.meetingPoint ?? '');
     const phone = String(body?.phone ?? '');
-    const result = await this.tripsService.confirmByVipLink(ref, token, meetingPoint, phone);
+    const result = await this.tripsService.confirmByVipLink(
+      ref,
+      token,
+      meetingPoint,
+      phone,
+    );
     if (result.outcome === 'invalid') return INVALID_PAGE();
     if (result.outcome === 'missing') {
       return vipValidationPage({
@@ -239,7 +247,10 @@ export class VipLinksController {
       });
     }
     return vipMessagePage({
-      title: result.outcome === 'confirmed' ? 'Service validated' : 'Service already validated',
+      title:
+        result.outcome === 'confirmed'
+          ? 'Service validated'
+          : 'Service already validated',
       message: `Thank you — VIP Meet & Greet ${ref} is validated.`,
     });
   }

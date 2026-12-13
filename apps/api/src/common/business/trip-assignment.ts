@@ -205,7 +205,10 @@ export function refuseEditPermission(
     };
   }
 
-  if (isPriceChange(before, after) && !roleHasPermission(user.role, 'trip:edit-price')) {
+  if (
+    isPriceChange(before, after) &&
+    !roleHasPermission(user.role, 'trip:edit-price')
+  ) {
     return {
       kind: 'forbidden',
       message:

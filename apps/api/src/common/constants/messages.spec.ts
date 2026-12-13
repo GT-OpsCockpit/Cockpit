@@ -44,22 +44,34 @@ describe('MESSAGES.driverDispatch', () => {
   });
 
   it('omits the drop-off line for a non-TSF service (ASD/SPEC run by the hour or a custom itinerary)', () => {
-    const body = MESSAGES.driverDispatch({ ...BASE, service: 'ASD' }, { name: 'Julien Petit' });
+    const body = MESSAGES.driverDispatch(
+      { ...BASE, service: 'ASD' },
+      { name: 'Julien Petit' },
+    );
     expect(body).not.toContain('Drop off location');
   });
 
   it('omits the drop-off line for a TSF trip with no drop-off address on file', () => {
-    const body = MESSAGES.driverDispatch({ ...BASE, dropoffLocation: null }, { name: 'Julien Petit' });
+    const body = MESSAGES.driverDispatch(
+      { ...BASE, dropoffLocation: null },
+      { name: 'Julien Petit' },
+    );
     expect(body).not.toContain('Drop off location');
   });
 
   it('falls back to "-" for a blank Info field', () => {
-    const body = MESSAGES.driverDispatch({ ...BASE, instructions: null }, { name: 'Julien Petit' });
+    const body = MESSAGES.driverDispatch(
+      { ...BASE, instructions: null },
+      { name: 'Julien Petit' },
+    );
     expect(body).toContain('Info: -');
   });
 
   it('leaves out the Reg nbr line when no vehicle is assigned', () => {
-    const body = MESSAGES.driverDispatch({ ...BASE, regNbr: null }, { name: 'Julien Petit' });
+    const body = MESSAGES.driverDispatch(
+      { ...BASE, regNbr: null },
+      { name: 'Julien Petit' },
+    );
     expect(body).not.toContain('Reg nbr');
     expect(body).toContain('Vehicle type: Business');
   });
@@ -78,7 +90,11 @@ describe('MESSAGES.driverDispatch', () => {
 
 describe('POC messages', () => {
   it('assigned: recaps the booking with the driver, and no Maps link, Info or cash line', () => {
-    const body = MESSAGES.assigned({ ...BASE, billing: 'CASH', cashAmount: 352 });
+    const body = MESSAGES.assigned({
+      ...BASE,
+      billing: 'CASH',
+      cashAmount: 352,
+    });
     expect(body).toBe(
       [
         'Hello Marc Dubois, a driver has been assigned to your booking.',
@@ -110,7 +126,9 @@ describe('POC messages', () => {
   });
 
   it('omits the drop-off line for a non-TSF service', () => {
-    expect(MESSAGES.assigned({ ...BASE, service: 'ASD' })).not.toContain('Drop off location');
+    expect(MESSAGES.assigned({ ...BASE, service: 'ASD' })).not.toContain(
+      'Drop off location',
+    );
   });
 
   it('no longer has the "accepted" and "on my way" messages', () => {
@@ -134,8 +152,12 @@ describe('POC messages', () => {
         'Booking ref: R-CI1-26-1',
       ].join('\n'),
     );
-    expect(MESSAGES.onboard({ ...BASE, service: 'ASD' })).toContain('On the way.');
-    expect(MESSAGES.onboard({ ...BASE, service: 'ASD' })).not.toContain('Negresco');
+    expect(MESSAGES.onboard({ ...BASE, service: 'ASD' })).toContain(
+      'On the way.',
+    );
+    expect(MESSAGES.onboard({ ...BASE, service: 'ASD' })).not.toContain(
+      'Negresco',
+    );
   });
 
   it('dropped', () => {

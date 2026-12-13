@@ -102,7 +102,9 @@ export class DriversService {
     if (query.countryCode) conditions.push({ countryCode: query.countryCode });
     if (query.area) conditions.push({ area: query.area });
     if (query.category) {
-      conditions.push({ fleetReserved: { category: { name: query.category } } });
+      conditions.push({
+        fleetReserved: { category: { name: query.category } },
+      });
     }
     if (query.availableOnly) {
       conditions.push(driverEffectivelyActiveFilter(todayUtcMidnight()));
@@ -251,7 +253,8 @@ export class DriversService {
           ? (await this.partners.resolveByRefOrThrow(dto.partnerRef)).id
           : null
         : undefined;
-    if (partnerId) await this.partners.assertRosterOpen(partnerId, 'driver', ref);
+    if (partnerId)
+      await this.partners.assertRosterOpen(partnerId, 'driver', ref);
 
     const driver = await this.prisma.driver.update({
       where: { ref },

@@ -1,6 +1,10 @@
 import { DateTime } from 'luxon';
 import { tripWindow } from './trip-window';
-import { ClientType, Service, TripStepKind } from '../../generated/prisma/enums';
+import {
+  ClientType,
+  Service,
+  TripStepKind,
+} from '../../generated/prisma/enums';
 
 // 2026-06-15 is a Monday. 10:00 UTC is 12:00 in Paris, so "today (Paris)"
 // starts at 22:00 UTC the previous day — the offset every date case below

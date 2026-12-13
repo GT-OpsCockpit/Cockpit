@@ -25,9 +25,9 @@ describe('subcontractCompletionBlocker', () => {
   });
 
   it('refuses a trip that is not sub-contracted', () => {
-    expect(subcontractCompletionBlocker(trip({ subContractor: false }))).toMatch(
-      /sub-contracted/,
-    );
+    expect(
+      subcontractCompletionBlocker(trip({ subContractor: false })),
+    ).toMatch(/sub-contracted/);
   });
 
   it('refuses a cancelled, declined or invoiced trip', () => {
@@ -86,7 +86,9 @@ describe('isTripCompleted', () => {
   });
 
   it('is false for a partner-company job not yet past its pickup, or one the partner declined', () => {
-    expect(isTripCompleted({ ...base, directPartnerId: 'p1' }, NOW)).toBe(false);
+    expect(isTripCompleted({ ...base, directPartnerId: 'p1' }, NOW)).toBe(
+      false,
+    );
     const declined = {
       ...base,
       directPartnerId: 'p1',
@@ -98,7 +100,9 @@ describe('isTripCompleted', () => {
 });
 
 describe('nextSubcontractStep', () => {
-  const job = (over: Partial<TripForCompletion & { partnerUpdatePending: boolean }> = {}) => ({
+  const job = (
+    over: Partial<TripForCompletion & { partnerUpdatePending: boolean }> = {},
+  ) => ({
     subContractor: true,
     assignmentCancelled: false,
     partnerDeclinedAt: null,
@@ -119,9 +123,9 @@ describe('nextSubcontractStep', () => {
   });
 
   it('moves Sent to Confirmed', () => {
-    expect(
-      nextSubcontractStep(job({ steps: [{ step: 'TRANSMITTED' }] })),
-    ).toBe('ACCEPTED');
+    expect(nextSubcontractStep(job({ steps: [{ step: 'TRANSMITTED' }] }))).toBe(
+      'ACCEPTED',
+    );
   });
 
   it('has nothing to record once Confirmed, nor for a trip that is not sub-contracted, declined or cancelled', () => {

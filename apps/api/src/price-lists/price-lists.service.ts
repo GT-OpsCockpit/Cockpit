@@ -18,7 +18,10 @@ import { OkResponseEntity } from '../common/dto/ok-response.entity';
 import type { Prisma } from '../../generated/prisma/client';
 
 const INCLUDE = {
-  entries: { include: { vehicleType: true }, orderBy: { createdAt: 'asc' as const } },
+  entries: {
+    include: { vehicleType: true },
+    orderBy: { createdAt: 'asc' as const },
+  },
   clients: true,
 };
 
@@ -29,14 +32,24 @@ const INCLUDE = {
 // on the Price Lists table read blank no matter how fresh the fetch was.
 function withClientNames<
   T extends {
-    clients: { ref: string; company: string | null; contactFirstName: string | null; contactLastName: string | null }[];
+    clients: {
+      ref: string;
+      company: string | null;
+      contactFirstName: string | null;
+      contactLastName: string | null;
+    }[];
   },
 >(
   priceList: T,
-): Omit<T, 'clients'> & { clients: (T['clients'][number] & { name: string })[] } {
+): Omit<T, 'clients'> & {
+  clients: (T['clients'][number] & { name: string })[];
+} {
   return {
     ...priceList,
-    clients: priceList.clients.map((c) => ({ ...c, name: clientDisplayName(c) })),
+    clients: priceList.clients.map((c) => ({
+      ...c,
+      name: clientDisplayName(c),
+    })),
   };
 }
 

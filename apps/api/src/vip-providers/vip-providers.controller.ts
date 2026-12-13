@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { VipProvidersService } from './vip-providers.service';
 import { CreateVipProviderDto } from './dto/create-vip-provider.dto';
 import { UpdateVipProviderDto } from './dto/update-vip-provider.dto';

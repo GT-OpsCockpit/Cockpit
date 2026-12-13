@@ -39,7 +39,12 @@ export interface NominatimResult {
   osm_id?: number;
   /** Provider-prefixed id (`google:…`), set when the hit comes from Google. */
   placeId?: string;
-  extratags?: { iata?: string; icao?: string; railway?: string; aeroway?: string };
+  extratags?: {
+    iata?: string;
+    icao?: string;
+    railway?: string;
+    aeroway?: string;
+  };
 }
 
 /** Short, readable label (place, city, country) instead of Nominatim's full multi-segment display_name. */
@@ -96,7 +101,8 @@ const TRAIN_TYPE_PATTERN = /station|halt/i;
 
 export function isAirportResult(r: NominatimResult | undefined): boolean {
   if (!r) return false;
-  if (r.class === 'aeroway' || (r.type && AIRPORT_TYPE_PATTERN.test(r.type))) return true;
+  if (r.class === 'aeroway' || (r.type && AIRPORT_TYPE_PATTERN.test(r.type)))
+    return true;
   return !!r.address?.aeroway || !!r.extratags?.aeroway;
 }
 
@@ -111,7 +117,8 @@ export function isAirportResult(r: NominatimResult | undefined): boolean {
  */
 export function isTrainStationResult(r: NominatimResult | undefined): boolean {
   if (!r) return false;
-  if (r.class === 'railway' || (r.type && TRAIN_TYPE_PATTERN.test(r.type))) return true;
+  if (r.class === 'railway' || (r.type && TRAIN_TYPE_PATTERN.test(r.type)))
+    return true;
   return !!r.address?.railway || !!r.extratags?.railway;
 }
 
