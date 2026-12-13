@@ -36,7 +36,6 @@ function StatusIcon({ status }: { status: NonNullable<TripStatus> }) {
   return <Icon aria-hidden="true" />
 }
 
-/** Mirrors the legacy's statusBadgeAndRowClass() badge half — pill-outline badge for highlighted steps, plain colored text otherwise. */
 /**
  * The status, with the trip's step-by-step progress and times on hover — a
  * pointer that hovers only (mouse, trackpad): on a phone the booking page
@@ -58,6 +57,7 @@ export function StatusBadge({ trip, onAdvance }: { trip: TripEntity; onAdvance?:
   )
 }
 
+/** Mirrors the legacy's statusBadgeAndRowClass() badge half — pill-outline badge for highlighted steps, plain colored text otherwise. */
 function StatusBadgeInner({ trip, onAdvance }: { trip: TripEntity; onAdvance?: (trip: TripEntity) => void }) {
   const canComplete = usePermission('trip:complete-subcontract')
   const status = currentStatus(trip)

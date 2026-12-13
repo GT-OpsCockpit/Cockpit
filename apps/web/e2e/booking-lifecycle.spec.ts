@@ -4,7 +4,7 @@ import { dateFromToday, fillAddress, fillArea, fillPocName } from './helpers'
 
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
- * create & dispatch a trip, advance it through every status step to Done,
+ * create & dispatch a trip, advance it through every status step to Completed,
  * upload a nameboard, then
  * cancel it. Runs against `cockpit_test` (see playwright.config.ts) so the
  * fixtures below (Marc Dubois / CI1, driver Julien Petit, vehicle AA-001-BC)
@@ -16,7 +16,7 @@ import { dateFromToday, fillAddress, fillArea, fillPocName } from './helpers'
  * create toast reports and uses that throughout.
  */
 
-const ADVANCE_STEP_COUNT = 6 // Sent -> Received -> Confirmed -> OTW -> IP -> POB -> Done
+const ADVANCE_STEP_COUNT = 6 // Sent -> Received -> Confirmed -> OTW -> IP -> POB -> Completed
 
 // Country/Customer/Driver use a custom SearchCombobox (Popover + Command). Its trigger's
 // accessible name now comes from the associated <FormLabel> (search-combobox.tsx forwards
@@ -52,7 +52,7 @@ function toast(page: Page, textOrPattern: string | RegExp) {
 }
 
 test.describe('Booking lifecycle', () => {
-  test('create & dispatch, advance every status to Done, upload a nameboard, then cancel', async ({ page }) => {
+  test('create & dispatch, advance every status to Completed, upload a nameboard, then cancel', async ({ page }) => {
     await page.goto('/bookings')
 
     // Since the UI refresh the creation bar is a dialog (BookingCreateDialog),
@@ -90,7 +90,7 @@ test.describe('Booking lifecycle', () => {
     await expect(row).toBeVisible()
     await expect(row.getByText('Julien P.')).toBeVisible()
 
-    // --- Advance through every status step to Done ---
+    // --- Advance through every status step to Completed ---
     const advanceButton = row.getByTitle('Click to validate the next step')
     for (let i = 0; i < ADVANCE_STEP_COUNT; i++) {
       await advanceButton.click()
@@ -99,7 +99,7 @@ test.describe('Booking lifecycle', () => {
       // sentence, and the previous one is still on screen when the next lands.
       await expect(page.getByText(`Trip ${ref} moved to the next step.`).last()).toBeVisible()
     }
-    await expect(row.getByText('Done', { exact: true })).toBeVisible()
+    await expect(row.getByText('Completed', { exact: true })).toBeVisible()
 
     // --- Upload a nameboard ---
     await row.getByRole('button', { name: 'Upload nameboard' }).click()
