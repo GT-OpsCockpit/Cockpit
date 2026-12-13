@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { STEP_ICONS } from '@/features/bookings/trip-step-icons'
 
-/** Shared mobile-card shell for /driver/:ref and /track/:ref — no auth, no app nav. */
+/** Shared mobile-card shell for /driver/:ref and /track/:token — no auth, no app nav. */
 export function PublicPageShell({ children }: { children: ReactNode }) {
   return (
     <div className="bg-muted flex min-h-svh justify-center px-4 py-6">

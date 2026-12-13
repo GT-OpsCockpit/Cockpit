@@ -65,6 +65,8 @@ export class TripBaseEntity {
   pocPhone: string | null;
   pocEmail: string | null;
   tracking: boolean;
+  emailConfirmation: boolean;
+  clientConfirmationSentAt: Date | null;
   /** Pickup + driving time + margin; null when it can't be estimated. */
   estimatedEndAt: Date | null;
   paxCount: number | null;
@@ -134,6 +136,12 @@ export class TripEntity extends TripBaseEntity {
   vehicleType: VehicleTypeEntity | null;
   fleetVehicle: TripFleetVehicleEntity | null;
   steps: TripStepEntity[];
+}
+
+/** create(): the booking, plus what could not be sent about it. */
+export class CreatedTripEntity extends TripEntity {
+  /** Set when the POC's WhatsApp or the client's confirmation email failed to send — the booking is saved either way. */
+  notifyWarning: string | null;
 }
 
 export class UpdateTripResponseEntity {

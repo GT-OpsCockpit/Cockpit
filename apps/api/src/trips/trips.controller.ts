@@ -15,6 +15,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { TripsService } from './trips.service';
 import {
   TripEntity,
+  CreatedTripEntity,
   UpdateTripResponseEntity,
   CancelAssignmentResponseEntity,
   TripActionResponseEntity,
@@ -66,7 +67,7 @@ export class TripsController {
   }
 
   @Post()
-  create(@Body() dto: CreateTripDto): Promise<TripEntity> {
+  create(@Body() dto: CreateTripDto): Promise<CreatedTripEntity> {
     return this.tripsService.create(dto);
   }
 

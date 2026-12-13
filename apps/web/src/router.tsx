@@ -48,7 +48,8 @@ export const router = createBrowserRouter([
   },
   // Public, no session required — same as the legacy's chauffeur.html/dashboard.html.
   { path: '/driver/:ref', element: <DriverPage /> },
-  { path: '/track/:ref', element: <TrackPage /> },
+  // The client link carries a random token, never the guessable ref.
+  { path: '/track/:token', element: <TrackPage /> },
   {
     path: '/',
     element: <AppShell />,

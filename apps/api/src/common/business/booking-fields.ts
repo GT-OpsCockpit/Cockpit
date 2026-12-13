@@ -47,6 +47,7 @@ export interface BookingFieldsDto {
   pocName?: string;
   pocPhone?: string;
   tracking?: boolean;
+  emailConfirmation?: boolean;
   paxCount?: number;
   vehicleType?: string;
   fleetRegNbr?: string;
@@ -119,6 +120,7 @@ export interface BookingColumns {
   pocName: string;
   pocPhone: string;
   tracking: boolean;
+  emailConfirmation: boolean;
   paxCount: number | null;
   vehicleTypeId: string | null;
   fleetVehicleId: string | null;
@@ -302,7 +304,10 @@ export function resolveBookingFields<TClient extends BookingClient>(
       passengerName: dto.passengerName,
       pocName: dto.pocName?.trim() || client.pocName || dto.passengerName,
       pocPhone: resolvedPocPhone,
-      tracking: dto.tracking !== false,
+      // Both opt-in: nothing is sent to the POC or the client unless the
+      // dispatcher ticked it (docs/feature-requests/client-email-confirmation.md).
+      tracking: dto.tracking === true,
+      emailConfirmation: dto.emailConfirmation === true,
       paxCount: dto.paxCount ?? null,
       vehicleTypeId: vehicleType?.id ?? null,
       fleetVehicleId: fleetVehicle?.id ?? deps.reservedVehicle?.id ?? null,

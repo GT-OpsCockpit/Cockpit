@@ -30,6 +30,7 @@ import type {
   CancelAssignmentResponseEntity,
   CompleteSubcontractDto,
   CreateTripDto,
+  CreatedTripEntity,
   NotifyStepDto,
   PublicTripActionResponseEntity,
   PublicTripEntity,
@@ -176,7 +177,7 @@ export const getTripsControllerCreateUrl = () => {
   return `/api/trips`
 }
 
-export const tripsControllerCreate = async (createTripDto: CreateTripDto, options?: Parameters<typeof fetcher>[1]): Promise<TripEntity> => {
+export const tripsControllerCreate = async (createTripDto: CreateTripDto, options?: Parameters<typeof fetcher>[1]): Promise<CreatedTripEntity> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -184,7 +185,7 @@ export const tripsControllerCreate = async (createTripDto: CreateTripDto, option
     if (Array.isArray(h)) return Object.fromEntries(h);
     return h;
   };
-return fetcher<TripEntity>(getTripsControllerCreateUrl(),
+return fetcher<CreatedTripEntity>(getTripsControllerCreateUrl(),
   {
     ...options,
     method: 'POST',

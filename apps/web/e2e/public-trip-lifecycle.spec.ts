@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { API_BASE_URL } from './config'
+import { clientTrackToken } from './client-track-token'
 
 /**
- * /driver/:ref and /track/:ref (ex-chauffeur.html/dashboard.html) are the
+ * /driver/:ref and /track/:token (ex-chauffeur.html/dashboard.html) are the
  * only two authenticated-app-free pages in Cockpit v2 — reachable with just
- * a ref, no login. That makes the redacted public projection
+ * a ref (driver) or the secret token emailed with the booking confirmation
+ * (client, see docs/feature-requests/client-email-confirmation.md), no login. That makes the redacted public projection
  * (PublicTripEntity, see apps/api/src/trips/public-trip.mapper.ts) the whole
  * ballgame: unlike every other trip read in this app, this one must never
  * put price/VAT/the raw client-driver records on the wire. This spec proves
@@ -19,19 +21,6 @@ test.describe('Public driver/track pages', () => {
     context,
     request,
   }) => {
-    // Searched, not scanned: /api/clients pages at DEFAULT_LIMIT and orders by
-    // ref, so an unfiltered call only ever returns the first page — and
-    // cockpit_test is never truncated between runs (playwright.config.ts), so
-    // the seed client drops off that page as soon as enough accounts pile up.
-    // `email` is one of the searched columns (ClientsService.list).
-    const clientsResponse = await request.get(
-      `${API_BASE_URL}/api/clients?search=marc.dubois@example.com`,
-    )
-    expect(clientsResponse.ok()).toBe(true)
-    const clients = (await clientsResponse.json()) as { data: { ref: string; email: string | null }[] }
-    const marcDubois = clients.data.find((c) => c.email === 'marc.dubois@example.com')
-    if (!marcDubois) throw new Error('Expected the "Marc Dubois" seed client (seedFixtures()) to exist.')
-
     const driversResponse = await request.get(`${API_BASE_URL}/api/drivers?search=Julien`)
     expect(driversResponse.ok()).toBe(true)
     const drivers = (await driversResponse.json()) as { data: { ref: string; firstName: string | null }[] }
@@ -39,6 +28,19 @@ test.describe('Public driver/track pages', () => {
     if (!julien) throw new Error('Expected the "Julien Petit" seed driver (seedFixtures()) to exist.')
 
     const stamp = Date.now()
+    // The tracking link goes to the customer's POC email: Marc Dubois has
+    // none, so this booking is made for a customer of its own.
+    const clientResponse = await request.post(`${API_BASE_URL}/api/clients`, {
+      data: {
+        clientType: 'INDIVIDUAL',
+        contactFirstName: 'Track',
+        contactLastName: `E2E ${stamp}`,
+        countryCode: 'FR',
+        pocEmail: `track.e2e.${stamp}@example.com`,
+      },
+    })
+    expect(clientResponse.ok()).toBe(true)
+    const trackClient = (await clientResponse.json()) as { ref: string }
     const created = await request.post(`${API_BASE_URL}/api/trips`, {
       data: {
         countryCode: 'FR',
@@ -46,7 +48,7 @@ test.describe('Public driver/track pages', () => {
         pickupLocation: 'Nice Airport',
         dropoffLocation: 'Cannes',
         service: 'TSF',
-        clientRef: marcDubois.ref,
+        clientRef: trackClient.ref,
         driverRef: julien.ref,
         passengerName: `Public Page E2E ${stamp}`,
         pocName: 'Sophie Durand',
@@ -54,10 +56,16 @@ test.describe('Public driver/track pages', () => {
         instructions: 'Meet at Terminal 2 arrivals',
         priceEur: 275,
         partnerRateEur: 120,
+        emailConfirmation: true,
+        // WhatsApp tracking is opt-in: on here, so the driver page's buttons
+        // notify the POC ("Notify — …") rather than just mark progress.
+        tracking: true,
       },
     })
     expect(created.ok()).toBe(true)
     const { ref } = (await created.json()) as { ref: string }
+    // No SMTP here: the email itself fails (and says so), the link exists.
+    const token = await clientTrackToken(ref)
 
     // The whole point of these two pages: a visitor with no session cookie
     // at all must still be able to use them.
@@ -91,18 +99,18 @@ test.describe('Public driver/track pages', () => {
       await expect(page.getByRole('button', { name: `Resend — ${label}` })).toBeVisible()
     }
 
-    // --- /track/:ref, opened in a second, equally cookie-less tab ---
+    // --- /track/:token, opened in a second, equally cookie-less tab ---
     const trackPage = await context.newPage()
     const [trackViewResponse] = await Promise.all([
-      trackPage.waitForResponse(
-        (res) => res.url().includes(`/api/trips/${ref}`) && !res.url().includes('viewer') && res.ok(),
-      ),
-      trackPage.goto(`/track/${ref}`),
+      trackPage.waitForResponse((res) => res.url().includes(`/api/client-track/${token}`) && res.ok()),
+      trackPage.goto(`/track/${token}`),
     ])
-    const trackViewBody = (await trackViewResponse.json()) as Record<string, unknown>
-    expect(trackViewBody.priceEur).toBeUndefined()
-    expect(trackViewBody.pocPhone).toBeNull()
-    expect(trackViewBody.instructions).toBeNull()
+    const trackView = (await trackViewResponse.json()) as { status: string; trip: Record<string, unknown> }
+    expect(trackView.status).toBe('ACTIVE')
+    expect(trackView.trip.priceEur).toBeUndefined()
+    expect(trackView.trip.client).toBeUndefined()
+    expect(trackView.trip.pocPhone).toBeNull()
+    expect(trackView.trip.instructions).toBeNull()
 
     await expect(trackPage.getByText(`Public Page E2E ${stamp}`)).toBeVisible()
     await expect(trackPage.getByText('Trip accepted')).toBeVisible()
@@ -114,7 +122,10 @@ test.describe('Public driver/track pages', () => {
     await expect(page.getByRole('button', { name: 'Resend — Passenger on board' })).toBeVisible()
     await expect(trackPage.getByText('Passenger picked up')).toBeVisible()
 
-    // --- unknown ref: both pages show a not-found state, not a crash ---
+    // --- the guessable ref never opens the client page; unknown ref on the
+    //     driver page: a not-found state, not a crash ---
+    await trackPage.goto(`/track/${ref}`)
+    await expect(trackPage.getByText('This tracking link is not valid.')).toBeVisible()
     await page.goto('/driver/NOT-A-REAL-REF')
     await expect(page.getByText('Trip not found for ref NOT-A-REAL-REF.')).toBeVisible()
   })

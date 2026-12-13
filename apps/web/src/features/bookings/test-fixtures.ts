@@ -93,6 +93,8 @@ export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {
     pocPhone: null,
     pocEmail: null,
     tracking: true,
+    emailConfirmation: false,
+    clientConfirmationSentAt: null,
     estimatedEndAt: null,
     paxCount: 1,
     vehicleTypeId: null,

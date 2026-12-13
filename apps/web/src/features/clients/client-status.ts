@@ -23,5 +23,5 @@ export function defaultClientFilters(): ClientFilters {
 
 /** Seeds a "New booking" modal opened from this client's row — see booking-create-dialog.tsx. */
 export function clientBookingPrefill(client: ClientEntity): BookingPrefill {
-  return { clientRef: client.ref, clientLabel: `${client.name} (${client.ref})` }
+  return { clientRef: client.ref, clientLabel: `${client.name} (${client.ref})`, clientPocEmail: client.pocEmail }
 }

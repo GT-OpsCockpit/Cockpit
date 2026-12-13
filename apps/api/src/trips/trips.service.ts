@@ -117,6 +117,7 @@ import { ListTripsQueryDto } from './dto/list-trips-query.dto';
 import { CancellationFee, TripStepKind } from '../../generated/prisma/enums';
 import {
   TripEntity,
+  CreatedTripEntity,
   UpdateTripResponseEntity,
   CancelAssignmentResponseEntity,
   TripActionResponseEntity,
@@ -125,6 +126,17 @@ import {
   PublicTripEntity,
   PublicTripActionResponseEntity,
 } from './dto/public-trip.entity';
+import {
+  ClientTrackEntity,
+  ClientTrackStatus,
+} from './dto/client-track.entity';
+import {
+  buildClientEmail,
+  clientEmailAfterEdit,
+  clientTrackExpiresAt,
+  ClientEmailKind,
+  newClientTrackToken,
+} from './client-confirmation.util';
 import {
   estimatedEndAt,
   estimateInputsChanged,
@@ -145,6 +157,10 @@ const TRIP_INCLUDE = {
   fleetVehicle: { include: { category: true } },
   steps: true,
 } as const;
+
+type TripWithRelations = Prisma.TripGetPayload<{
+  include: typeof TRIP_INCLUDE;
+}>;
 
 const FLEET_VEHICLE_INCLUDE = { category: true } as const;
 
@@ -262,7 +278,7 @@ export class TripsService {
     return toPublicTrip(trip, viewerIsDriver);
   }
 
-  async create(dto: CreateTripDto): Promise<TripEntity> {
+  async create(dto: CreateTripDto): Promise<CreatedTripEntity> {
     const { data, client, driverId } = await this.resolveTripInputs(dto);
 
     if (dto.subContractor && dto.partnerRef && dto.directPartnerRef) {
@@ -326,15 +342,33 @@ export class TripsService {
 
     await this.refreshEstimatedEnd(ref);
     const created = await this.findByRefOrThrow(ref);
+    // A failed send never undoes the booking: the dispatcher is warned.
+    const warnings: string[] = [];
     // The POC is told who their driver is as soon as one is assigned.
     if (driverId && created.tracking) {
-      await this.messagePoc(created, 'assigned');
+      const failure = await this.messagePoc(created, 'assigned');
+      if (failure) {
+        warnings.push(
+          `Booking saved, but the assignment WhatsApp message to the POC failed to send: ${failure}`,
+        );
+      }
+    }
+    // The client's confirmation goes out on save.
+    if (created.emailConfirmation) {
+      const failure = await this.emailClient(
+        created,
+        ClientEmailKind.CONFIRMED,
+      );
+      if (failure) warnings.push(`Booking saved, but ${failure}`);
     }
     // Nothing is emailed here: the partner is told through the review-then-send
     // dialog the form opens right after the save (subcontractEmail /
     // sendSubcontractEmail), never before the dispatcher has validated it.
     this.realtime.emitTripChanged(ref);
-    return created;
+    return {
+      ...(await this.findByRefOrThrow(ref)),
+      notifyWarning: warnings.join(' ') || null,
+    };
   }
 
   async update(
@@ -508,7 +542,7 @@ export class TripsService {
       },
     });
 
-    const full = await this.findByRefOrThrow(newRef);
+    let full = await this.findByRefOrThrow(newRef);
     // Any change the driver would care about — a new driver/partner, a new
     // vehicle, or anything in the mission details — invalidates what they were
     // sent: the status goes back to the start and the job has to be sent again
@@ -593,6 +627,43 @@ export class TripsService {
       notifyWarning = notifyWarning ? `${notifyWarning} ${joined}` : joined;
     }
 
+    // A booking moved to another customer is no longer the former one's: they
+    // are told it is cancelled and their link stops working, and the new
+    // customer gets a confirmation of their own (below).
+    if (
+      full.clientId !== trip.clientId &&
+      (trip.clientTrackToken || trip.clientConfirmationSentAt)
+    ) {
+      if (
+        trip.emailConfirmation &&
+        trip.clientConfirmationSentAt &&
+        !trip.assignmentCancelled
+      ) {
+        const failure = await this.emailClient(trip, ClientEmailKind.CANCELLED);
+        if (failure) {
+          const warning = `Changes saved, but ${failure}`;
+          notifyWarning = notifyWarning
+            ? `${notifyWarning} ${warning}`
+            : warning;
+        }
+      }
+      await this.prisma.trip.update({
+        where: { id: trip.id },
+        data: { clientTrackToken: null, clientConfirmationSentAt: null },
+      });
+      full = await this.findByRefOrThrow(newRef);
+    }
+
+    // The client hears about it by email (see clientEmailAfterEdit).
+    const clientKind = clientEmailAfterEdit(trip, full);
+    if (clientKind) {
+      const failure = await this.emailClient(full, clientKind);
+      if (failure) {
+        const warning = `Changes saved, but ${failure}`;
+        notifyWarning = notifyWarning ? `${notifyWarning} ${warning}` : warning;
+      }
+    }
+
     // A Meet & Greet was added to (or changed on) a job the partner already
     // has: they are told at once, so the review screen is not needed.
     let subcontractUpdateRequired = awaitingUpdateEmail;
@@ -610,6 +681,9 @@ export class TripsService {
     }
 
     this.realtime.emitTripChanged(newRef);
+    // A page still open on the former ref (the client's tracking link) has to
+    // hear that this booking changed too.
+    if (newRef !== trip.ref) this.realtime.emitTripChanged(trip.ref);
     return {
       ok: true,
       trip: await this.findByRefOrThrow(newRef),
@@ -781,6 +855,15 @@ export class TripsService {
         notifyWarning = `Assignment saved, but the ${pocKind === 'assigned' ? 'assignment' : 'update'} WhatsApp message to the POC failed to send: ${failure}`;
       }
     }
+    // Same as update(): a cancelled booking given a driver again is back on.
+    const clientKind = clientEmailAfterEdit(trip, updated);
+    if (clientKind) {
+      const failure = await this.emailClient(updated, clientKind);
+      if (failure) {
+        const warning = `Assignment saved, but ${failure}`;
+        notifyWarning = notifyWarning ? `${notifyWarning} ${warning}` : warning;
+      }
+    }
 
     this.realtime.emitTripChanged(ref);
     return {
@@ -808,9 +891,22 @@ export class TripsService {
     // whoever had the job stops expecting it. A partner's own driver gets
     // both channels (they have a WhatsApp number); a bare partner company
     // gets the email only.
-    const notifyWarning =
+    const partnerWarning =
       (await this.notifyPartnerDriverCancelled(trip.partner, trip)) ??
       (await this.notifyDirectPartnerCancelled(trip.directPartner, trip));
+    // A client who was sent a confirmation is told it is cancelled — before a
+    // free cancellation deletes the booking (and its tracking link with it).
+    const clientFailure =
+      trip.emailConfirmation && trip.clientConfirmationSentAt
+        ? await this.emailClient(trip, ClientEmailKind.CANCELLED)
+        : null;
+    const notifyWarning =
+      [
+        partnerWarning,
+        clientFailure && `Booking cancelled, but ${clientFailure}`,
+      ]
+        .filter(Boolean)
+        .join(' ') || null;
 
     if (!dto.cancellationFee || dto.cancellationFee === CancellationFee.FREE) {
       await this.prisma.$transaction([
@@ -838,6 +934,73 @@ export class TripsService {
     ]);
     this.realtime.emitTripChanged(ref);
     return { ok: true, trip: await this.findByRefOrThrow(ref), notifyWarning };
+  }
+
+  /**
+   * Emails the client's POC (Client.pocEmail) about this booking, with the
+   * secure tracking link. Never throws: returns what went wrong, for the
+   * caller to report, or null. A client with no POC email gets nothing.
+   */
+  private async emailClient(
+    trip: TripWithRelations,
+    kind: ClientEmailKind,
+  ): Promise<string | null> {
+    const to = trip.client.pocEmail?.trim();
+    if (!to) return null;
+    try {
+      let trackUrl: string | null = null;
+      if (kind !== ClientEmailKind.CANCELLED) {
+        const token = trip.clientTrackToken ?? newClientTrackToken();
+        if (!trip.clientTrackToken) {
+          await this.prisma.trip.update({
+            where: { id: trip.id },
+            data: { clientTrackToken: token },
+          });
+        }
+        const base = this.config
+          .get('PUBLIC_API_URL', { infer: true })
+          .replace(/\/+$/, '');
+        trackUrl = `${base}/track/${token}`;
+      }
+      const company = await this.company.get();
+      const email = buildClientEmail(
+        kind,
+        trip,
+        trackUrl,
+        company.name ?? null,
+      );
+      await this.partnerMailer.send(to, email.subject, email.text, email.html);
+      if (kind === ClientEmailKind.CONFIRMED) {
+        await this.prisma.trip.update({
+          where: { id: trip.id },
+          data: { clientConfirmationSentAt: new Date() },
+        });
+      }
+      return null;
+    } catch (err) {
+      return `the ${kind.toLowerCase()} email to the client (${to}) failed to send: ${(err as Error).message}`;
+    }
+  }
+
+  /** What the client tracking link shows; null when no booking carries this token. */
+  async clientTrackView(token: string): Promise<ClientTrackEntity | null> {
+    if (!token) return null;
+    const trip = await this.prisma.trip.findUnique({
+      where: { clientTrackToken: token },
+      include: TRIP_INCLUDE,
+    });
+    if (!trip) return null;
+    if (trip.assignmentCancelled) {
+      return { status: ClientTrackStatus.CANCELLED, ref: null, trip: null };
+    }
+    if (clientTrackExpiresAt(trip) <= new Date()) {
+      return { status: ClientTrackStatus.EXPIRED, ref: null, trip: null };
+    }
+    return {
+      status: ClientTrackStatus.ACTIVE,
+      ref: trip.ref,
+      trip: toPublicTrip(trip, false),
+    };
   }
 
   /**

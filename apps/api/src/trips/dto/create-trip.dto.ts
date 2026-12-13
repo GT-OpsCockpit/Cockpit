@@ -64,9 +64,15 @@ export class CreateTripDto {
   @IsEmailFormat()
   pocEmail?: string;
 
+  /** WhatsApp updates to the on-site POC — off unless sent as true. */
   @IsOptional()
   @IsBoolean()
   tracking?: boolean;
+
+  /** Confirmation / update / cancellation emails to the client's POC email, with the secure tracking link. */
+  @IsOptional()
+  @IsBoolean()
+  emailConfirmation?: boolean;
 
   @IsOptional()
   @IsInt()
