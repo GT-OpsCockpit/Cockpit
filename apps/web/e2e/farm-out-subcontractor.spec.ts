@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { API_BASE_URL } from './config'
 
 // Farm-out / sub-contractor path — never exercised end-to-end before (the
@@ -9,7 +9,7 @@ import { API_BASE_URL } from './config'
 // sub-contracted with no partner on file yet) and on advanceStep (rejects
 // with a 400 while locked) — see trips.service.ts.
 test.describe('Farm-out sub-contractor', () => {
-  test('pinned at Sent with no partner; dispatches and advances normally once one is assigned', async ({
+  test('Sent, marked Confirmed by hand, then pinned with no partner; dispatched then confirmed with one', async ({
     page,
     request,
   }) => {
@@ -59,29 +59,37 @@ test.describe('Farm-out sub-contractor', () => {
 
     await page.goto('/bookings')
 
-    // --- Sub-contracted with no partner on file: pinned at Sent, badge not clickable ---
+    // A sub-contracted job's early statuses are recorded by hand (the partner
+    // is told / confirms outside the app): the Sent badge offers "Confirmed".
+    // The table also renders a phone-only copy of each badge, hence `visible`.
+    async function markConfirmed(row: Locator, ref: string) {
+      await row.getByTitle('Click to mark this trip Confirmed').filter({ visible: true }).click()
+      await page.getByRole('alertdialog', { name: 'Valid step?' }).getByRole('button', { name: 'Valid step' }).click()
+      await expect(page.getByText(`Trip ${ref} marked Confirmed.`).first()).toBeVisible()
+      await expect(row.getByRole('button', { name: 'Confirmed', exact: true })).toBeVisible()
+    }
+
+    // --- Sub-contracted with no partner on file: Sent, can be marked Confirmed, then pinned ---
     const unassignedRow = page.getByRole('row').filter({ hasText: unassignedTrip.ref })
-    await expect(unassignedRow.getByText('Sent', { exact: true })).toBeVisible()
+    await expect(unassignedRow.getByRole('button', { name: 'Sent', exact: true })).toBeVisible()
     await expect(unassignedRow.getByTitle('Click to validate the next step')).toHaveCount(0)
+    await markConfirmed(unassignedRow, unassignedTrip.ref)
 
     const directAdvance = await request.post(`${API_BASE_URL}/api/trips/${unassignedTrip.ref}/advance-step`)
     expect(directAdvance.status()).toBe(400)
     expect(await directAdvance.text()).toContain('sub-contracted to a company with no driver on file')
 
-    // --- Sub-contracted with a partner: dispatches and advances like a normal job ---
+    // --- Sub-contracted with a partner: dispatched, then marked Confirmed the same way ---
     const assignedRow = page.getByRole('row').filter({ hasText: assignedTrip.ref })
-    await expect(assignedRow.getByText('Send ?', { exact: true })).toBeVisible()
+    await expect(assignedRow.getByRole('button', { name: 'Send ?', exact: true })).toBeVisible()
 
     await assignedRow.getByTitle('Dispatch to the driver').click()
     await page.getByRole('alertdialog', { name: 'Dispatch to the driver?' }).getByRole('button', { name: 'Yes' }).click()
     await expect(page.getByText(`Trip ${assignedTrip.ref} dispatched to the driver.`).first()).toBeVisible()
 
-    await expect(assignedRow.getByText('Sent', { exact: true })).toBeVisible()
-    const advanceButton = assignedRow.getByTitle('Click to validate the next step')
-    await expect(advanceButton).toBeVisible()
-    await advanceButton.click()
-    await page.getByRole('alertdialog', { name: 'Valid step?' }).getByRole('button', { name: 'Valid step' }).click()
-    await expect(page.getByText(`Trip ${assignedTrip.ref} moved to the next step.`).first()).toBeVisible()
-    await expect(assignedRow.getByText('Received', { exact: true })).toBeVisible()
+    await expect(assignedRow.getByRole('button', { name: 'Sent', exact: true })).toBeVisible()
+    await markConfirmed(assignedRow, assignedTrip.ref)
+    // From Confirmed an admin ends the job (behind the admin code), no more steps by hand.
+    await expect(assignedRow.getByTitle('Click to end this trip').filter({ visible: true })).toBeVisible()
   })
 })

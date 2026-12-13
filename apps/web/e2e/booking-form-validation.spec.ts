@@ -41,21 +41,19 @@ test.describe('New booking — validation messages', () => {
     await expect(form.getByText('Business accepts a maximum of 3 passengers.')).toBeVisible()
   })
 
-  // The rule this asserts is already unit-covered (trip-form-schema.test.ts,
-  // "partnerRateEur — required to sub-contract"). What is covered *here* is
-  // that the dispatcher is told: PriceField rendered no <FormMessage>, so the
-  // form simply refused to submit with nothing on screen explaining why —
-  // Create looked broken rather than blocked.
-  test('says why it will not create a sub-contracted booking with no partner rate', async ({ page }) => {
+  // A farmed-out booking must name who it is farmed out to (the partner rate
+  // can wait: trip-form-schema.test.ts, "partnerRateEur — optional even when
+  // sub-contracting"). What is covered *here* is that the dispatcher is told,
+  // rather than Create looking broken.
+  test('says why it will not create a sub-contracted booking with no partner company', async ({ page }) => {
     await page.goto('/bookings')
     await page.getByRole('button', { name: 'New booking' }).click()
     const form = page.getByRole('dialog', { name: 'New booking' })
 
     await form.getByRole('checkbox', { name: 'Sub-contracted' }).click()
-    await expect(form.getByLabel('Partner rate net')).toBeVisible()
     await form.getByRole('button', { name: 'Create', exact: true }).click()
 
-    await expect(form.getByText('Partner rate net is required to sub-contract a booking.')).toBeVisible()
+    await expect(form.getByText('Partner company is required to sub-contract a booking.')).toBeVisible()
   })
 
   test('says why it will not accept a negative price', async ({ page }) => {
@@ -63,7 +61,7 @@ test.describe('New booking — validation messages', () => {
     await page.getByRole('button', { name: 'New booking' }).click()
     const form = page.getByRole('dialog', { name: 'New booking' })
 
-    await form.getByLabel('Retail net').fill('-5')
+    await form.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('-5')
     await form.getByRole('button', { name: 'Create', exact: true }).click()
 
     await expect(form.getByText('A price cannot be negative.')).toBeVisible()

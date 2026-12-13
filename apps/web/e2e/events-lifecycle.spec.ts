@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { fillAddress, fillArea } from './helpers'
+import { fillAddress, fillArea, fillPaxName } from './helpers'
 
 /**
  * Covers the /events vertical: create an Events-type client via the page's
@@ -53,10 +53,12 @@ async function fillBookingForm(page: Page, dialog: Locator, passengerName: strin
   await dialog.locator('input[type="date"]').fill('2027-06-01')
   await dialog.locator('input[type="time"]').fill('10:00')
   await selectFromDropdown(page, dialog, 'Vehicle', 'Business')
-  await dialog.getByLabel('Pax Name').fill(passengerName)
+  await fillPaxName(page, dialog, passengerName)
   await fillAddress(page, dialog, 'PU', 'Nice Airport')
   await fillAddress(page, dialog, 'DO', 'Hotel Negresco')
   await dialog.getByLabel('POC Mobile').fill('+33612345678')
+  // The client price must be on the booking (no route rate to propose here).
+  await dialog.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('120')
 }
 
 test.describe('Events — select/create event, bulk-create bookings', () => {

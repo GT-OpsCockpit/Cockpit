@@ -194,7 +194,6 @@ export function PassengerAddressesSection({ passenger }: { passenger: PassengerE
             onSearchChange={setAddressSearch}
             loading={query.length >= ADDRESS_MIN_CHARS && (pending || suggestions.isFetching)}
             allowCustomValue
-            customValueLabel={(typed) => `Use “${typed}”`}
             selectedLabel={draft.address || undefined}
           />
           <Input

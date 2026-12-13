@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
-import { fillAddress, fillArea } from './helpers'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { API_BASE_URL } from './config'
+import { fillAddress, fillArea, fillPaxName } from './helpers'
 
 /**
  * Covers the /invoicing Customer tab: search a pending trip, turn it into an
@@ -43,8 +44,14 @@ async function selectFromDropdown(page: Page, scope: Locator, name: string, opti
   await page.getByRole('option', { name: optionText, exact: true }).click()
 }
 
+/** A booking is billable only once finished: records the driver's last step. */
+async function finishTrip(request: APIRequestContext, ref: string) {
+  const res = await request.post(`${API_BASE_URL}/api/trips/${ref}/notify`, { data: { step: 'DROPPED' } })
+  expect(res.ok()).toBe(true)
+}
+
 test.describe('Invoicing — Customer tab lifecycle', () => {
-  test('search a pending trip, invoice it, then exercise PDF/Excel/Send/Correct', async ({ page }) => {
+  test('search a pending trip, invoice it, then exercise PDF/Excel/Send/Correct', async ({ page, request }) => {
     const stamp = Date.now()
     const clientName = `E2E Invoicing ${stamp}`
 
@@ -71,17 +78,18 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     await form.locator('input[type="time"]').fill('14:30')
     await selectFromDropdown(page, form, 'Vehicle', 'Business')
     await selectInDialog(page, form, 'Customer', clientName, clientName)
-    await form.getByLabel('Pax Name').fill('E2E Invoicing Passenger')
+    await fillPaxName(page, form, 'E2E Invoicing Passenger')
     await fillAddress(page, form, 'PU', 'Nice Airport')
     await fillAddress(page, form, 'DO', 'Cannes')
     await form.getByLabel('POC Mobile').fill('+33612345678')
-    await form.getByLabel('Retail net').fill('100')
+    await form.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('100')
 
     await form.getByRole('button', { name: 'Create', exact: true }).click()
     const createdToast = toast(page, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
     await expect(createdToast).toBeVisible()
     const tripRef = (await createdToast.textContent())?.match(/Trip (R-[\w-]+) created/)?.[1]
     if (!tripRef) throw new Error('Could not read the created trip ref off the toast.')
+    await finishTrip(request, tripRef)
 
     // --- Invoicing: select the fresh client, widen dates to cover any pickup date ---
     await page.goto('/invoicing')
@@ -102,7 +110,10 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     expect(pendingExport.suggestedFilename()).toMatch(/^Invoicing_Customer_Pending_.*\.xlsx$/)
 
     // --- Invoice creation ---
-    const invoiceButton = page.getByRole('button', { name: 'Invoice', exact: true })
+    // Trips are ticked to be invoiced; the button counts them.
+    await expect(page.getByRole('button', { name: 'Invoice', exact: true })).toBeDisabled()
+    await pendingRow.getByRole('checkbox', { name: `Select trip ${tripRef}` }).check()
+    const invoiceButton = page.getByRole('button', { name: 'Invoice (1)', exact: true })
     await expect(invoiceButton).toBeEnabled()
     await invoiceButton.click()
     await expect(
@@ -115,10 +126,11 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     const invoiceRef = (await invoiceToast.textContent())?.match(/Invoice (INV\d+) created/)?.[1]
     if (!invoiceRef) throw new Error('Could not read the created invoice ref off the toast.')
 
-    // Client + a widened date range are both active filters here, so the empty
-    // state is the "filtered to zero" variant, not the generic empty-dataset one.
-    await expect(page.getByText('No results for these filters')).toBeVisible()
+    // The invoice first (until the Invoiced list has reloaded it shows the empty
+    // state too). Client + a widened date range are both active filters here, so
+    // Pending's empty state is the "filtered to zero" variant, not the generic one.
     await expect(page.getByText('1 invoice(s) matching.')).toBeVisible()
+    await expect(page.getByText('No results for these filters')).toBeVisible()
     const invoiceRow = page.getByRole('row').filter({ hasText: clientName })
     await expect(invoiceRow.getByRole('cell', { name: '1', exact: true })).toBeVisible() // booking nbr
     await expect(invoiceRow.getByText('110.00 € TTC')).toBeVisible() // 100 net + 10% VAT
@@ -139,9 +151,12 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     await invoiceRow.getByRole('button', { name: 'Send' }).click()
     await expect(page).toHaveURL(/\/invoicing$/)
 
-    // --- Correct is the same undefined-workflow stub as the legacy (no real backend behind it) ---
+    // --- Correct takes the invoice back, behind the admin code: asked, then dismissed ---
     await invoiceRow.getByRole('button', { name: 'Correct' }).click()
-    await expect(toast(page, `Invoice ${invoiceRef}: the correction workflow is not defined yet.`)).toBeVisible()
+    const correctDialog = page.getByRole('alertdialog', { name: 'Correct this invoice?' })
+    await expect(correctDialog.getByRole('button', { name: 'Correct invoice' })).toBeDisabled()
+    await correctDialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(correctDialog).toHaveCount(0)
 
     // --- Invoiced panel's own export ---
     const invoicesExportPromise = page.waitForEvent('download')
@@ -167,7 +182,7 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
  * accounts from its Customer picker. So this walks the one route there is.
  */
 test.describe('Invoicing — Events mode', () => {
-  test('invoices an Events booking through the Customer tab', async ({ page }) => {
+  test('invoices an Events booking through the Customer tab', async ({ page, request }) => {
     const stamp = Date.now()
     const eventName = `E2E Inv Gala ${stamp}`
 
@@ -193,17 +208,18 @@ test.describe('Invoicing — Events mode', () => {
     await bookingDialog.locator('input[type="date"]').fill('2027-06-01')
     await bookingDialog.locator('input[type="time"]').fill('10:00')
     await selectFromDropdown(page, bookingDialog, 'Vehicle', 'Business')
-    await bookingDialog.getByLabel('Pax Name').fill(`E2E Inv Event Pax ${stamp}`)
+    await fillPaxName(page, bookingDialog, `E2E Inv Event Pax ${stamp}`)
     await fillAddress(page, bookingDialog, 'PU', 'Nice Airport')
     await fillAddress(page, bookingDialog, 'DO', 'Hotel Negresco')
     await bookingDialog.getByLabel('POC Mobile').fill('+33612345678')
-    await bookingDialog.getByLabel('Retail net').fill('250')
+    await bookingDialog.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('250')
     await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
 
     const createdToast = toast(page, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
     await expect(createdToast).toBeVisible()
     const tripRef = (await createdToast.textContent())?.match(/Trip (R-[\w-]+) created/)?.[1]
     if (!tripRef) throw new Error('Could not read the created trip ref off the toast.')
+    await finishTrip(request, tripRef)
 
     // --- Invoicing, Events mode: the booking has to be listed as pending ---
     await page.goto('/invoicing')
@@ -222,7 +238,10 @@ test.describe('Invoicing — Events mode', () => {
     await expect(pendingRow.getByText('250.00 €')).toBeVisible()
 
     // --- and invoiced from there ---
-    const invoiceButton = page.getByRole('button', { name: 'Invoice', exact: true })
+    // Trips are ticked to be invoiced; the button counts them.
+    await expect(page.getByRole('button', { name: 'Invoice', exact: true })).toBeDisabled()
+    await pendingRow.getByRole('checkbox', { name: `Select trip ${tripRef}` }).check()
+    const invoiceButton = page.getByRole('button', { name: 'Invoice (1)', exact: true })
     await expect(invoiceButton).toBeEnabled()
     await invoiceButton.click()
     await page.getByRole('button', { name: 'Yes' }).click()
