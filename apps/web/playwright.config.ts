@@ -14,7 +14,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: 'html',
+  // In CI each failure also lands as an annotation on the PR (readable without
+  // downloading the report).
+  reporter: process.env.CI ? [['github'], ['html']] : 'html',
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     trace: 'on-first-retry',
