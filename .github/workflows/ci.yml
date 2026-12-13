@@ -1,8 +1,9 @@
 name: CI
 
+# Every PR runs the full verify suite (docs/agents/testing.md), whatever branch
+# it targets — a PR stacked on a feature branch gets the same gate as one on main.
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
@@ -31,11 +32,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The pnpm version comes from package.json's `packageManager` — passing
+      # `version:` too makes the action fail ("Multiple versions of pnpm specified").
       - uses: pnpm/setup@v1
         with:
-          version: 11
           runtime: node@22
           cache: true
+          install: false
 
       - run: pnpm install --frozen-lockfile
 
@@ -59,3 +62,88 @@ jobs:
 
       - name: Test web
         run: pnpm --filter @cockpit/web test
+
+  e2e:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cockpit
+          POSTGRES_PASSWORD: cockpit
+          POSTGRES_DB: cockpit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cockpit -d cockpit_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Node 24.9+: the api e2e config runs Jest with --experimental-vm-modules,
+      # and loading packages/shared's ESM from CommonJS test files needs the
+      # synchronous vm-module APIs Node only exposes from 24.9.
+      - uses: pnpm/setup@v1
+        with:
+          runtime: node@24
+          cache: true
+          install: false
+
+      - run: pnpm install --frozen-lockfile
+
+      # Same image as docker-compose.yml. A service container can't take
+      # `server /data` as its command, hence a plain docker run.
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
+            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9000/minio/health/live && exit 0
+            sleep 2
+          done
+          docker logs minio
+          exit 1
+
+      # apps/api/.env.test is gitignored (each dev keeps their own); CI writes a
+      # throwaway one with test-only values. No SMTP/Twilio/Google: the suites
+      # stub or skip those, and the app must still boot without them.
+      - name: Write apps/api/.env.test
+        run: |
+          cat > apps/api/.env.test <<'EOF'
+          NODE_ENV=test
+          PORT=3001
+          DATABASE_URL=postgresql://cockpit:cockpit@localhost:5432/cockpit_test?schema=public
+          ADMIN_EMAIL=admin@cockpit.test
+          ADMIN_PASSWORD=Admin-E2E-2026!
+          AUTH_DEV_OTP=true
+          S3_ENDPOINT=http://localhost:9000
+          S3_ACCESS_KEY=minioadmin
+          S3_SECRET_KEY=minioadmin
+          S3_BUCKET=cockpit-uploads-test
+          S3_FORCE_PATH_STYLE=true
+          EOF
+
+      - name: Generate Prisma client
+        run: pnpm --filter @cockpit/api exec prisma generate
+
+      - name: API e2e (Jest)
+        run: pnpm --filter @cockpit/api test:e2e
+
+      - name: Install Playwright browser
+        run: pnpm --filter @cockpit/web exec playwright install --with-deps chromium
+
+      - name: Web e2e (Playwright)
+        run: pnpm --filter @cockpit/web exec playwright test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

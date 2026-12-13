@@ -65,8 +65,14 @@ implementation — include:
   if stage 2 ran, alternatives that were considered and rejected
 - anything explicitly skipped per stage 4, and by whose call
 
-## 6. Implement
+## 6. Implement — test first
 
-Only now start implementation, following the doc. If something in the doc
+Only now start implementation, following the doc, and under the
+`code-standards` skill (load it now): docs checked with context7, one source
+of truth, reuse first. Turn each "done looks like" item of the doc into a
+failing test before writing the code that makes it pass — Playwright for what
+the user does on screen, api e2e for endpoints and permissions, unit tests for
+rules. Run `bash scripts/verify.sh` until every suite is green; the push
+is blocked until then. If something in the doc
 turns out to be wrong or infeasible once you're in the code, stop and go
 back to them instead of silently deviating from what was validated.
