@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ClientContactsList, type ListedContact } from './client-contacts-list'
 
-afterEach(cleanup)
+// Closing a dialog lets Radix's FocusScope restore focus on a 0 ms timer; let
+// it run before the file's jsdom goes away, or it fires afterwards and fails
+// the whole run ("dispatchEvent: parameter 1 is not of type 'Event'").
+afterEach(async () => {
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
 
 const contacts: ListedContact[] = [
   { id: 'c1', name: 'Alice Martin', phone: '', email: 'alice@example.com' },
