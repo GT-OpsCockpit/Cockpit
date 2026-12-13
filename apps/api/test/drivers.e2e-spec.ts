@@ -4,6 +4,7 @@ import { createTestApp } from './utils/test-app';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { todayUtcMidnight } from '../src/common/business/assignability';
 
 interface DriverBody {
   ref: string;
@@ -687,8 +688,11 @@ describe('Drivers (e2e)', () => {
   // list is paginated — filtering the rendered page would hide drivers
   // rather than exclude them.
   describe('GET /api/drivers — assignment-picker rules', () => {
+    // Days counted from the API's own "today" — Paris's calendar day
+    // (todayUtcMidnight). From UTC's, the two disagreed every night between
+    // midnight in Paris and midnight UTC, and the day-off test failed then.
     function isoOffsetDays(days: number): string {
-      const d = new Date();
+      const d = todayUtcMidnight();
       d.setUTCDate(d.getUTCDate() + days);
       return d.toISOString().slice(0, 10);
     }
