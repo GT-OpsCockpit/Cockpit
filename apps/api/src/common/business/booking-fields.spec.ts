@@ -114,7 +114,9 @@ describe('resolveBookingFields', () => {
             deps(),
           ),
         ),
-      ).toBe('duration is required for an ASD service: between 2h and 48h, in half hours');
+      ).toBe(
+        'duration is required for an ASD service: between 2h and 48h, in half hours',
+      );
     });
 
     it('refuses a SPEC booking with no instructions', () => {
@@ -134,14 +136,15 @@ describe('resolveBookingFields', () => {
 
       it('refuses one with no flight details', () => {
         expect(
-          messageOf(
-            resolveBookingFields(dto({ pickupIata: 'CDG' }), deps()),
-          ),
+          messageOf(resolveBookingFields(dto({ pickupIata: 'CDG' }), deps())),
         ).toBe(refusal);
       });
 
       it('refuses a private flight missing its FBO address or tail number', () => {
-        for (const extra of [{ tailNbr: 'N123AB' }, { fboAddress: 'Signature' }]) {
+        for (const extra of [
+          { tailNbr: 'N123AB' },
+          { fboAddress: 'Signature' },
+        ]) {
           expect(
             messageOf(
               resolveBookingFields(
@@ -173,7 +176,9 @@ describe('resolveBookingFields', () => {
     describe('a VIP M&G service', () => {
       it('needs the number of bags', () => {
         expect(
-          messageOf(resolveBookingFields(dto({ vipProviderId: 'vip-1' }), deps())),
+          messageOf(
+            resolveBookingFields(dto({ vipProviderId: 'vip-1' }), deps()),
+          ),
         ).toBe('luggageCount is required for a VIP M&G service');
       });
 
@@ -181,19 +186,31 @@ describe('resolveBookingFields', () => {
         for (const luggageCount of [0, 3]) {
           expect(
             messageOf(
-              resolveBookingFields(dto({ vipProviderId: 'vip-1', luggageCount }), deps()),
+              resolveBookingFields(
+                dto({ vipProviderId: 'vip-1', luggageCount }),
+                deps(),
+              ),
             ),
           ).toBeNull();
         }
       });
 
       it('needs the departure flight when it ends with a drop-off at an airport', () => {
-        const input = { vipProviderId: 'vip-1', luggageCount: 2, dropoffIata: 'CDG' };
+        const input = {
+          vipProviderId: 'vip-1',
+          luggageCount: 2,
+          dropoffIata: 'CDG',
+        };
         expect(messageOf(resolveBookingFields(dto(input), deps()))).toBe(
           'A VIP M&G service ending at an airport needs the departure flight: flightNumber is required',
         );
         expect(
-          messageOf(resolveBookingFields(dto({ ...input, flightNumber: 'AF1234' }), deps())),
+          messageOf(
+            resolveBookingFields(
+              dto({ ...input, flightNumber: 'AF1234' }),
+              deps(),
+            ),
+          ),
         ).toBeNull();
       });
 

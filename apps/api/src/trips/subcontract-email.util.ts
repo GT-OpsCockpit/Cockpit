@@ -223,11 +223,19 @@ export function buildPartnerWhatsapp(
  * The "Label: value" lines of a new partner email that differ from the last one
  * the partner received — what to highlight in an update.
  */
-export function changedEmailLines(previous: string | null, next: string): string[] {
+export function changedEmailLines(
+  previous: string | null,
+  next: string,
+): string[] {
   if (!previous) return [];
   const before = new Set(previous.split(/\r?\n/).map((l) => l.trim()));
   return next
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => (/^[A-Za-z][A-Za-z' /&-]{1,30}: /.test(l) || l.startsWith('Meet & Greet Service')) && !before.has(l));
+    .filter(
+      (l) =>
+        (/^[A-Za-z][A-Za-z' /&-]{1,30}: /.test(l) ||
+          l.startsWith('Meet & Greet Service')) &&
+        !before.has(l),
+    );
 }

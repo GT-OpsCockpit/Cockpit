@@ -2,7 +2,9 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateVipProviderDto } from './create-vip-provider.dto';
 
-function rate(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function rate(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     airportIata: 'CDG',
     baseRate: 250,
@@ -16,7 +18,9 @@ function rate(overrides: Record<string, unknown> = {}): Record<string, unknown> 
   };
 }
 
-function base(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function base(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     name: 'Paris VIP Services',
     countryCode: 'FR',
@@ -29,7 +33,9 @@ function base(overrides: Record<string, unknown> = {}): Record<string, unknown> 
 }
 
 async function isValid(plain: Record<string, unknown>): Promise<boolean> {
-  return (await validate(plainToInstance(CreateVipProviderDto, plain))).length === 0;
+  return (
+    (await validate(plainToInstance(CreateVipProviderDto, plain))).length === 0
+  );
 }
 
 describe('CreateVipProviderDto', () => {
@@ -55,32 +61,60 @@ describe('CreateVipProviderDto', () => {
 
   it('needs at least one airport, each a 3-letter code', async () => {
     expect(await isValid(base({ rates: [] }))).toBe(false);
-    expect(await isValid(base({ rates: [rate({ airportIata: 'PARIS' })] }))).toBe(false);
-    expect(await isValid(base({ rates: [rate({ airportIata: '' })] }))).toBe(false);
+    expect(
+      await isValid(base({ rates: [rate({ airportIata: 'PARIS' })] })),
+    ).toBe(false);
+    expect(await isValid(base({ rates: [rate({ airportIata: '' })] }))).toBe(
+      false,
+    );
   });
 
   it('accepts several airports, each with its own rates', async () => {
     expect(
-      await isValid(base({ rates: [rate(), rate({ airportIata: 'ORY', baseRate: 180, markUpPercent: 20 })] })),
+      await isValid(
+        base({
+          rates: [
+            rate(),
+            rate({ airportIata: 'ORY', baseRate: 180, markUpPercent: 20 }),
+          ],
+        }),
+      ),
     ).toBe(true);
   });
 
   it('reads the airport code upper-case and trimmed', () => {
-    const dto = plainToInstance(CreateVipProviderDto, base({ rates: [rate({ airportIata: ' cdg ' })] }));
+    const dto = plainToInstance(
+      CreateVipProviderDto,
+      base({ rates: [rate({ airportIata: ' cdg ' })] }),
+    );
     expect(dto.rates[0].airportIata).toBe('CDG');
   });
 
   it('only accepts a mark-up from 5 to 50 in steps of 5', async () => {
-    expect(await isValid(base({ rates: [rate({ markUpPercent: 5 })] }))).toBe(true);
-    expect(await isValid(base({ rates: [rate({ markUpPercent: 50 })] }))).toBe(true);
-    expect(await isValid(base({ rates: [rate({ markUpPercent: 12 })] }))).toBe(false);
-    expect(await isValid(base({ rates: [rate({ markUpPercent: 55 })] }))).toBe(false);
+    expect(await isValid(base({ rates: [rate({ markUpPercent: 5 })] }))).toBe(
+      true,
+    );
+    expect(await isValid(base({ rates: [rate({ markUpPercent: 50 })] }))).toBe(
+      true,
+    );
+    expect(await isValid(base({ rates: [rate({ markUpPercent: 12 })] }))).toBe(
+      false,
+    );
+    expect(await isValid(base({ rates: [rate({ markUpPercent: 55 })] }))).toBe(
+      false,
+    );
   });
 
   it('refuses negative rates and a non-whole number of passengers or luggage', async () => {
-    expect(await isValid(base({ rates: [rate({ baseRate: -1 })] }))).toBe(false);
-    expect(await isValid(base({ rates: [rate({ paxIncluded: 1.5 })] }))).toBe(false);
-    expect(await isValid(base({ rates: [rate({ luggageIncluded: -1 })] }))).toBe(false);
+    expect(await isValid(base({ rates: [rate({ baseRate: -1 })] }))).toBe(
+      false,
+    );
+    expect(await isValid(base({ rates: [rate({ paxIncluded: 1.5 })] }))).toBe(
+      false,
+    );
+    expect(
+      await isValid(base({ rates: [rate({ luggageIncluded: -1 })] })),
+    ).toBe(false);
   });
 
   it('needs the departures grid only when they are not the same as the arrivals', async () => {
@@ -94,16 +128,24 @@ describe('CreateVipProviderDto', () => {
       departureMarkUpPercent: 20,
     };
     expect(await isValid(base({ rates: [rate(own)] }))).toBe(true);
-    for (const field of Object.keys(own).filter((f) => f !== 'sameForDepartures')) {
+    for (const field of Object.keys(own).filter(
+      (f) => f !== 'sameForDepartures',
+    )) {
       const incomplete: Record<string, unknown> = { ...own };
       delete incomplete[field];
       expect(await isValid(base({ rates: [rate(incomplete)] }))).toBe(false);
     }
-    expect(await isValid(base({ rates: [rate({ ...own, departureMarkUpPercent: 12 })] }))).toBe(false);
+    expect(
+      await isValid(
+        base({ rates: [rate({ ...own, departureMarkUpPercent: 12 })] }),
+      ),
+    ).toBe(false);
   });
 
   it('needs to be told whether the arrivals and the prices include VAT', async () => {
-    expect(await isValid(base({ rates: [rate({ sameForDepartures: undefined })] }))).toBe(false);
+    expect(
+      await isValid(base({ rates: [rate({ sameForDepartures: undefined })] })),
+    ).toBe(false);
     expect(await isValid(base({ pricesIncludeVat: undefined }))).toBe(false);
     expect(await isValid(base({ pricesIncludeVat: true }))).toBe(true);
   });

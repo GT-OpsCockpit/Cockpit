@@ -28,7 +28,9 @@ export class VipProviderRateDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
   )
-  @Matches(/^[A-Z]{3}$/, { message: 'airportIata must be a 3-letter IATA code.' })
+  @Matches(/^[A-Z]{3}$/, {
+    message: 'airportIata must be a 3-letter IATA code.',
+  })
   airportIata: string;
 
   @IsNumber()

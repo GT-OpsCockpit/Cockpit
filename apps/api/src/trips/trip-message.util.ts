@@ -124,7 +124,8 @@ export function pocRelevantChange(
     before.service !== after.service ||
     before.paxCount !== after.paxCount ||
     (before.vehicleType?.name ?? null) !== (after.vehicleType?.name ?? null) ||
-    (before.fleetVehicle?.regNbr ?? null) !== (after.fleetVehicle?.regNbr ?? null)
+    (before.fleetVehicle?.regNbr ?? null) !==
+      (after.fleetVehicle?.regNbr ?? null)
   );
 }
 
@@ -155,7 +156,8 @@ export function driverRelevantChange(
   if (before.passengerName !== after.passengerName) return true;
   if (before.billing !== after.billing) return true;
   return (
-    after.billing === 'CASH' && Number(before.priceEur) !== Number(after.priceEur)
+    after.billing === 'CASH' &&
+    Number(before.priceEur) !== Number(after.priceEur)
   );
 }
 

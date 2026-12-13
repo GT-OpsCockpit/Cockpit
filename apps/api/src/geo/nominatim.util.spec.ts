@@ -69,9 +69,13 @@ describe('isAirportResult', () => {
 
   it('detects other airport-ish type values, not just "aerodrome"', () => {
     expect(
-      isAirportResult(result({ class: 'building', type: 'international_airport' })),
+      isAirportResult(
+        result({ class: 'building', type: 'international_airport' }),
+      ),
     ).toBe(true);
-    expect(isAirportResult(result({ class: 'amenity', type: 'heliport' }))).toBe(true);
+    expect(
+      isAirportResult(result({ class: 'amenity', type: 'heliport' })),
+    ).toBe(true);
   });
 
   it('is false otherwise', () => {
@@ -94,12 +98,12 @@ describe('isTrainStationResult', () => {
   // Same reasoning as the aerodrome case above — a station result whose
   // `class` isn't "railway" but whose `type` still says what it is.
   it('detects type: station or halt even when class lands on something else', () => {
-    expect(isTrainStationResult(result({ class: 'building', type: 'station' }))).toBe(
-      true,
-    );
-    expect(isTrainStationResult(result({ class: 'building', type: 'halt' }))).toBe(
-      true,
-    );
+    expect(
+      isTrainStationResult(result({ class: 'building', type: 'station' })),
+    ).toBe(true);
+    expect(
+      isTrainStationResult(result({ class: 'building', type: 'halt' })),
+    ).toBe(true);
   });
 
   it('detects railway surfaced only in extratags', () => {
@@ -113,10 +117,14 @@ describe('isTrainStationResult', () => {
   // `class: "building", type: "train_station"` — not "station" or "halt".
   it('detects "train_station" and other station-ish type values', () => {
     expect(
-      isTrainStationResult(result({ class: 'building', type: 'train_station' })),
+      isTrainStationResult(
+        result({ class: 'building', type: 'train_station' }),
+      ),
     ).toBe(true);
     expect(
-      isTrainStationResult(result({ class: 'building', type: 'subway_station' })),
+      isTrainStationResult(
+        result({ class: 'building', type: 'subway_station' }),
+      ),
     ).toBe(true);
   });
 

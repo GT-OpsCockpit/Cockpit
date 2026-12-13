@@ -4,17 +4,18 @@ How this repo verifies a change, and what "the tests are fine" is required to me
 
 ## The verify suite
 
-Run all seven, in this order, every time — none of them stands in for another:
+`bash scripts/verify.sh` runs every suite, in order, and stops at the first
+failure: api typecheck, lint, unit (Jest) and e2e; web lint, typecheck, unit
+(Vitest) and e2e (Playwright). The script is the single list of what "the
+tests" means — run it, don't hand-pick a subset; no suite stands in for
+another. The api e2e suite needs Node 24.9+.
 
-```bash
-cd apps/api && pnpm exec tsc --noEmit -p tsconfig.json
-cd apps/api && pnpm exec eslint "src/**/*.ts" "test/**/*.ts"
-cd apps/api && pnpm exec jest
-cd apps/api && pnpm test:e2e
-cd apps/web && pnpm exec tsc --noEmit -p tsconfig.app.json   # -p is mandatory — bare `tsc --noEmit` checks nothing here
-cd apps/web && pnpm exec vitest run
-cd apps/web && pnpm exec playwright test
-```
+**It is enforced, not optional.** A green run records the exact content it
+checked (committed or not); the `PreToolUse` hook
+`.claude/hooks/require-verify.sh` blocks any `git push` from Claude until the
+current state matches a green run, so any commit or edit after the run
+requires a new one (committing it does not). CI (`.github/workflows/ci.yml`) runs the same suites on
+every pull request, whatever branch it targets.
 
 **Never trust a stale "it's green."** Twice in this repo's history a suite
 was reported green and had gone red since (a rebuild, a schema change, a

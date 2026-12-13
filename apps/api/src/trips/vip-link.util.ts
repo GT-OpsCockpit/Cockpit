@@ -9,7 +9,7 @@ export function buildVipEmailHtml(body: string, confirmUrl: string): string {
     '<p style="margin:28px 0 8px;">',
     `<a href="${escapeHtml(confirmUrl)}" style="display:inline-block;padding:11px 22px;border-radius:6px;font-weight:bold;text-decoration:none;font-size:14px;background:#16a34a;color:#ffffff;">Validate the service</a>`,
     '</p>',
-    
+
     '</div>',
   ].join('');
 }
@@ -24,8 +24,10 @@ export function vipValidationProblem(
   meetingPoint: string,
   phone: string,
 ): string | null {
-  if (kind === 'Departure' && !meetingPoint.trim()) return 'The meeting point at the airport is required.';
-  if (phone.trim() && !/^[+\d][\d\s().-]{5,}$/.test(phone.trim())) return 'Enter a valid contact number.';
+  if (kind === 'Departure' && !meetingPoint.trim())
+    return 'The meeting point at the airport is required.';
+  if (phone.trim() && !/^[+\d][\d\s().-]{5,}$/.test(phone.trim()))
+    return 'Enter a valid contact number.';
   return null;
 }
 

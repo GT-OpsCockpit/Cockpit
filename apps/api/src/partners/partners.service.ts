@@ -85,13 +85,23 @@ export class PartnersService {
     private readonly refCounter: RefCounterService,
   ) {}
 
-  async list(includeInactive = false, category?: string): Promise<PartnerEntity[]> {
-    const where: Prisma.PartnerWhereInput = includeInactive ? {} : { active: true };
-    if (category) where.fleetVehicles = { some: { category: { name: category } } };
+  async list(
+    includeInactive = false,
+    category?: string,
+  ): Promise<PartnerEntity[]> {
+    const where: Prisma.PartnerWhereInput = includeInactive
+      ? {}
+      : { active: true };
+    if (category)
+      where.fleetVehicles = { some: { category: { name: category } } };
     const partners = await this.prisma.partner.findMany({
       where,
       include: PARTNER_INCLUDE,
-      orderBy: [{ active: 'desc' }, { companyName: 'asc' }, { contactName: 'asc' }],
+      orderBy: [
+        { active: 'desc' },
+        { companyName: 'asc' },
+        { contactName: 'asc' },
+      ],
     });
     return partners.map(toEntity);
   }
@@ -289,7 +299,9 @@ export class PartnersService {
         ...(dto.phone !== undefined && { phone: dto.phone || null }),
         ...(dto.mobile !== undefined && { mobile: dto.mobile || null }),
         ...(dto.email !== undefined && { email: dto.email }),
-        ...(dto.countryCode !== undefined && { countryCode: dto.countryCode || null }),
+        ...(dto.countryCode !== undefined && {
+          countryCode: dto.countryCode || null,
+        }),
         ...(dto.area !== undefined && { area: dto.area || null }),
       },
       include: PARTNER_INCLUDE,
@@ -336,12 +348,18 @@ export class PartnersService {
     }
     if (!driver && vehicle) {
       // A roster left without its driver: the individual is their own driver.
-      const phone = normalizePhone(dto.mobile || dto.phone || partner.mobile || partner.phone);
+      const phone = normalizePhone(
+        dto.mobile || dto.phone || partner.mobile || partner.phone,
+      );
       const clash = phone
         ? await this.prisma.driver.findUnique({ where: { phone } })
         : null;
       const [first = '', ...rest] = partner.contactName.split(' ');
-      const prefix = driverRefPrefix(partner.countryCode, partner.area, partner.contactName);
+      const prefix = driverRefPrefix(
+        partner.countryCode,
+        partner.area,
+        partner.contactName,
+      );
       const seq = await this.refCounter.next(`driver:${prefix}`);
       const created = await this.prisma.driver.create({
         data: {
@@ -364,7 +382,9 @@ export class PartnersService {
       }
     }
     if (driver) {
-      const phone = normalizePhone(dto.mobile || dto.phone || partner.mobile || partner.phone);
+      const phone = normalizePhone(
+        dto.mobile || dto.phone || partner.mobile || partner.phone,
+      );
       if (phone && phone !== driver.phone) {
         const clash = await this.prisma.driver.findUnique({ where: { phone } });
         if (clash && clash.id !== driver.id) {
@@ -376,7 +396,9 @@ export class PartnersService {
       await this.prisma.driver.update({
         where: { id: driver.id },
         data: {
-          ...(dto.firstName !== undefined && { firstName: dto.firstName || null }),
+          ...(dto.firstName !== undefined && {
+            firstName: dto.firstName || null,
+          }),
           ...(dto.lastName !== undefined && { lastName: dto.lastName || null }),
           ...(phone && { phone }),
           email: partner.email,
@@ -434,7 +456,10 @@ export class PartnersService {
       if (dto.vehicleRegNbr?.trim()) {
         const regNbr = dto.vehicleRegNbr.trim();
         const clash = await this.prisma.fleetVehicle.findFirst({
-          where: { regNbr: { equals: regNbr, mode: 'insensitive' }, NOT: { id: vehicle.id } },
+          where: {
+            regNbr: { equals: regNbr, mode: 'insensitive' },
+            NOT: { id: vehicle.id },
+          },
         });
         if (clash) {
           throw new ConflictException(
@@ -443,7 +468,10 @@ export class PartnersService {
         }
         data.regNbr = regNbr;
       }
-      await this.prisma.fleetVehicle.update({ where: { id: vehicle.id }, data });
+      await this.prisma.fleetVehicle.update({
+        where: { id: vehicle.id },
+        data,
+      });
     }
   }
 
@@ -505,7 +533,9 @@ export class PartnersService {
   async resolveByRefOrThrow(ref: string) {
     const partner = await this.prisma.partner.findUnique({ where: { ref } });
     if (!partner) {
-      throw new BadRequestException(`partnerRef "${ref}" does not match an existing partner`);
+      throw new BadRequestException(
+        `partnerRef "${ref}" does not match an existing partner`,
+      );
     }
     return partner;
   }

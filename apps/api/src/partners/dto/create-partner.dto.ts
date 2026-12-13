@@ -1,5 +1,9 @@
 import { IsBoolean, IsOptional, IsString, ValidateIf } from 'class-validator';
-import { IsCountryCode, IsEmailFormat, IsPhone } from '../../common/validators/contact.validators';
+import {
+  IsCountryCode,
+  IsEmailFormat,
+  IsPhone,
+} from '../../common/validators/contact.validators';
 
 /**
  * A sub-contracted partner — a company with its own roster of drivers and

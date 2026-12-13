@@ -25,7 +25,9 @@ import { ClientTrackController } from './client-track.controller';
     MailerModule,
     GeoModule,
   ],
-  controllers: [TripsController, NameboardController,
+  controllers: [
+    TripsController,
+    NameboardController,
     PartnerLinksController,
     VipLinksController,
     ChauffeurTrackingController,

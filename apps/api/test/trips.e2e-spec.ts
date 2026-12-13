@@ -243,7 +243,7 @@ describe('Trips (e2e)', () => {
     expect((t2.body as TripBody).ref).toBe((t1.body as TripBody).ref);
   });
 
-  it('runs the full pipeline from creation to dropped, sending a WhatsApp message to the POC at each real step', async () => {
+  it('runs the full pipeline from creation to dropped, messaging the POC on assignment and at each step they hear about', async () => {
     const client = await createClient();
     const driver = await createDriver();
     const created = await request(server())
@@ -252,13 +252,16 @@ describe('Trips (e2e)', () => {
       .send({ ...BASE_TRIP, clientRef: client.ref, driverRef: driver.ref })
       .expect(201);
     const ref = (created.body as TripBody).ref;
+    // The POC is told who their driver is as soon as one is assigned.
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(whatsapp.sent[0].phone).toBe(client.pocPhone);
 
     await request(server())
       .post(`/api/trips/${ref}/dispatch-driver`)
       .set('Cookie', cookie)
       .expect(201);
-    expect(whatsapp.sent).toHaveLength(1);
-    expect(whatsapp.sent[0].phone).toBe('+33622222222'); // to the driver, not the POC
+    expect(whatsapp.sent).toHaveLength(2);
+    expect(whatsapp.sent[1].phone).toBe('+33622222222'); // to the driver, not the POC
 
     // Public driver page opening the link auto-stamps "received".
     const publicView = await request(server())
@@ -274,10 +277,11 @@ describe('Trips (e2e)', () => {
         .set('Cookie', cookie)
         .expect(201);
     }
-    // 1 (dispatch-driver, to driver) + 5 (real steps, to POC).
-    expect(whatsapp.sent).toHaveLength(6);
+    // 1 (assigned, to POC) + 1 (dispatch-driver, to driver) + 3 (arrived,
+    // on board, dropped, to POC): accepted and on my way message no one.
+    expect(whatsapp.sent).toHaveLength(5);
     expect(
-      whatsapp.sent.slice(1).every((m) => m.phone === client.pocPhone),
+      whatsapp.sent.slice(2).every((m) => m.phone === client.pocPhone),
     ).toBe(true);
 
     await request(server())
@@ -352,20 +356,19 @@ describe('Trips (e2e)', () => {
       .expect(201);
     const ref = (created.body as TripBody).ref;
 
-    // advance to "accepted" territory: transmitted, received, then a real step that fails.
-    await request(server())
-      .post(`/api/trips/${ref}/advance-step`)
-      .set('Cookie', cookie)
-      .expect(201); // transmitted
-    await request(server())
-      .post(`/api/trips/${ref}/advance-step`)
-      .set('Cookie', cookie)
-      .expect(201); // received
+    // transmitted, received, accepted and on my way send nothing; arrived is
+    // the first step that messages the POC, and that send fails.
+    for (let i = 0; i < 4; i++) {
+      await request(server())
+        .post(`/api/trips/${ref}/advance-step`)
+        .set('Cookie', cookie)
+        .expect(201);
+    }
     whatsapp.failNext = true;
     await request(server())
       .post(`/api/trips/${ref}/advance-step`)
       .set('Cookie', cookie)
-      .expect(500); // accepted: fails
+      .expect(500); // arrived: fails
   });
 
   it('reassigning the driver resets steps/dispatched/assignmentCancelled', async () => {
@@ -438,7 +441,7 @@ describe('Trips (e2e)', () => {
       .expect(400);
   });
 
-  it('locks a company-only sub-contract at "Sent" and blocks advance-step', async () => {
+  it('starts a company-only sub-contract at "Sent", lets it be marked Confirmed by hand, then blocks advance-step', async () => {
     const client = await createClient();
     const created = await request(server())
       .post('/api/trips')
@@ -449,6 +452,16 @@ describe('Trips (e2e)', () => {
     expect(trip.dispatched).toBe(true);
     expect(trip.steps.map((s) => s.step)).toEqual(['TRANSMITTED']);
 
+    // The partner confirms outside the app: the dispatcher records it.
+    const confirmed = await request(server())
+      .post(`/api/trips/${trip.ref}/advance-step`)
+      .set('Cookie', cookie)
+      .expect(201);
+    expect(
+      (confirmed.body as { trip: TripBody }).trip.steps.map((s) => s.step),
+    ).toEqual(['TRANSMITTED', 'ACCEPTED']);
+
+    // No driver on file: nothing further can be recorded.
     await request(server())
       .post(`/api/trips/${trip.ref}/advance-step`)
       .set('Cookie', cookie)
@@ -567,18 +580,15 @@ describe('Trips (e2e)', () => {
       .expect(201);
     const ref = (created.body as TripBody).ref;
 
-    await request(server())
-      .post(`/api/trips/${ref}/advance-step`)
-      .set('Cookie', cookie)
-      .expect(201); // transmitted (not locked: a partner is already assigned)
-    await request(server())
-      .post(`/api/trips/${ref}/advance-step`)
-      .set('Cookie', cookie)
-      .expect(201); // received
-    await request(server())
-      .post(`/api/trips/${ref}/advance-step`)
-      .set('Cookie', cookie)
-      .expect(201); // accepted: real WhatsApp send to the POC
+    // Sent and Confirmed are recorded by hand on a sub-contract, on my way
+    // messages no one, then arrived is the real WhatsApp send to the POC.
+    for (let i = 0; i < 4; i++) {
+      await request(server())
+        .post(`/api/trips/${ref}/advance-step`)
+        .set('Cookie', cookie)
+        .expect(201);
+    }
+    expect(whatsapp.sent).toHaveLength(1);
 
     const lastMessage = whatsapp.sent[whatsapp.sent.length - 1];
     expect(lastMessage.body).not.toContain('null');
@@ -1426,7 +1436,7 @@ describe('Trips (e2e)', () => {
       expect(whatsapp.sent[0].phone).toBe(client.pocPhone);
     });
 
-    it('stays quiet when the booking had no driver to begin with', async () => {
+    it('tells the POC who their driver is when the booking gets its first one', async () => {
       const client = await createClient();
       const driver = await createDriver('+33644444444');
       const created = await request(server())
@@ -1442,8 +1452,10 @@ describe('Trips (e2e)', () => {
         .send({ driverRef: driver.ref })
         .expect(200);
 
-      // Nothing had been announced yet, so there is no change to announce.
-      expect(whatsapp.sent).toHaveLength(0);
+      // Same as a booking created with its driver: the POC learns who it is.
+      expect(whatsapp.sent).toHaveLength(1);
+      expect(whatsapp.sent[0].phone).toBe(client.pocPhone);
+      expect(whatsapp.sent[0].body).toContain('a driver has been assigned');
     });
 
     it('stays quiet when tracking is off for that booking', async () => {
@@ -1965,15 +1977,20 @@ describe('Trips (e2e)', () => {
       expect(mail.to).toBe('paul@riviera.test');
       expect(mail.subject).toBe(`NEW BOOKING - ${trip.ref}`);
       expect(mail.body).toContain(`Ref: ${trip.ref}`);
-      expect(mail.body).toContain('Partner rate: 150.00€ VAT Incl.');
+      // A new partner rate is entered net unless the dispatcher says otherwise.
+      expect(mail.body).toContain('Partner rate: 150.00€ VAT Excl.');
     });
 
-    // partnerRef is not required to point at a partner, and an internal
-    // driver carries no email obligation — so "no address to draft to" is
-    // reachable, and the legacy simply drew no draft in that case.
+    // partnerRef is not required to point at a partner, and drivers saved
+    // before the email became mandatory may have none — so "no address to
+    // draft to" is reachable, and the legacy simply drew no draft in that case.
     it('draws no draft at all when there is no address on file', async () => {
       const client = await createClient();
       const internal = await createDriver('+33699000004');
+      await prisma.driver.update({
+        where: { ref: internal.ref },
+        data: { email: null },
+      });
       const created = await request(server())
         .post('/api/trips')
         .set('Cookie', cookie)
@@ -1989,7 +2006,7 @@ describe('Trips (e2e)', () => {
       const mail = await draft((created.body as TripBody).ref, 'kind=assigned');
       expect(mail.to).toBeNull();
       // The body is still written — the front decides what to do with it.
-      expect(mail.body).toContain('Partner rate: 150.00€ VAT Incl.');
+      expect(mail.body).toContain('Partner rate: 150.00€ VAT Excl.');
     });
 
     it('writes the cancellation notice signed with the company on file', async () => {
