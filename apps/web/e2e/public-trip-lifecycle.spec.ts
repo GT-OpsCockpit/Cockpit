@@ -57,6 +57,9 @@ test.describe('Public driver/track pages', () => {
         priceEur: 275,
         partnerRateEur: 120,
         emailConfirmation: true,
+        // WhatsApp tracking is opt-in: on here, so the driver page's buttons
+        // notify the POC ("Notify — …") rather than just mark progress.
+        tracking: true,
       },
     })
     expect(created.ok()).toBe(true)
