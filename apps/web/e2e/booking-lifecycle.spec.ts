@@ -5,8 +5,8 @@ import { dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName } from '
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
  * create & dispatch a trip, advance it through every status step to Completed,
- * upload a nameboard, then
- * cancel it. Runs against `cockpit_test` (see playwright.config.ts) so the
+ * upload a nameboard, then check it can no longer be cancelled. Runs against
+ * `cockpit_test` (see playwright.config.ts) so the
  * fixtures below (Marc Dubois / CI1, driver Julien Petit, vehicle AA-001-BC)
  * come from apps/api/prisma/seed-data.ts's seedFixtures(), not hand-picked
  * dev data — but note `test:e2e:prepare` only ensures those baseline
