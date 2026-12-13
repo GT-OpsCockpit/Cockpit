@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -134,7 +135,9 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     const [mail] = mailer.sent;
     expect(mail.to).toBe('booker@client.test');
     expect(mail.subject).toBe(trip.ref);
-    expect(mail.text).toContain('https://cockpit.test/track/');
+    // The link is built on PUBLIC_API_URL, whatever this environment sets.
+    const publicUrl = app.get(ConfigService).get<string>('PUBLIC_API_URL');
+    expect(mail.text).toContain(`${publicUrl}/track/`);
     const token = tokenOf(mail.text);
     expect(token).toHaveLength(43);
     expect(token).not.toContain(trip.ref);
