@@ -25,9 +25,17 @@ services:
   #
   # Never published on the host here: only the `api` service reaches it, over
   # the internal compose network. The dev override exposes its ports locally.
+  #
+  # MinIO stopped publishing images in October 2025 (quay.io answers 401,
+  # Docker Hub has none left). Chainguard builds the same MinIO server from
+  # source and publishes it free — same on-disk format, so the existing
+  # `minio_data` volume is read as is, no migration (issue #5).
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
+    # Chainguard's image runs as uid 65532; the volume was written as root by
+    # the former image. Root keeps it readable/writable, exactly as before.
+    user: '0:0'
     command: server /data --console-address ':9001'
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -35,7 +43,14 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      # No curl in this image, only bash: ask the live endpoint over /dev/tcp.
+      test:
+        [
+          'CMD',
+          'bash',
+          '-c',
+          'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /minio/health/live HTTP/1.0\r\n\r\n" >&3 && read -r status <&3 && [[ $$status == *" 200 "* ]]',
+        ]
       interval: 5s
       timeout: 5s
       retries: 10

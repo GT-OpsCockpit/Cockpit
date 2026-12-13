@@ -63,6 +63,19 @@ jobs:
       - name: Test web
         run: pnpm --filter @cockpit/web test
 
+  # The prod stack's storage service: its image is pulled and must turn
+  # healthy, so an image that stops being published (MinIO's, issue #5) or a
+  # broken healthcheck shows up here rather than on the next server install.
+  storage-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prod storage service starts and turns healthy
+        run: |
+          docker compose -f docker-compose.yml up -d --wait --wait-timeout 120 minio
+          docker compose -f docker-compose.yml down -v
+
   e2e:
     runs-on: ubuntu-latest
 

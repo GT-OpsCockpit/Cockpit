@@ -37,3 +37,11 @@ on disk either).
   before trimming what a Docker stage copies.
 - Local dev exposes MinIO's console on `:9001` (`minioadmin`/`minioadmin`)
   for debugging uploads directly.
+
+## Update — 2026-12-13
+
+MinIO no longer publishes images (October 2025). The `minio` service now runs
+Chainguard's free build of the same server (`cgr.dev/chainguard/minio`), as
+root so the existing `minio_data` volume needs no change; CI's
+`storage-image` job checks that the image still pulls and turns healthy.
+Moving to a hosted S3 (OVH, Scaleway…) remains a config-only option.
