@@ -55,7 +55,7 @@ describe('StatusBadge', () => {
     const trip = baseTrip({ steps: Object.values(TripStepEntityStep).map((s) => step(s)) })
     render(<StatusBadge trip={trip} onAdvance={onAdvance} />)
 
-    const badge = screen.getByText('Done')
+    const badge = screen.getByText('Completed')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     fireEvent.click(badge)
     expect(onAdvance).not.toHaveBeenCalled()

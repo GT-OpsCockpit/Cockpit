@@ -195,7 +195,7 @@ describe('isStatusCompletable', () => {
 })
 
 describe('isTripCompleted', () => {
-  it('is true once Done, so the trip can no longer be cancelled', () => {
+  it('is true once Completed, so the trip can no longer be cancelled', () => {
     const steps = [step(TripStepEntityStep.TRANSMITTED), step(TripStepEntityStep.DROPPED)]
     expect(isTripCompleted(baseTrip({ steps }))).toBe(true)
   })

@@ -24,7 +24,7 @@ export const STEP_LABELS: Record<TripStepEntityStep, string> = {
   ENROUTE: 'OTW',
   ARRIVED: 'IP',
   ONBOARD: 'POB',
-  DROPPED: 'Done',
+  DROPPED: 'Completed',
 }
 
 export const CANCELLED_LABEL = 'Stop'
