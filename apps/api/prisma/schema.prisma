@@ -397,7 +397,8 @@ model Trip {
   /// apart from "send an update".
   clientConfirmationSentAt DateTime?
   /// Expected end of the service: pickup + Google's driving time + a margin
-  /// (15 min, 45 off a commercial flight) — see trips/estimated-end.util.ts.
+  /// (15 min, 45 off a commercial flight, 30 off a private jet) — see
+  /// trips/estimated-end.util.ts.
   /// Null when it can't be told (no drop-off, no Google answer).
   estimatedEndAt        DateTime?
   paxCount              Int?
