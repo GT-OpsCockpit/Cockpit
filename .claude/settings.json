@@ -17,7 +17,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/check-required-plugins.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-required-plugins.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/require-verify.sh",
             "timeout": 10
           }
         ]

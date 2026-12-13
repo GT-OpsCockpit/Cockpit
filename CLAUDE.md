@@ -51,9 +51,13 @@ Multi-context layout — a root `CONTEXT-MAP.md` points to per-context `CONTEXT.
 
 Role-based permission system (`apps/api` + `apps/web`), replacing the legacy's password-prompt gate. Read `docs/agents/permissions.md` before adding any new "Admin only" behavior, or before touching anything under `apps/api/src/common/permissions/`.
 
+### Code standards (mandatory, enforced)
+
+Before any code change, load the `code-standards` skill (`.claude/skills/code-standards/SKILL.md`): context7, single source of truth, reuse first, test first (TDD), full suite. `git push` is blocked by a `PreToolUse` hook until `bash scripts/verify.sh` has run green on the exact current state, and CI runs the same suites on every PR.
+
 ### Testing
 
-The full verify suite, the red-first/sabotage method, and the no-dead-tests bar: `docs/agents/testing.md`.
+The full verify suite (`scripts/verify.sh`), the red-first/sabotage method, and the no-dead-tests bar: `docs/agents/testing.md`.
 
 ### Dev environment gotchas
 
