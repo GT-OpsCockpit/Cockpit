@@ -63,6 +63,31 @@ jobs:
       - name: Test web
         run: pnpm --filter @cockpit/web test
 
+  # The prod stack's storage service: its image is pulled and must turn
+  # healthy, so an image that stops being published (MinIO's, issue #5) or a
+  # broken healthcheck shows up here rather than on the next server install.
+  storage-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prod storage service starts and turns healthy
+        run: |
+          docker compose -f docker-compose.yml up -d --wait --wait-timeout 120 minio
+          docker compose -f docker-compose.yml down -v
+
+      # On failure, what happened lands as an annotation on the PR (readable
+      # without opening the job's log).
+      - name: Report the storage service's state
+        if: failure()
+        run: |
+          {
+            docker compose -f docker-compose.yml ps -a
+            docker inspect --format '{{json .State.Health}}' "$(docker compose -f docker-compose.yml ps -aq minio)" || true
+            docker compose -f docker-compose.yml logs --tail 40 minio
+          } > /tmp/storage.txt 2>&1 || true
+          echo "::error title=storage-image::$(sed -e 's/%/%25/g' /tmp/storage.txt | sed -e ':a;N;$!ba;s/\n/%0A/g')"
+
   e2e:
     runs-on: ubuntu-latest
 
