@@ -69,17 +69,17 @@ export function PendingTripsTable({
     <TableCard>
       <Table className="min-w-0 md:table-fixed max-md:[&_:is(th,td):not(:nth-child(1),:nth-child(2),:nth-child(5),:last-child)]:hidden">
         <colgroup>
-          <col className="max-md:hidden w-[4%]" />
-          <col className="max-md:hidden w-[8%]" />
-          <col className="max-md:hidden w-[9%]" />
-          <col className="max-md:hidden w-[11%]" />
-          <col className="max-md:hidden w-[22%]" />
-          <col className="max-md:hidden w-[8%]" />
-          <col className="max-md:hidden w-[9%]" />
-          <col className="max-md:hidden w-[6%]" />
+          <col className="max-md:hidden w-[3%]" />
           <col className="max-md:hidden w-[8%]" />
           <col className="max-md:hidden w-[8%]" />
+          <col className="max-md:hidden w-[12%]" />
+          <col className="max-md:hidden w-[18%]" />
           <col className="max-md:hidden w-[7%]" />
+          <col className="max-md:hidden w-[6%]" />
+          <col className="max-md:hidden w-[5%]" />
+          <col className="max-md:hidden w-[11%]" />
+          <col className="max-md:hidden w-[14%]" />
+          <col className="max-md:hidden w-[8%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -156,17 +156,17 @@ export function PendingTripsTable({
                   <TableCell className="text-xs">
                     <StatusBadge trip={trip} onAdvance={onAdvance} />
                   </TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">
+                  <TableCell className="text-xs">
                     <div>{amountInfo(trip).main}</div>
-                    <div className="text-muted-foreground text-[10px]">{amountInfo(trip).rule}</div>
+                    <div className="text-muted-foreground text-[8px] leading-tight whitespace-normal">{amountInfo(trip).rule}</div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" title="Edit" onClick={() => onEdit(trip)}>
+                    <div className="-ml-1 flex items-center gap-0.5">
+                      <Button variant="ghost" size="icon-xs" title="Edit" onClick={() => onEdit(trip)}>
                         <Pencil className="size-3.5" />
                       </Button>
                       <DispatchButton trip={trip} isLocal onDispatch={onDispatch} onEdit={onEdit} />
-                      <Button variant="ghost" size="icon" title="Cancel" onClick={() => onCancel(trip)}>
+                      <Button variant="ghost" size="icon-xs" title="Cancel" onClick={() => onCancel(trip)}>
                         <X className="size-3.5" />
                       </Button>
                     </div>
