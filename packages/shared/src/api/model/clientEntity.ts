@@ -38,6 +38,8 @@ export interface ClientEntity {
   /** @nullable */
   email: string | null;
   /** @nullable */
+  accountingEmail: string | null;
+  /** @nullable */
   billing: ClientEntityBilling;
   /** @nullable */
   pocName: string | null;

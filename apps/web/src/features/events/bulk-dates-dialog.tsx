@@ -65,6 +65,7 @@ export function BulkDatesDialog({
     setSubmitting(true)
     let created = 0
     let failed = 0
+    const warnings: string[] = []
     for (let i = 0; i < dates.length; i++) {
       setProgress(`Creating ${i + 1}/${dates.length}…`)
       const leg = bulkLegForIndex(i, dates.length - 1, templatePu, templateDo)
@@ -74,8 +75,9 @@ export function BulkDatesDialog({
         instructions: instructions.trim() || undefined,
       })
       try {
-        await createTrip.mutateAsync({ data: dto })
+        const trip = await createTrip.mutateAsync({ data: dto })
         created++
+        if (trip.notifyWarning) warnings.push(`${trip.ref}: ${trip.notifyWarning}`)
       } catch {
         failed++
       }
@@ -87,6 +89,7 @@ export function BulkDatesDialog({
         ? `${created} booking(s) created, ${failed} failed — check required fields for this client.`
         : `${created} booking(s) created.`,
     )
+    if (warnings.length > 0) toast.warning(warnings.join('\n'))
     void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
     close()
     onDone()

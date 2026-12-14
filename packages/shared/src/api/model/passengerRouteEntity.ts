@@ -9,7 +9,6 @@ import type { VehicleTypeEntity } from './vehicleTypeEntity';
 
 export interface PassengerRouteEntity {
   priceEur: string;
-  noVat: boolean;
   id: string;
   passengerId: string;
   pickupLocation: string;
@@ -19,6 +18,7 @@ export interface PassengerRouteEntity {
   vehicleTypeId: string | null;
   /** @nullable */
   vehicleType: VehicleTypeEntity | null;
+  noVat: boolean;
   createdAt: string;
   updatedAt: string;
 }

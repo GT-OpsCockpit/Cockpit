@@ -19,7 +19,7 @@ import {
   useClientsControllerListContacts,
 } from '@cockpit/shared/api'
 import type { PassengerAddressEntity, PassengerRouteEntity, PriceListEntryEntity, TripEntity } from '@cockpit/shared/api'
-import { billedAmount, formatPhoneDisplay, invoiceAmounts, isOutsideFrance, isVatExempt, retailCurrency } from '@cockpit/shared'
+import { billedAmount, confirmationRecipients, formatPhoneDisplay, invoiceAmounts, isOutsideFrance, isVatExempt, retailCurrency } from '@cockpit/shared'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
@@ -124,7 +124,7 @@ export function TripFormFields({
    * Events-type client, deliberately excluded from that search. Ignored once
    * `trip` is set (the edit dialog's own seed takes priority).
    */
-  clientSeedOption?: { value: string; label: string; pocEmail?: string | null } | null
+  clientSeedOption?: { value: string; label: string; email?: string | null } | null
   /** Seeds the Driver/Partner/Reg Nbr comboboxes the same way — used by BookingCreateDialog's row-level prefill (Drivers/Vehicles pages). Ignored once `trip` is set. */
   driverSeedOption?: { value: string; label: string } | null
   partnerSeedOption?: { value: string; label: string } | null
@@ -173,16 +173,19 @@ export function TripFormFields({
   const countryCode = form.watch('countryCode')
   const vehicleType = form.watch('vehicleType')
   const clientRef = form.watch('clientRef')
-  // Where the client confirmation email goes (Client.pocEmail): the customer
-  // just picked, else the one the booking already has, else the prefilled one.
-  const [pickedClientPocEmail, setPickedClientPocEmail] = useState<string | null | undefined>(undefined)
-  const clientPocEmail =
-    pickedClientPocEmail !== undefined
-      ? pickedClientPocEmail
-      : (clients.data?.data.find((c) => c.ref === clientRef)?.pocEmail ??
-        (trip?.client.ref === clientRef ? trip?.client.pocEmail : null) ??
-        (clientSeedOption?.value === clientRef ? clientSeedOption.pocEmail : null) ??
+  // Where the client confirmation email goes: the account's main email (the
+  // customer just picked, else the one the booking already has, else the
+  // prefilled one), and the POC picked below, if any.
+  const [pickedClientEmail, setPickedClientEmail] = useState<string | null | undefined>(undefined)
+  const clientEmail =
+    pickedClientEmail !== undefined
+      ? pickedClientEmail
+      : (clients.data?.data.find((c) => c.ref === clientRef)?.email ??
+        (trip?.client.ref === clientRef ? trip?.client.email : null) ??
+        (clientSeedOption?.value === clientRef ? clientSeedOption.email : null) ??
         null)
+  const recipients = confirmationRecipients(clientEmail, form.watch('pocEmail'))
+  const recipientList = recipients.join(' and ')
 
   // This customer's own registered contacts (Applicable clients' account
   // edit screen, ClientContactsSection) — offered as pickable options in the
@@ -698,11 +701,10 @@ export function TripFormFields({
                       form.setValue('passengerRef', '')
                       form.setValue('pocName', '')
                       form.setValue('pocPhone', '')
-                      // The confirmation email is ticked whenever the new
-                      // customer has a POC email to send it to.
-                      const picked = clients.data?.data.find((c) => c.ref === value)
-                      setPickedClientPocEmail(picked?.pocEmail ?? null)
-                      form.setValue('emailConfirmation', !!picked?.pocEmail)
+                      form.setValue('pocEmail', '')
+                      // Emailing a customer is ticked by hand, for that customer.
+                      setPickedClientEmail(clients.data?.data.find((c) => c.ref === value)?.email ?? null)
+                      form.setValue('emailConfirmation', false)
                     }}
                     options={clientOptions}
                     placeholder="Ind. or Company…"
@@ -812,6 +814,8 @@ export function TripFormFields({
                       // already there alone.
                       const hit = (clientContacts.data ?? []).find((c) => c.name === value)
                       if (hit?.phone) form.setValue('pocPhone', hit.phone, { shouldDirty: true })
+                      // The email always follows the name: never a previous contact's.
+                      form.setValue('pocEmail', hit?.email ?? '', { shouldDirty: true })
                     }}
                     options={(clientContacts.data ?? []).map((c) => ({
                       value: c.name,
@@ -870,9 +874,9 @@ export function TripFormFields({
               <FormItem className="col-span-6 flex flex-row items-start gap-2 lg:col-span-12">
                 <FormControl>
                   <Checkbox
-                    checked={field.value && !!clientPocEmail}
+                    checked={field.value && recipients.length > 0}
                     onCheckedChange={field.onChange}
-                    disabled={!clientPocEmail}
+                    disabled={recipients.length === 0}
                     className="mt-0.5"
                   />
                 </FormControl>
@@ -881,11 +885,11 @@ export function TripFormFields({
                   <p className="text-muted-foreground text-xs">
                     {!clientRef
                       ? 'Pick a customer first.'
-                      : !clientPocEmail
-                        ? 'This customer has no POC email: add one on the customer record to send a confirmation.'
+                      : recipients.length === 0
+                        ? 'This customer has no email: add one on the customer record, or pick a POC who has one.'
                         : trip?.clientConfirmationSentAt
-                          ? `Confirmation sent to ${clientPocEmail}. Changes to the date, places, pax, vehicle or passenger email them an update.`
-                          : `Sent on save to ${clientPocEmail} (customer POC email), with a live tracking link valid until 72 h after the service.`}
+                          ? `Emails go to ${recipientList}. Changes to the date, places, pax, vehicle or passenger send an update; a newly picked POC gets the confirmation.`
+                          : `Sent on save to ${recipientList}, with a live tracking link valid until 72 h after the service.`}
                   </p>
                 </div>
               </FormItem>

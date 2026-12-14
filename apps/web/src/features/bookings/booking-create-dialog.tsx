@@ -35,8 +35,8 @@ import { withPrefill } from './booking-prefill'
 export interface BookingPrefill {
   clientRef?: string
   clientLabel?: string
-  /** The customer's POC email: ticks Booking confirmation, and is where it goes. */
-  clientPocEmail?: string | null
+  /** The customer's main email, where Booking confirmation goes. */
+  clientEmail?: string | null
   driverRef?: string
   driverLabel?: string
   subContractor?: boolean
@@ -269,7 +269,7 @@ export function BookingCreateDialog({
         form={form}
         clientSeedOption={
           prefill?.clientRef
-            ? { value: prefill.clientRef, label: prefill.clientLabel ?? prefill.clientRef, pocEmail: prefill.clientPocEmail }
+            ? { value: prefill.clientRef, label: prefill.clientLabel ?? prefill.clientRef, email: prefill.clientEmail }
             : null
         }
         driverSeedOption={prefill?.driverRef ? { value: prefill.driverRef, label: prefill.driverLabel ?? prefill.driverRef } : null}

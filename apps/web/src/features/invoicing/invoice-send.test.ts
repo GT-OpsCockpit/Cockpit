@@ -50,6 +50,11 @@ describe('buildInvoiceMailto', () => {
     expect(body).toContain(NO_VAT_MENTION)
   })
 
+  it('goes to the accounting email when the account has one', () => {
+    const invoice = baseInvoice({ client: baseClient({ accountingEmail: 'invoices@acme.com', email: 'desk@acme.com' }) })
+    expect(buildInvoiceMailto(invoice)).toMatch(/^mailto:invoices@acme\.com\?/)
+  })
+
   it('falls back to pocEmail when email is unset', () => {
     const invoice = baseInvoice({ client: baseClient({ email: null, pocEmail: 'poc@acme.com' }) })
     expect(buildInvoiceMailto(invoice)).toMatch(/^mailto:poc@acme\.com\?/)

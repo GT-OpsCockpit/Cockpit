@@ -297,6 +297,40 @@ describe('Clients (e2e)', () => {
       .expect(404);
   });
 
+  it('stores an accounting email apart from the main one, and both can be cleared', async () => {
+    const created = await request(server())
+      .post('/api/clients')
+      .set('Cookie', cookie)
+      .send({
+        clientType: 'COMPANY',
+        company: 'Acme',
+        email: 'desk@acme.test',
+        accountingEmail: ' Invoices@Acme.test ',
+      })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      email: 'desk@acme.test',
+      accountingEmail: 'invoices@acme.test',
+    });
+    const { ref } = created.body as { ref: string };
+    const update = (body: Record<string, unknown>) =>
+      request(server())
+        .put(`/api/clients/${ref}`)
+        .set('Cookie', cookie)
+        .send(body);
+
+    await update({ accountingEmail: 'not-an-email' }).expect(400);
+    const untouched = await update({ city: 'Nice' }).expect(200);
+    expect(untouched.body).toMatchObject({
+      email: 'desk@acme.test',
+      accountingEmail: 'invoices@acme.test',
+    });
+    const cleared = await update({ email: '', accountingEmail: '' }).expect(
+      200,
+    );
+    expect(cleared.body).toMatchObject({ email: null, accountingEmail: null });
+  });
+
   it('rejects a malformed email on create, for both the account email and the POC email', async () => {
     await request(server())
       .post('/api/clients')

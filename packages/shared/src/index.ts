@@ -1,5 +1,6 @@
 export * from './validation/email.js';
 export * from './validation/phone.js';
+export * from './business/client-emails.js';
 export * from './business/country-code.js';
 export * from './business/customer-types.js';
 export * from './business/vip-pricing.js';

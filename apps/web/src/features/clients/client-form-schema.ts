@@ -34,6 +34,8 @@ export const clientFormSchema = z
     countryCode: z.string().optional(),
     vatNumber: z.string().optional(),
     email: optionalEmail(),
+    // Invoices only; booking emails go to `email` (and the POC picked on the booking).
+    accountingEmail: optionalEmail(),
     billing: z.enum([ClientEntityBilling.ACCOUNT, ClientEntityBilling.CASH, ClientEntityBilling.CARD]),
     eventCountry: z.string().optional(),
     eventArea: z.string().optional(),
@@ -59,6 +61,7 @@ export function clientFormDefaults(): ClientFormValues {
     countryCode: '',
     vatNumber: '',
     email: '',
+    accountingEmail: '',
     billing: ClientEntityBilling.ACCOUNT,
     eventCountry: '',
     eventArea: '',

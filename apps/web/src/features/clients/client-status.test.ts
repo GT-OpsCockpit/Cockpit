@@ -20,8 +20,8 @@ describe('defaultClientFilters', () => {
 })
 
 describe('clientBookingPrefill', () => {
-  it('carries the POC email, so the new booking ticks Booking confirmation', () => {
-    const prefill = clientBookingPrefill(baseClient({ pocEmail: 'ops@acme.test' }))
-    expect(prefill.clientPocEmail).toBe('ops@acme.test')
+  it('carries the main email, where the booking confirmation goes', () => {
+    const prefill = clientBookingPrefill(baseClient({ email: 'desk@acme.test', accountingEmail: 'invoices@acme.test' }))
+    expect(prefill.clientEmail).toBe('desk@acme.test')
   })
 })

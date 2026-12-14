@@ -276,15 +276,25 @@ describe('resolveBookingFields', () => {
       ).toBe('clientRef is required and must match an existing client account');
     });
 
-    it('refuses a booking nobody can be reached about', () => {
+    it('asks for a POC phone only when WhatsApp updates are to be sent to it', () => {
       expect(
         messageOf(
+          resolveBookingFields(
+            dto({ tracking: true }),
+            deps({ client: { ...CLIENT, pocPhone: null } }),
+          ),
+        ),
+      ).toBe(
+        'No POC phone: enter one to send WhatsApp updates, or untick Tracking.',
+      );
+      expect(
+        columnsOf(
           resolveBookingFields(
             dto(),
             deps({ client: { ...CLIENT, pocPhone: null } }),
           ),
-        ),
-      ).toBe('No POC phone: set it on the client account or for this trip.');
+        ).pocPhone,
+      ).toBeNull();
     });
 
     it('refuses a driver that matches no driver on file', () => {
@@ -396,6 +406,17 @@ describe('resolveBookingFields', () => {
         columnsOf(resolveBookingFields(dto({ tracking: true }), deps()))
           .tracking,
       ).toBe(true);
+    });
+
+    it('keeps the email of the POC picked on the booking, and none by default', () => {
+      expect(
+        columnsOf(resolveBookingFields(dto(), deps())).pocEmail,
+      ).toBeNull();
+      expect(
+        columnsOf(
+          resolveBookingFields(dto({ pocEmail: 'jay@client.test' }), deps()),
+        ).pocEmail,
+      ).toBe('jay@client.test');
     });
 
     it('emails the client confirmation only when it was turned on explicitly', () => {

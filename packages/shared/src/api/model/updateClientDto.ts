@@ -7,6 +7,7 @@
  */
 import type { UpdateClientDtoBilling } from './updateClientDtoBilling';
 import type { UpdateClientDtoClientType } from './updateClientDtoClientType';
+import type { UpdateClientDtoCustomerType } from './updateClientDtoCustomerType';
 
 export interface UpdateClientDto {
   clientType?: UpdateClientDtoClientType;
@@ -22,14 +23,20 @@ export interface UpdateClientDto {
      */
   acronym?: string;
   refPoOther?: string;
-  /** Kind of customer, beside the account type. An empty string clears it. */
-  customerType?: string;
+  /**
+     * Kind of customer, beside the account type (MICE, DMC, Private Jet
+     * Company, Airline…): one list for every account type. An empty string
+     * clears it.
+     */
+  customerType?: UpdateClientDtoCustomerType;
   address?: string;
   postalCode?: string;
   city?: string;
   countryCode?: string;
   vatNumber?: string;
   email?: string;
+  /** Where the invoices go, when not to the main email. Never used for bookings. */
+  accountingEmail?: string;
   billing?: UpdateClientDtoBilling;
   pocName?: string;
   pocPhone?: string;

@@ -6,11 +6,8 @@
  * OpenAPI spec version: 1.0
  */
 
-/**
- * What a partner email's Send did: the email always, and a WhatsApp copy when the partner has a number.
- */
 export interface SubcontractEmailSentEntity {
-  ok: true;
+  ok: boolean;
   /** The address the email went to. */
   to: string;
   /**

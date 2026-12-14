@@ -35,6 +35,7 @@ import type {
   PublicTripActionResponseEntity,
   PublicTripEntity,
   SendSubcontractEmailDto,
+  SendVipEmailDto,
   SubcontractEmailEntity,
   SubcontractEmailSentEntity,
   TripActionResponseEntity,
@@ -43,7 +44,9 @@ import type {
   TripsControllerListParams,
   TripsControllerSubcontractEmailParams,
   UpdateTripDto,
-  UpdateTripResponseEntity
+  UpdateTripResponseEntity,
+  VipEmailEntity,
+  VipEmailSentEntity
 } from '../../model';
 
 import { fetcher } from '../../fetcher';
@@ -601,6 +604,172 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getTripsControllerSendSubcontractEmailMutationOptions(options), queryClient);
+    }
+    export const getTripsControllerVipEmailUrl = (ref: string,) => {
+
+
+
+
+  return `/api/trips/${ref}/vip-email`
+}
+
+export const tripsControllerVipEmail = async (ref: string, options?: Parameters<typeof fetcher>[1]): Promise<VipEmailEntity> => {
+
+  return fetcher<VipEmailEntity>(getTripsControllerVipEmailUrl(ref),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTripsControllerVipEmailQueryKey = (ref: string,) => {
+    return [
+    `/api/trips/${ref}/vip-email`
+    ] as const;
+    }
+
+
+export const getTripsControllerVipEmailQueryOptions = <TData = Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError = unknown>(ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTripsControllerVipEmailQueryKey(ref);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tripsControllerVipEmail>>> = ({ signal }) => tripsControllerVipEmail(ref, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TripsControllerVipEmailQueryResult = NonNullable<Awaited<ReturnType<typeof tripsControllerVipEmail>>>
+export type TripsControllerVipEmailQueryError = unknown
+
+
+export function useTripsControllerVipEmail<TData = Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError = unknown>(
+ ref: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerVipEmail>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerVipEmail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerVipEmail<TData = Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerVipEmail>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerVipEmail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerVipEmail<TData = Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTripsControllerVipEmail<TData = Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerVipEmail>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTripsControllerVipEmailQueryOptions(ref,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getTripsControllerSendVipEmailUrl = (ref: string,) => {
+
+
+
+
+  return `/api/trips/${ref}/vip-email`
+}
+
+export const tripsControllerSendVipEmail = async (ref: string,
+    sendVipEmailDto: SendVipEmailDto, options?: Parameters<typeof fetcher>[1]): Promise<VipEmailSentEntity> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return fetcher<VipEmailSentEntity>(getTripsControllerSendVipEmailUrl(ref),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sendVipEmailDto)
+  }
+);}
+
+
+
+
+
+export const getTripsControllerSendVipEmailMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerSendVipEmail>>, TError,TripsControllerSendVipEmailMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof tripsControllerSendVipEmail>>, TError,TripsControllerSendVipEmailMutationVariables, TContext> => {
+
+const mutationKey = ['tripsControllerSendVipEmail'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tripsControllerSendVipEmail>>, TripsControllerSendVipEmailMutationVariables> = (props) => {
+          const {ref,data} = props ?? {};
+
+          return  tripsControllerSendVipEmail(ref,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TripsControllerSendVipEmailMutationResult = NonNullable<Awaited<ReturnType<typeof tripsControllerSendVipEmail>>>
+    export type TripsControllerSendVipEmailMutationBody = SendVipEmailDto
+    export type TripsControllerSendVipEmailMutationError = unknown
+    export type TripsControllerSendVipEmailMutationVariables = {ref: string;data: SendVipEmailDto}
+
+    export const useTripsControllerSendVipEmail = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerSendVipEmail>>, TError,TripsControllerSendVipEmailMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tripsControllerSendVipEmail>>,
+        TError,
+        TripsControllerSendVipEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTripsControllerSendVipEmailMutationOptions(options), queryClient);
     }
     export const getTripsControllerAssignUrl = (ref: string,) => {
 

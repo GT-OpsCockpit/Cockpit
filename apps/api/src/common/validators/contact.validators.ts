@@ -72,6 +72,19 @@ export function IsEmailFormat(options?: ValidationOptions) {
   );
 }
 
+/**
+ * An optional email a form can also empty: "" clears the stored address, where
+ * leaving the key out keeps it. Goes with @IsOptional().
+ */
+export function IsClearableEmail(options?: ValidationOptions) {
+  return applyDecorators(
+    IsEmailFormat(options),
+    Transform(({ value }: { value: unknown }) =>
+      typeof value === 'string' && !value.trim() ? null : value,
+    ),
+  );
+}
+
 const COUNTRY_CODES = new Set(COUNTRIES.map((country) => country.code));
 
 /**

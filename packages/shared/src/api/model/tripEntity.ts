@@ -18,14 +18,12 @@ import type { VehicleTypeEntity } from './vehicleTypeEntity';
 export interface TripEntity {
   /** @nullable */
   priceEur: string | null;
-  emailConfirmation: boolean;
-  /** @nullable */
-  clientConfirmationSentAt: string | null;
-  noVat: boolean;
-  priceExVat: boolean;
   /** @nullable */
   partnerRateEur: string | null;
-  partnerRateIncVat: boolean;
+  /** @nullable */
+  vipPriceEur: string | null;
+  /** @nullable */
+  vipVatRate: string | null;
   client: ClientBaseEntity;
   /** @nullable */
   driver: DriverBaseEntity | null;
@@ -67,10 +65,13 @@ export interface TripEntity {
   /** @nullable */
   pocEmail: string | null;
   tracking: boolean;
+  emailConfirmation: boolean;
+  /** @nullable */
+  clientConfirmationSentAt: string | null;
   /**
-   * Pickup + driving time + margin; null when it can't be estimated.
-   * @nullable
-   */
+     * Pickup + driving time + margin; null when it can't be estimated.
+     * @nullable
+     */
   estimatedEndAt: string | null;
   /** @nullable */
   paxCount: number | null;
@@ -78,6 +79,9 @@ export interface TripEntity {
   vehicleTypeId: string | null;
   /** @nullable */
   fleetVehicleId: string | null;
+  noVat: boolean;
+  priceExVat: boolean;
+  partnerRateIncVat: boolean;
   /** @nullable */
   driverId: string | null;
   /** @nullable */
@@ -99,11 +103,22 @@ export interface TripEntity {
   /** @nullable */
   nameboardUrl: string | null;
   /** @nullable */
+  pickupIata: string | null;
+  /** @nullable */
+  dropoffIata: string | null;
+  /** @nullable */
   vipProviderId: string | null;
+  /** @nullable */
   luggageCount: number | null;
-  /** @nullable */
+  /**
+     * The request went to the VIP M&G company.
+     * @nullable
+     */
   vipEmailSentAt: string | null;
-  /** @nullable */
+  /**
+     * The VIP M&G company validated the service from the link in the email.
+     * @nullable
+     */
   vipConfirmedAt: string | null;
   /** @nullable */
   vipMeetingPoint: string | null;
@@ -111,14 +126,7 @@ export interface TripEntity {
   vipContactPhone: string | null;
   /** @nullable */
   partnerEmailBody: string | null;
-  /** @nullable */
-  vipPriceEur: string | null;
   vipPriceIncVat: boolean;
-  /** @nullable */
-  vipVatRate: string | null;
-  pickupIata: string | null;
-  /** @nullable */
-  dropoffIata: string | null;
   subContractor: boolean;
   /** @nullable */
   partnerId: string | null;

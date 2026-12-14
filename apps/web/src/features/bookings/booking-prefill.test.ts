@@ -1,16 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { withPrefill } from './booking-prefill'
+import { forCustomer, withPrefill } from './booking-prefill'
 import { tripFormDefaults } from './trip-form-schema'
 
-describe('withPrefill', () => {
-  it('ticks Booking confirmation for a customer with a POC email', () => {
-    const values = withPrefill(tripFormDefaults(), { clientRef: 'CI1', clientPocEmail: 'ops@acme.test' })
-    expect(values.clientRef).toBe('CI1')
-    expect(values.emailConfirmation).toBe(true)
+describe('forCustomer', () => {
+  const draft = {
+    ...tripFormDefaults(),
+    clientRef: 'CI1',
+    pocName: 'Jay',
+    pocPhone: '+33612345678',
+    pocEmail: 'jay@acme.test',
+    emailConfirmation: true,
+  }
+
+  it('never carries a POC or the email tick over to another customer', () => {
+    expect(forCustomer(draft, 'CI2')).toMatchObject({
+      clientRef: 'CI2',
+      pocName: '',
+      pocPhone: '',
+      pocEmail: '',
+      emailConfirmation: false,
+    })
   })
 
-  it('leaves it unticked when the customer has none', () => {
-    expect(withPrefill(tripFormDefaults(), { clientRef: 'CI1', clientPocEmail: null }).emailConfirmation).toBe(false)
+  it('leaves the draft alone for the same customer', () => {
+    expect(forCustomer(draft, 'CI1')).toEqual(draft)
+  })
+})
+
+describe('withPrefill', () => {
+  it('leaves Booking confirmation unticked for a prefilled customer, even over a draft that ticked it', () => {
+    const draft = { ...tripFormDefaults(), emailConfirmation: true }
+    const values = withPrefill(draft, { clientRef: 'CI1', clientEmail: 'desk@acme.test' })
+    expect(values.clientRef).toBe('CI1')
+    expect(values.emailConfirmation).toBe(false)
   })
 
   it('keeps the draft as it was when no customer is prefilled', () => {

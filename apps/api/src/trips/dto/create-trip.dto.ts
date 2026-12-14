@@ -60,6 +60,7 @@ export class CreateTripDto {
   @IsPhone()
   pocPhone?: string;
 
+  /** Email of the contact picked as POC: they get the client emails too. */
   @IsOptional()
   @IsEmailFormat()
   pocEmail?: string;
@@ -69,7 +70,7 @@ export class CreateTripDto {
   @IsBoolean()
   tracking?: boolean;
 
-  /** Confirmation / update / cancellation emails to the client's POC email, with the secure tracking link. */
+  /** Confirmation / update / cancellation emails to the client's main email and the picked POC, with the secure tracking link. */
   @IsOptional()
   @IsBoolean()
   emailConfirmation?: boolean;

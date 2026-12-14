@@ -17,6 +17,7 @@ export class ClientBaseEntity {
   countryCode: string | null;
   vatNumber: string | null;
   email: string | null;
+  accountingEmail: string | null;
   billing: Billing | null;
   pocName: string | null;
   pocPhone: string | null;

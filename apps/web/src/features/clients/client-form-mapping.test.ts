@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ClientEntityClientType } from '@cockpit/shared/api'
 import { baseClient } from './test-fixtures'
-import { clientToFormValues, toCreateClientDto } from './client-form-mapping'
+import { clientToFormValues, toCreateClientDto, toUpdateClientDto } from './client-form-mapping'
 import { clientFormDefaults } from './client-form-schema'
 
 describe('clientToFormValues', () => {
@@ -41,5 +41,18 @@ describe('customer type', () => {
 
   it('starts a new account as a Private Jet Company', () => {
     expect(clientFormDefaults().customerType).toBe('Private Jet Company')
+  })
+})
+
+describe('emails', () => {
+  it('loads and sends the accounting email beside the main one', () => {
+    const values = clientToFormValues(baseClient({ email: 'desk@acme.test', accountingEmail: 'invoices@acme.test' }))
+    expect(values).toMatchObject({ email: 'desk@acme.test', accountingEmail: 'invoices@acme.test' })
+    expect(toUpdateClientDto(values)).toMatchObject({ email: 'desk@acme.test', accountingEmail: 'invoices@acme.test' })
+  })
+
+  it('says an emptied email explicitly, so that it is cleared', () => {
+    const values = { ...clientToFormValues(baseClient()), email: '', accountingEmail: '' }
+    expect(toUpdateClientDto(values)).toMatchObject({ email: '', accountingEmail: '' })
   })
 })

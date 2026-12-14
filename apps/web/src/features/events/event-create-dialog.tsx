@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import type { ClientEntity, CreateTripDto } from '@cockpit/shared/api'
+import type { ClientEntity } from '@cockpit/shared/api'
 import { getTripsControllerListQueryKey, useTripsControllerCreate } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
@@ -11,7 +11,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { RecordFormDialog } from '@/components/record-form-dialog'
 import { TripFormFields } from '../bookings/trip-form-fields'
 import { tripFormDefaults, tripFormSchema, type TripFormValues } from '../bookings/trip-form-schema'
-import { toPickupAt } from '../bookings/trip-form-mapping'
+import { forCustomer } from '../bookings/booking-prefill'
+import { buildEventTripDto } from './bulk-create'
 import { BulkDatesDialog } from './bulk-dates-dialog'
 
 // Deliberately separate from Bookings' "newBookingDraft" key — an event-locked
@@ -44,36 +45,6 @@ function clearDraft() {
   }
 }
 
-function toCreateTripDto(values: TripFormValues): CreateTripDto {
-  return {
-    countryCode: values.countryCode,
-    area: values.area,
-    pickupAt: toPickupAt(values),
-    pickupLocation: values.pickupLocation,
-    dropoffLocation: values.dropoffLocation || undefined,
-    service: values.service,
-    hours: values.service === 'ASD' ? values.hours : undefined,
-    instructions: values.instructions || undefined,
-    clientRef: values.clientRef,
-    passengerName: values.passengerName,
-    pocName: values.pocName || undefined,
-    pocPhone: values.pocPhone || undefined,
-    tracking: values.tracking,
-    paxCount: values.paxCount,
-    vehicleType: values.vehicleType,
-    priceEur: values.priceEur,
-    billing: values.billing,
-    flightNumber: values.flightNumber || undefined,
-    bufferTime: values.bufferTime,
-    fboAddress: values.fboAddress || undefined,
-    tailNbr: values.tailNbr || undefined,
-    pickupIata: values.pickupIata || undefined,
-    dropoffIata: values.dropoffIata || undefined,
-    // No driver/vehicle/partner wiring — every event trip starts unassigned,
-    // dispatched afterwards from the Ride list (bulk legs never dispatch either).
-  }
-}
-
 /**
  * "New booking" modal for the Events page (events.html:63-228, minus the
  * dispatcher-specific bits): same TripFormFields as Bookings, but the
@@ -97,7 +68,7 @@ export function EventCreateDialog({
   const [bulkOpen, setBulkOpen] = useState(false)
 
   useEffect(() => {
-    if (open) form.reset({ ...loadDraft(), clientRef: confirmedEvent?.ref ?? '' })
+    if (open) form.reset(forCustomer(loadDraft(), confirmedEvent?.ref ?? ''))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -107,7 +78,7 @@ export function EventCreateDialog({
   }, [form])
 
   useEffect(() => {
-    form.setValue('clientRef', confirmedEvent?.ref ?? '')
+    form.reset(forCustomer(form.getValues(), confirmedEvent?.ref ?? ''))
   }, [confirmedEvent, form])
 
   const createTrip = useTripsControllerCreate()
@@ -121,8 +92,9 @@ export function EventCreateDialog({
 
   const onCreate = form.handleSubmit(async (values) => {
     try {
-      const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values) })
+      const trip = await createTrip.mutateAsync({ data: buildEventTripDto(values) })
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
+      if (trip.notifyWarning) toast.warning(trip.notifyWarning)
       afterCreate()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error during creation.'))
@@ -166,7 +138,7 @@ export function EventCreateDialog({
           form={form}
           clientFieldDisabled={!!confirmedEvent}
           hideVatMode
-          clientSeedOption={confirmedEvent ? { value: confirmedEvent.ref, label: confirmedEvent.name } : null}
+          clientSeedOption={confirmedEvent ? { value: confirmedEvent.ref, label: confirmedEvent.name, email: confirmedEvent.email } : null}
         />
       </RecordFormDialog>
       {confirmedEvent && (

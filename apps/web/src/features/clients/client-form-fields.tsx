@@ -7,7 +7,7 @@ import { EmailInput } from '@/components/email-input'
 import { useCountryOptions } from '@/hooks/use-country-options'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import type { ClientFormValues } from './client-form-schema'
 
 export function ClientFormFields({
@@ -269,6 +269,21 @@ export function ClientFormFields({
                 <FormControl>
                   <EmailInput value={field.value ?? ''} onChange={field.onChange} />
                 </FormControl>
+                <FormDescription>Main email: receives the booking confirmations.</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="accountingEmail"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Accounting email</FormLabel>
+                <FormControl>
+                  <EmailInput value={field.value ?? ''} onChange={field.onChange} />
+                </FormControl>
+                <FormDescription>Invoices only. Left empty, they go to the main email.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}

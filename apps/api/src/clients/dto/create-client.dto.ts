@@ -9,6 +9,7 @@ import {
 import { CUSTOMER_TYPES } from '@cockpit/shared';
 import { ClientType, Billing } from '../../../generated/prisma/enums';
 import {
+  IsClearableEmail,
   IsCountryCode,
   IsEmailFormat,
   IsPhone,
@@ -75,8 +76,13 @@ export class CreateClientDto {
   vatNumber?: string;
 
   @IsOptional()
-  @IsEmailFormat()
+  @IsClearableEmail()
   email?: string;
+
+  /** Where the invoices go, when not to the main email. Never used for bookings. */
+  @IsOptional()
+  @IsClearableEmail()
+  accountingEmail?: string;
 
   @IsOptional()
   @IsEnum(Billing)

@@ -22,10 +22,11 @@ export interface CreateTripDto {
   passengerName: string;
   pocName?: string;
   pocPhone?: string;
+  /** Email of the contact picked as POC: they get the client emails too. */
   pocEmail?: string;
   /** WhatsApp updates to the on-site POC — off unless sent as true. */
   tracking?: boolean;
-  /** Confirmation / update / cancellation emails to the client's POC email, with the secure tracking link. */
+  /** Confirmation / update / cancellation emails to the client's main email and the picked POC, with the secure tracking link. */
   emailConfirmation?: boolean;
   paxCount?: number;
   /** VehicleType NAME (not id/ref). */
@@ -34,6 +35,7 @@ export interface CreateTripDto {
   priceEur?: number;
   /** The client price carries no VAT (CGI art. 259 A, 4°): shown as is, never split net / VAT. */
   noVat?: boolean;
+  /** priceEur is entered excluding VAT. Omitted on create = true; on update the stored value is kept. */
   priceExVat?: boolean;
   partnerRateEur?: number;
   /** The partner rate is gross (incl. VAT) rather than net. */
@@ -47,12 +49,15 @@ export interface CreateTripDto {
   tailNbr?: string;
   /** Name to write on the pickup sign — the attached file is uploaded separately. */
   nameboard?: string;
-  trainNumber?: string;
-  trainObservation?: string;
   /** The VIP Meet & Greet provider booked for this trip, when one is registered for its airport. */
   vipProviderId?: string;
-  /** Number of bags — required with a VIP M&G service. */
+  /**
+     * Number of bags — required with a VIP M&G service.
+     * @minimum 0
+     */
   luggageCount?: number;
+  trainNumber?: string;
+  trainObservation?: string;
   pickupIata?: string;
   dropoffIata?: string;
   /**

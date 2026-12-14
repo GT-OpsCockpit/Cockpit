@@ -12,10 +12,11 @@ import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
 
-/** Records what would have been emailed; `fail` makes the next sends throw, like an SMTP outage. */
+/** Records what would have been emailed; `fail` makes the next sends throw, like an SMTP outage, `failFor` one address only. */
 class InMemoryMailer {
   sent: { to: string; subject: string; text: string; html?: string }[] = [];
   fail = false;
+  failFor: string | null = null;
   get isConfigured() {
     return true;
   }
@@ -25,7 +26,8 @@ class InMemoryMailer {
     text: string,
     html?: string,
   ): Promise<void> {
-    if (this.fail) return Promise.reject(new Error('SMTP down'));
+    if (this.fail || this.failFor === to)
+      return Promise.reject(new Error('SMTP down'));
     this.sent.push({ to, subject, text, html });
     return Promise.resolve();
   }
@@ -67,6 +69,7 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     await resetDatabase(prisma);
     mailer.sent = [];
     mailer.fail = false;
+    mailer.failFor = null;
     cookie = await loginAs(app, TEST_ADMIN.email, TEST_ADMIN.password);
   });
 
@@ -76,7 +79,10 @@ describe('Client email confirmation & tracking link (e2e)', () => {
 
   const server = () => app.getHttpServer() as Parameters<typeof request>[0];
 
-  async function createClient(pocEmail?: string): Promise<{ ref: string }> {
+  async function createClient(
+    email?: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<{ ref: string }> {
     const res = await request(server())
       .post('/api/clients')
       .set('Cookie', cookie)
@@ -85,7 +91,8 @@ describe('Client email confirmation & tracking link (e2e)', () => {
         contactFirstName: 'Jane',
         contactLastName: 'Doe',
         pocPhone: '+33611111111',
-        ...(pocEmail ? { pocEmail } : {}),
+        ...(email ? { email } : {}),
+        ...extra,
       })
       .expect(201);
     return res.body as { ref: string };
@@ -127,7 +134,7 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     expect(mailer.sent).toHaveLength(0);
   });
 
-  it('emails the client POC on save: ref as subject, a working, unguessable tracking link', async () => {
+  it('emails the account on save: ref as subject, a working, unguessable tracking link', async () => {
     const client = await createClient('booker@client.test');
     const trip = await createTrip(client.ref, { emailConfirmation: true });
 
@@ -158,10 +165,115 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     expect(JSON.stringify(view.body)).not.toMatch(/priceEur|180|pocPhone":"\+/);
   });
 
-  it('sends nothing when the client has no POC email', async () => {
+  it('sends nothing when there is no address to send to', async () => {
     const client = await createClient();
     await createTrip(client.ref, { emailConfirmation: true });
     expect(mailer.sent).toHaveLength(0);
+  });
+
+  it('emails the POC picked on the booking too, separately and with the same link', async () => {
+    const client = await createClient('account@client.test');
+    await createTrip(client.ref, {
+      emailConfirmation: true,
+      pocName: 'Jay',
+      pocEmail: 'jay@client.test',
+    });
+    expect(mailer.sent.map((m) => m.to)).toEqual([
+      'account@client.test',
+      'jay@client.test',
+    ]);
+    expect(tokenOf(mailer.sent[1].text)).toBe(tokenOf(mailer.sent[0].text));
+  });
+
+  it('sends one email only when the POC has the account address', async () => {
+    const client = await createClient('account@client.test');
+    await createTrip(client.ref, {
+      emailConfirmation: true,
+      pocEmail: 'Account@Client.test',
+    });
+    expect(mailer.sent.map((m) => m.to)).toEqual(['account@client.test']);
+  });
+
+  it('emails the POC alone when the account has no main email', async () => {
+    const client = await createClient();
+    await createTrip(client.ref, {
+      emailConfirmation: true,
+      pocEmail: 'jay@client.test',
+    });
+    expect(mailer.sent.map((m) => m.to)).toEqual(['jay@client.test']);
+  });
+
+  it('never emails the accounting address, nor a POC that was not picked', async () => {
+    const client = await createClient('account@client.test', {
+      accountingEmail: 'invoices@client.test',
+      pocEmail: 'legacy@client.test',
+    });
+    // The default POC name ("Jane Doe") is this contact's: still not picked.
+    await request(server())
+      .post(`/api/clients/${client.ref}/contacts`)
+      .set('Cookie', cookie)
+      .send({ name: 'Jane Doe', email: 'jane@client.test' })
+      .expect(201);
+    await createTrip(client.ref, { emailConfirmation: true });
+    expect(mailer.sent.map((m) => m.to)).toEqual(['account@client.test']);
+  });
+
+  it('confirms the booking to a POC picked after the confirmation went out, and to them only', async () => {
+    const client = await createClient('account@client.test');
+    const trip = await createTrip(client.ref, {
+      emailConfirmation: true,
+      pocEmail: 'jay@client.test',
+    });
+    mailer.sent = [];
+    const put = (extra: Record<string, unknown>) =>
+      request(server())
+        .put(`/api/trips/${trip.ref}`)
+        .set('Cookie', cookie)
+        .send({
+          ...BASE_TRIP,
+          clientRef: client.ref,
+          emailConfirmation: true,
+          ...extra,
+        })
+        .expect(200);
+
+    await put({ pocEmail: 'kim@client.test' });
+    expect(mailer.sent.map((m) => [m.to, m.subject])).toEqual([
+      ['kim@client.test', trip.ref],
+    ]);
+
+    // A change made in the same edit: an update for who already knew, a
+    // confirmation for who didn't.
+    mailer.sent = [];
+    await put({ pocEmail: 'lee@client.test', paxCount: 3 });
+    expect(mailer.sent.map((m) => [m.to, m.subject])).toEqual([
+      ['account@client.test', `${trip.ref} – Updated`],
+      ['lee@client.test', trip.ref],
+    ]);
+
+    // And no POC any more: nobody new to tell.
+    mailer.sent = [];
+    await put({ paxCount: 3 });
+    expect(mailer.sent).toHaveLength(0);
+  });
+
+  it('still emails the other address when one fails, and names the one that did', async () => {
+    const client = await createClient('account@client.test');
+    mailer.failFor = 'account@client.test';
+    const res = await request(server())
+      .post('/api/trips')
+      .set('Cookie', cookie)
+      .send({
+        ...BASE_TRIP,
+        clientRef: client.ref,
+        emailConfirmation: true,
+        pocEmail: 'jay@client.test',
+      })
+      .expect(201);
+    expect(mailer.sent.map((m) => m.to)).toEqual(['jay@client.test']);
+    const { notifyWarning } = res.body as { notifyWarning: string };
+    expect(notifyWarning).toContain('(account@client.test) failed to send');
+    expect(notifyWarning).not.toContain('jay@client.test');
   });
 
   it('sends an "Updated" email for a change the client cares about, and nothing for the others', async () => {

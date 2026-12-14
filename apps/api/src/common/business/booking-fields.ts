@@ -46,6 +46,7 @@ export interface BookingFieldsDto {
   passengerName: string;
   pocName?: string;
   pocPhone?: string;
+  pocEmail?: string;
   tracking?: boolean;
   emailConfirmation?: boolean;
   paxCount?: number;
@@ -118,7 +119,8 @@ export interface BookingColumns {
   clientId: string;
   passengerName: string;
   pocName: string;
-  pocPhone: string;
+  pocPhone: string | null;
+  pocEmail: string | null;
   tracking: boolean;
   emailConfirmation: boolean;
   paxCount: number | null;
@@ -250,9 +252,10 @@ export function resolveBookingFields<TClient extends BookingClient>(
   }
 
   const resolvedPocPhone = normalizePhone(dto.pocPhone) || client.pocPhone;
-  if (!resolvedPocPhone) {
+  // A booking needs no POC of its own; WhatsApp updates need a number to go to.
+  if (dto.tracking === true && !resolvedPocPhone) {
     return invalid(
-      'No POC phone: set it on the client account or for this trip.',
+      'No POC phone: enter one to send WhatsApp updates, or untick Tracking.',
     );
   }
 
@@ -304,6 +307,9 @@ export function resolveBookingFields<TClient extends BookingClient>(
       passengerName: dto.passengerName,
       pocName: dto.pocName?.trim() || client.pocName || dto.passengerName,
       pocPhone: resolvedPocPhone,
+      // No fallback, unlike the name and number: they only get the client
+      // emails when the dispatcher picked them.
+      pocEmail: dto.pocEmail || null,
       // Both opt-in: nothing is sent to the POC or the client unless the
       // dispatcher ticked it (docs/feature-requests/client-email-confirmation.md).
       tracking: dto.tracking === true,

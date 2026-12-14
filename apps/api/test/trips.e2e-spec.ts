@@ -166,13 +166,20 @@ describe('Trips (e2e)', () => {
       .expect(400);
   });
 
-  it('resolves the POC phone from the client account when the trip has none, and 400s when neither has one', async () => {
+  it('resolves the POC phone from the client account when the trip has none, and 400s when neither has one to send WhatsApp updates to', async () => {
     const client = await createClient('');
     await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref })
+      .send({ ...BASE_TRIP, clientRef: client.ref, tracking: true })
       .expect(400);
+    // No POC at all is fine as long as nothing is to be sent to them.
+    const withoutPoc = await request(server())
+      .post('/api/trips')
+      .set('Cookie', cookie)
+      .send({ ...BASE_TRIP, clientRef: client.ref })
+      .expect(201);
+    expect(withoutPoc.body).toMatchObject({ pocPhone: null, pocEmail: null });
 
     const res = await request(server())
       .post('/api/trips')

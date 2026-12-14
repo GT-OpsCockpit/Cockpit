@@ -31,6 +31,8 @@ export const tripFormSchema = z
     instructions: z.string().optional(),
     pocName: z.string().optional(),
     pocPhone: optionalPhone(),
+    // Not typed: follows the contact picked in POC Name, who then gets the client emails too.
+    pocEmail: z.string().optional(),
     driverRef: z.string().optional(),
     fleetRegNbr: z.string().optional(),
     subContractor: z.boolean(),
@@ -219,6 +221,7 @@ export function tripFormDefaults(): TripFormValues {
     instructions: '',
     pocName: '',
     pocPhone: '',
+    pocEmail: '',
     driverRef: '',
     fleetRegNbr: '',
     subContractor: false,
@@ -231,7 +234,6 @@ export function tripFormDefaults(): TripFormValues {
     partnerRateEur: undefined,
     partnerRateIncVat: false,
     // Both opt-in — see docs/feature-requests/client-email-confirmation.md.
-    // The email box ticks itself once a customer with a POC email is picked.
     tracking: false,
     emailConfirmation: false,
     flightNumber: '',

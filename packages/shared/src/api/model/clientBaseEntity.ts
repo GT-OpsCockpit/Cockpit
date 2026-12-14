@@ -37,6 +37,8 @@ export interface ClientBaseEntity {
   /** @nullable */
   email: string | null;
   /** @nullable */
+  accountingEmail: string | null;
+  /** @nullable */
   billing: ClientBaseEntityBilling;
   /** @nullable */
   pocName: string | null;

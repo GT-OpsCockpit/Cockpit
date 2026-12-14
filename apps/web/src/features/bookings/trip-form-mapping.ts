@@ -38,6 +38,7 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
     instructions: trip.instructions ?? '',
     pocName: trip.pocName ?? '',
     pocPhone: trip.pocPhone ?? '',
+    pocEmail: trip.pocEmail ?? '',
     driverRef: trip.driver?.ref ?? '',
     fleetRegNbr: trip.fleetVehicle?.regNbr ?? '',
     subContractor: trip.subContractor,
@@ -74,8 +75,8 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
 
 /**
  * Shared by create and update — the API accepts the same field set for both
- * (UpdateTripDto is CreateTripDto minus pocEmail/ref, neither of which the form
- * collects). Driver/vehicle/partner assignment is what actually differs between
+ * (UpdateTripDto is CreateTripDto minus ref, which the form does not
+ * collect). Driver/vehicle/partner assignment is what actually differs between
  * the two callers, so it's layered on by `toCreateTripDto`/`toUpdateTripDto`
  * rather than duplicated here.
  */
@@ -97,6 +98,7 @@ function toTripDto(values: TripFormValues): CreateTripDto {
     passengerName: values.passengerName,
     pocName: values.pocName || undefined,
     pocPhone: values.pocPhone || undefined,
+    pocEmail: values.pocEmail || undefined,
     tracking: values.tracking,
     emailConfirmation: values.emailConfirmation,
     paxCount: values.paxCount,

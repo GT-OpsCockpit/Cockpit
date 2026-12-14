@@ -20,6 +20,7 @@ export function baseClient(overrides: Partial<ClientEntity> = {}): ClientEntity 
     countryCode: 'FR',
     vatNumber: null,
     email: 'marc.dubois@example.com',
+    accountingEmail: null,
     billing: ClientEntityBilling.ACCOUNT,
     pocName: null,
     pocPhone: null,

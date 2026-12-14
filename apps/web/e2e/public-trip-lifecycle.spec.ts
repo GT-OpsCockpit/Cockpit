@@ -28,15 +28,15 @@ test.describe('Public driver/track pages', () => {
     if (!julien) throw new Error('Expected the "Julien Petit" seed driver (seedFixtures()) to exist.')
 
     const stamp = Date.now()
-    // The tracking link goes to the customer's POC email: Marc Dubois has
-    // none, so this booking is made for a customer of its own.
+    // The tracking link goes to the customer's main email: to keep Marc
+    // Dubois's out of it, this booking is made for a customer of its own.
     const clientResponse = await request.post(`${API_BASE_URL}/api/clients`, {
       data: {
         clientType: 'INDIVIDUAL',
         contactFirstName: 'Track',
         contactLastName: `E2E ${stamp}`,
         countryCode: 'FR',
-        pocEmail: `track.e2e.${stamp}@example.com`,
+        email: `track.e2e.${stamp}@example.com`,
       },
     })
     expect(clientResponse.ok()).toBe(true)

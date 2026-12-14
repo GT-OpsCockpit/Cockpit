@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
 import type { TripFormValues } from '../bookings/trip-form-schema'
-import { bulkLegForIndex, buildBulkTripDto, eachDateInRange } from './bulk-create'
+import { bulkLegForIndex, buildBulkTripDto, buildEventTripDto, eachDateInRange } from './bulk-create'
 
 function baseFormValues(overrides: Partial<TripFormValues> = {}): TripFormValues {
   return {
@@ -158,14 +158,37 @@ describe('buildBulkTripDto', () => {
     expect(withoutOverride.instructions).toBe('From the bar')
   })
 
-  // An event runs on a chain of bookings a whole team follows day by day, so
-  // the legacy pinned tracking on for every one it generated, whatever the bar
-  // was set to (events.html:655).
-  it('tracks every booking it generates, even with the bar’s tracking switched off', () => {
-    const dto = buildBulkTripDto(baseFormValues({ tracking: false }), '2026-09-02', {
-      pickupLocation: 'A',
-      dropoffLocation: 'B',
-    }, { isLastLeg: false })
-    expect(dto.tracking).toBe(true)
+  // Nobody is messaged unless the dispatcher ticked it, bulk included
+  // (docs/feature-requests/client-email-confirmation.md, section 6).
+  it.each([true, false])('follows the bar for the WhatsApp updates and the confirmation email (%s)', (ticked) => {
+    const dto = buildBulkTripDto(
+      baseFormValues({ tracking: ticked, emailConfirmation: ticked, pocEmail: 'jay@acme.test' }),
+      '2026-09-02',
+      { pickupLocation: 'A', dropoffLocation: 'B' },
+      { isLastLeg: false },
+    )
+    expect(dto).toMatchObject({ tracking: ticked, emailConfirmation: ticked, pocEmail: 'jay@acme.test' })
+  })
+
+  it('keeps how the price was entered', () => {
+    const dto = buildBulkTripDto(
+      baseFormValues({ noVat: true }),
+      '2026-09-02',
+      { pickupLocation: 'A', dropoffLocation: 'B' },
+      { isLastLeg: false },
+    )
+    expect(dto.noVat).toBe(true)
+  })
+})
+
+describe('buildEventTripDto', () => {
+  it('sends what the dispatcher ticked, and starts unassigned', () => {
+    const dto = buildEventTripDto(
+      baseFormValues({ tracking: false, emailConfirmation: true, pocEmail: 'jay@acme.test' }),
+    )
+    expect(dto).toMatchObject({ tracking: false, emailConfirmation: true, pocEmail: 'jay@acme.test' })
+    for (const key of ['driverRef', 'fleetRegNbr', 'subContractor', 'partnerRef', 'partnerRateEur']) {
+      expect(dto).not.toHaveProperty(key)
+    }
   })
 })

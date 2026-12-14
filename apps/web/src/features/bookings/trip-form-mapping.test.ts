@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
-import { toUpdateTripDto } from './trip-form-mapping'
+import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
+import { baseTrip } from './test-fixtures'
 import type { TripFormValues } from './trip-form-schema'
 
 /** A saved booking reopened in the edit dialog, farmed out to a partner. */
@@ -39,6 +40,14 @@ describe('price flags', () => {
     const dto = toUpdateTripDto(values({ priceExVat: false }), { notifyDriver: false })
     expect(dto.priceExVat).toBe(false)
     expect(dto.noVat).toBe(false)
+  })
+})
+
+describe('POC email', () => {
+  it('is kept through an edit, and left out when no contact was picked', () => {
+    expect(tripToFormValues(baseTrip({ pocEmail: 'jay@acme.test' })).pocEmail).toBe('jay@acme.test')
+    expect(toUpdateTripDto(values({ pocEmail: 'jay@acme.test' }), { notifyDriver: false }).pocEmail).toBe('jay@acme.test')
+    expect(toUpdateTripDto(values({ pocEmail: '' }), { notifyDriver: false }).pocEmail).toBeUndefined()
   })
 })
 

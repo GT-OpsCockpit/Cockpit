@@ -133,8 +133,10 @@ import {
 import {
   buildClientEmail,
   clientEmailAfterEdit,
+  clientRecipients,
   clientTrackExpiresAt,
   ClientEmailKind,
+  newClientRecipients,
   newClientTrackToken,
 } from './client-confirmation.util';
 import {
@@ -326,9 +328,6 @@ export class TripsService {
       data: {
         ...data,
         ref,
-        // Only create() takes a pocEmail — the legacy's edit popup has no such
-        // field, so UpdateTripDto omits it (see update-trip.dto.ts).
-        pocEmail: dto.pocEmail || client.pocEmail || null,
         driverId,
         subContractor: !!dto.subContractor,
         partnerId: partner?.id ?? null,
@@ -656,8 +655,18 @@ export class TripsService {
 
     // The client hears about it by email (see clientEmailAfterEdit).
     const clientKind = clientEmailAfterEdit(trip, full);
+    const added =
+      clientKind === ClientEmailKind.CONFIRMED
+        ? []
+        : newClientRecipients(trip, full);
+    const clientEmails: [ClientEmailKind, string[]][] = [];
     if (clientKind) {
-      const failure = await this.emailClient(full, clientKind);
+      const told = clientRecipients(full).filter((to) => !added.includes(to));
+      clientEmails.push([clientKind, told]);
+    }
+    clientEmails.push([ClientEmailKind.CONFIRMED, added]);
+    for (const [kind, recipients] of clientEmails) {
+      const failure = await this.emailClient(full, kind, recipients);
       if (failure) {
         const warning = `Changes saved, but ${failure}`;
         notifyWarning = notifyWarning ? `${notifyWarning} ${warning}` : warning;
@@ -937,16 +946,20 @@ export class TripsService {
   }
 
   /**
-   * Emails the client's POC (Client.pocEmail) about this booking, with the
-   * secure tracking link. Never throws: returns what went wrong, for the
-   * caller to report, or null. A client with no POC email gets nothing.
+   * Emails the client about this booking, with the secure tracking link: one
+   * email per address, so nobody sees the others'. Never throws: returns what
+   * went wrong, for the caller to report, or null. With no address, nothing
+   * goes out. One delivered confirmation is enough for the booking to count as
+   * confirmed; the dispatcher is told which address failed.
    */
   private async emailClient(
     trip: TripWithRelations,
     kind: ClientEmailKind,
+    recipients = clientRecipients(trip),
   ): Promise<string | null> {
-    const to = trip.client.pocEmail?.trim();
-    if (!to) return null;
+    if (recipients.length === 0) return null;
+    const failure = (to: string, err: unknown) =>
+      `the ${kind.toLowerCase()} email to the client (${to}) failed to send: ${(err as Error).message}`;
     try {
       let trackUrl: string | null = null;
       if (kind !== ClientEmailKind.CANCELLED) {
@@ -969,16 +982,31 @@ export class TripsService {
         trackUrl,
         company.name ?? null,
       );
-      await this.partnerMailer.send(to, email.subject, email.text, email.html);
-      if (kind === ClientEmailKind.CONFIRMED) {
+      const failures: string[] = [];
+      for (const to of recipients) {
+        try {
+          await this.partnerMailer.send(
+            to,
+            email.subject,
+            email.text,
+            email.html,
+          );
+        } catch (err) {
+          failures.push(failure(to, err));
+        }
+      }
+      if (
+        kind === ClientEmailKind.CONFIRMED &&
+        failures.length < recipients.length
+      ) {
         await this.prisma.trip.update({
           where: { id: trip.id },
           data: { clientConfirmationSentAt: new Date() },
         });
       }
-      return null;
+      return failures.join(' ') || null;
     } catch (err) {
-      return `the ${kind.toLowerCase()} email to the client (${to}) failed to send: ${(err as Error).message}`;
+      return failure(recipients.join(', '), err);
     }
   }
 
@@ -1342,10 +1370,10 @@ export class TripsService {
    * can be asserted without a database; this is the adapter that reads what
    * they need and turns a refusal into the exception the route owes. Both
    * create() and update() go through it — they accept the same field set
-   * (UpdateTripDto is CreateTripDto minus pocEmail/ref), so the ~26 columns
+   * (UpdateTripDto is CreateTripDto minus ref), so the ~26 columns
    * they write identically can't drift apart.
    *
-   * Callers keep what genuinely differs between them: ref allocation, pocEmail,
+   * Callers keep what genuinely differs between them: ref allocation,
    * partner/sub-contractor handling, and the dispatch/reassignment bookkeeping.
    *
    * The independent lookups are batched — this is on the hot dispatch-desk path

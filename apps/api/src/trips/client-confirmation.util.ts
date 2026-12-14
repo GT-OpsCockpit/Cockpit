@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { DateTime } from 'luxon';
+import { confirmationRecipients } from '@cockpit/shared';
 import { escapeHtml } from './partner-link.util';
 
 /**
@@ -87,6 +88,40 @@ export function clientEmailAfterEdit(
     return ClientEmailKind.CONFIRMED;
   }
   return clientRelevantChange(before, after) ? ClientEmailKind.UPDATED : null;
+}
+
+interface TripForRecipients {
+  client: { email: string | null };
+  pocEmail: string | null;
+}
+
+/** Every address this booking's client emails go to. */
+export function clientRecipients(trip: TripForRecipients): string[] {
+  return confirmationRecipients(trip.client.email, trip.pocEmail);
+}
+
+/**
+ * Who an edit adds to a booking already confirmed to the others (a POC just
+ * picked): they were never told about it, so they get the confirmation, not
+ * the update.
+ */
+export function newClientRecipients(
+  before: TripForRecipients,
+  after: TripForRecipients & {
+    emailConfirmation: boolean;
+    clientConfirmationSentAt: Date | null;
+    assignmentCancelled: boolean;
+  },
+): string[] {
+  if (
+    !after.emailConfirmation ||
+    !after.clientConfirmationSentAt ||
+    after.assignmentCancelled
+  ) {
+    return [];
+  }
+  const known = confirmationRecipients(after.client.email, before.pocEmail);
+  return clientRecipients(after).filter((to) => !known.includes(to));
 }
 
 interface TripForClientEmail {

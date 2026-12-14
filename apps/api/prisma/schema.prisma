@@ -125,6 +125,8 @@ model Client {
   countryCode      String?
   vatNumber        String?
   email            String?   // normalized (trimmed+lowercased) by ClientsService before write; NOT unique — one client can have an account per country/entity sharing an address
+  /// Invoices only, never a booking email (docs/feature-requests/client-email-confirmation.md).
+  accountingEmail  String?
   billing          Billing?
   pocName          String?
   pocPhone         String?
@@ -383,6 +385,7 @@ model Trip {
   passengerName         String
   pocName               String?
   pocPhone              String?
+  /// Email of the contact picked as POC: also gets the client emails. Null when none was picked.
   pocEmail              String?
   /// WhatsApp updates to the on-site POC. Off unless the dispatcher ticks it
   /// (docs/feature-requests/client-email-confirmation.md).

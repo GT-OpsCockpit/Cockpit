@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
 import { TripEntityService, type CreateTripDto } from '@cockpit/shared/api'
-import { toPickupAt } from '../bookings/trip-form-mapping'
+import { toCreateTripDto } from '../bookings/trip-form-mapping'
 import type { TripFormValues } from '../bookings/trip-form-schema'
 
 /** Every date from `startIso` to `endIso` inclusive (both `yyyy-MM-dd`). */
@@ -42,9 +42,16 @@ const MAX_ASD_HOURS = 48
 const DEFAULT_ASD_HOURS = 4
 
 /**
+ * A booking made from the Events page: the Bookings form's own payload, but
+ * always unassigned — dispatched afterwards from the Ride list.
+ */
+export function buildEventTripDto(values: TripFormValues): CreateTripDto {
+  return toCreateTripDto({ ...values, subContractor: false }, { dispatch: false })
+}
+
+/**
  * Builds one leg's create-trip payload — same field set as the plain
- * "Create" button (no driver/vehicle/partner wiring, assigned afterwards
- * from the Ride list), with the date and PU/DO overridden per `leg`.
+ * "Create" button (buildEventTripDto), with the date and PU/DO overridden per `leg`.
  *
  * The last leg's empty drop-off is only valid for an ASD (at disposal)
  * service — force it there rather than let the server reject it, keeping
@@ -77,35 +84,12 @@ export function buildBulkTripDto(
   if (options.instructions) instructionParts.push(options.instructions)
   else if (legValues.instructions) instructionParts.push(legValues.instructions)
 
-  return {
-    countryCode: legValues.countryCode,
-    area: legValues.area,
-    pickupAt: toPickupAt(legValues),
-    // Alongside the instant it was used to build — see toTripDto.
-    pickupTimezone: legValues.pickupTimezone || undefined,
-    pickupLocation: legValues.pickupLocation,
-    dropoffLocation: legValues.dropoffLocation || undefined,
+  return buildEventTripDto({
+    ...legValues,
     service,
-    hours: service === TripEntityService.ASD ? hours : undefined,
-    instructions: instructionParts.length ? instructionParts.join(' — ') : undefined,
-    clientRef: legValues.clientRef,
-    passengerName: legValues.passengerName,
-    pocName: legValues.pocName || undefined,
-    pocPhone: legValues.pocPhone || undefined,
-    // Forced on, whatever the bar was set to (events.html:655). An event runs
-    // on a chain of bookings a whole team follows day by day — the one case
-    // where the legacy would not let tracking be left off by accident.
-    tracking: true,
-    paxCount: legValues.paxCount,
-    vehicleType: legValues.vehicleType,
-    priceEur: legValues.priceEur,
-    billing: legValues.billing,
-    flightNumber: legValues.flightNumber || undefined,
-    bufferTime: legValues.bufferTime,
-    fboAddress: legValues.fboAddress || undefined,
-    tailNbr: legValues.tailNbr || undefined,
-    nameboard: legValues.nameboard || undefined,
-    pickupIata: legValues.pickupIata || undefined,
-    dropoffIata: legValues.dropoffIata || undefined,
-  }
+    hours,
+    instructions: instructionParts.join(' — '),
+    // A meet & greet is for the arrival or departure leg only, booked on it.
+    vipProviderId: '',
+  })
 }

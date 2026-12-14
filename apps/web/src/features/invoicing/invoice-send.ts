@@ -1,13 +1,13 @@
 import type { InvoiceEntity } from '@cockpit/shared/api'
-import { clientDisplayName, NO_VAT_MENTION } from '@cockpit/shared'
+import { clientDisplayName, invoiceRecipient, NO_VAT_MENTION } from '@cockpit/shared'
 import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
 
 /**
- * Opens a mailto: draft to the client's email — no real email is sent by
+ * Opens a mailto: draft to the client's accounting (else main) email — no real email is sent by
  * the app itself, same as the legacy's sendInvoice (invoicing.html:598-610).
  */
 export function buildInvoiceMailto(invoice: InvoiceEntity): string {
-  const to = invoice.client.email || invoice.client.pocEmail || ''
+  const to = invoiceRecipient(invoice.client)
   const subject = encodeURIComponent(`Invoice ${invoice.ref}`)
   const totalHT = Number(invoice.totalHT)
   const totalTTC = Number(invoice.totalTTC)

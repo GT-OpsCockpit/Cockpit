@@ -12,6 +12,7 @@ export interface PartnerRosterVehicleEntity {
   make: string;
   model: string;
   regNbr: string;
+  /** @nullable */
   category: string | null;
   color: string;
   fourWD: boolean;

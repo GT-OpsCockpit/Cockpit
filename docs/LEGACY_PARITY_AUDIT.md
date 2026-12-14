@@ -255,7 +255,7 @@
 - Sélecteurs Partner/Client de la facturation — filtres Prisma (`partnersOnly`, `excludeType`), plus de filtrage JS après pagination.
 - `isEffectivelyActive` dans les tables Drivers/Vehicles — grisage + badge nommant la cause.
 - Ligne « HH:mm Paris » sous l'heure locale partout où une course est listée.
-- Ordre des dates d'événement, acronyme ≤ 4 caractères, `phone` requis sur un compte d'accès, tarif partenaire requis pour sous-traiter, `tracking` forcé par le Create bulk.
+- Ordre des dates d'événement, acronyme ≤ 4 caractères, `phone` requis sur un compte d'accès, tarif partenaire requis pour sous-traiter, `tracking` forcé par le Create bulk (abandonné le 2026-12-14 à la demande de Julien : le bulk suit la case, décochée par défaut ; le téléphone POC n'est plus requis que si elle est cochée).
 - Colonnes Sub-C et Action de la liste Planning ; suppression définitive exposée dans l'UI.
 - Recherche d'adresse, auto-remplissage du pays depuis le géocodage, combobox POC, verrou FBO/Tail sur un vol commercial, règle des 4 devises retail, `shortPlaceLabel` + n° de vol dans la colonne Itinéraire, email réservé aux partenaires, combobox des sociétés partenaires, crayon grisé sur un véhicule retiré.
 - Bloc « Flight info » déclenché par « c'est un aéroport » (le géocodeur en reconnaît plus qu'il n'en nomme par code IATA), pas par la présence d'un code IATA.

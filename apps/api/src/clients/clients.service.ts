@@ -149,6 +149,12 @@ export class ClientsService {
     if (email) {
       this.assertValidEmailFormat(email, 'email address');
     }
+    const accountingEmail = dto.accountingEmail?.trim()
+      ? normalizeEmail(dto.accountingEmail)
+      : null;
+    if (accountingEmail) {
+      this.assertValidEmailFormat(accountingEmail, 'accounting email address');
+    }
     const pocEmail = dto.pocEmail?.trim() ? normalizeEmail(dto.pocEmail) : null;
     if (pocEmail) this.assertValidEmailFormat(pocEmail, 'POC email address');
 
@@ -175,6 +181,7 @@ export class ClientsService {
         countryCode: dto.countryCode || null,
         vatNumber: dto.vatNumber || null,
         email,
+        accountingEmail,
         billing: dto.billing,
         pocName: dto.pocName?.trim() || contactFullName || null,
         pocPhone: normalizePhone(dto.pocPhone),
@@ -233,6 +240,18 @@ export class ClientsService {
         this.assertValidEmailFormat(email, 'email address');
       }
     }
+    let accountingEmail: string | null | undefined;
+    if (dto.accountingEmail !== undefined) {
+      accountingEmail = dto.accountingEmail?.trim()
+        ? normalizeEmail(dto.accountingEmail)
+        : null;
+      if (accountingEmail) {
+        this.assertValidEmailFormat(
+          accountingEmail,
+          'accounting email address',
+        );
+      }
+    }
     let pocEmail: string | null | undefined;
     if (dto.pocEmail !== undefined) {
       pocEmail = dto.pocEmail?.trim() ? normalizeEmail(dto.pocEmail) : null;
@@ -285,6 +304,7 @@ export class ClientsService {
           vatNumber: dto.vatNumber || null,
         }),
         ...(email !== undefined && { email }),
+        ...(accountingEmail !== undefined && { accountingEmail }),
         ...(dto.billing !== undefined && { billing: dto.billing }),
         ...(dto.pocName !== undefined && {
           pocName: dto.pocName.trim() || contactFullName || null,
