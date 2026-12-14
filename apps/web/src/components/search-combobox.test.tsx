@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SearchCombobox, type ComboboxOption } from './search-combobox'
 
 afterEach(cleanup)
@@ -170,6 +170,23 @@ describe('SearchCombobox', () => {
       expect(screen.queryByText('No results.')).not.toBeInTheDocument()
     })
 
+    // While the options are still loading, the typed text may well turn out
+    // to be one of them: offering "Use …" then swaps that row for the option
+    // under the pointer as soon as they land (issue #6).
+    it('offers no free-text row until the options have loaded', () => {
+      const { rerender } = render(
+        <SearchCombobox value="" onChange={vi.fn()} options={[]} allowCustomValue loading />,
+      )
+
+      fireEvent.click(screen.getByRole('combobox'))
+      fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: 'France (FR)' } })
+      expect(screen.queryByText('Use \u201cFrance (FR)\u201d')).not.toBeInTheDocument()
+
+      rerender(<SearchCombobox value="" onChange={vi.fn()} options={OPTIONS} allowCustomValue />)
+      expect(screen.getByRole('option', { name: 'France (FR)' })).toBeInTheDocument()
+      expect(screen.queryByText('Use \u201cFrance (FR)\u201d')).not.toBeInTheDocument()
+    })
+
     it('forgets what was typed once the popover closes', () => {
       const onChange = vi.fn()
       render(<SearchCombobox value="" onChange={onChange} options={OPTIONS} allowCustomValue />)
@@ -201,5 +218,35 @@ describe('SearchCombobox', () => {
     fireEvent.click(local)
 
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  // Picking an option closes the list and hands focus back to its trigger a
+  // tick later. If the next field was opened in between (a quick user, or a
+  // test), that late focus closed it again under the pointer (issue #6).
+  it('leaves the next field open when its own list closes after it was opened', async () => {
+    render(
+      <div>
+        <SearchCombobox aria-label="First" value="" onChange={vi.fn()} options={OPTIONS} searchPlaceholder="Search first…" />
+        <SearchCombobox aria-label="Second" value="" onChange={vi.fn()} options={OPTIONS} searchPlaceholder="Search second…" />
+      </div>,
+    )
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'First' }))
+    fireEvent.click(screen.getByRole('option', { name: 'France (FR)' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Second' }))
+    screen.getByPlaceholderText('Search second…').focus()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+    expect(screen.getByPlaceholderText('Search second…')).toBeInTheDocument()
+  })
+
+  it('still hands focus back to its trigger when nothing else took it', async () => {
+    render(<SearchCombobox aria-label="Only" value="" onChange={vi.fn()} options={OPTIONS} />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Only' }))
+    fireEvent.click(screen.getByRole('option', { name: 'France (FR)' }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+    expect(screen.getByRole('combobox', { name: 'Only' })).toHaveFocus()
   })
 })
