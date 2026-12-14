@@ -842,7 +842,7 @@ export function TripFormFields({
             control={form.control}
             name="pocPhone"
             render={({ field }) => (
-              <FormItem className="col-span-3 lg:col-span-6">
+              <FormItem className="col-span-3 max-sm:col-span-6 lg:col-span-6">
                 <FormLabel>POC Mobile</FormLabel>
                 <FormControl>
                   <PhoneInput
@@ -988,7 +988,7 @@ export function TripFormFields({
                 </FormLabel>
                 <div className="flex items-center gap-2">
                   <FormControl>
-                    <Input type="time" className="w-32 shrink-0" {...field} />
+                    <Input type="time" className="w-32 shrink-0 max-md:w-44" {...field} />
                   </FormControl>
                   <span className="text-muted-foreground truncate text-xs">{rules.parisHint}</span>
                 </div>

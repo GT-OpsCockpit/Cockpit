@@ -90,7 +90,7 @@ export function PlanningFiltersBar({ filters, onChange, resourceOptions, resourc
 
         {filters.view === 'timeline' && (
           <>
-            <div className="flex items-end gap-1">
+            <div className="flex items-end gap-1 max-sm:w-full">
               <Button
                 type="button"
                 variant="outline"

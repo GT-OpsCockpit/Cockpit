@@ -103,9 +103,9 @@ body {
 /* Site-wide font-size reduction: every Tailwind text utility (text-xs,
    text-sm, text-base, ...) is rem-based, so scaling the root font-size
    shrinks them all together proportionally, without touching every
-   component individually. Input/Textarea intentionally opt back out of
-   this with a fixed px font-size — see their own components — since they
-   were asked to get *bigger*, not smaller, while everything else shrinks. */
+   component individually. On a phone, Input/Textarea/CommandInput opt back
+   out with a fixed 16px — below that, Safari on iPhone zooms the page in as
+   soon as the field is tapped. */
 html {
   font-size: 75%; /* 16px -> 12px */
 }

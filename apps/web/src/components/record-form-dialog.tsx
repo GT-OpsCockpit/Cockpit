@@ -52,7 +52,8 @@ export function RecordFormDialog<TValues extends FieldValues>({
    * `plain` scrolls the whole dialog. `scroll-body` scrolls only the fields, so
    * the title and the buttons stay put — what the long booking forms need, where
    * the submit button would otherwise sit below an ASD + sub-contracted + flight
-   * block.
+   * block. On a phone the extra `actions` end the fields instead, leaving only
+   * Cancel and submit at hand.
    */
   layout?: 'plain' | 'scroll-body'
   /** Extra buttons in the footer, before Cancel/submit (e.g. "Create & Dispatch"). */
@@ -66,7 +67,7 @@ export function RecordFormDialog<TValues extends FieldValues>({
       <DialogContent
         className={
           scrolls
-            ? `flex max-h-[90vh] flex-col overflow-hidden ${contentClassName}`
+            ? `flex max-h-[90vh] flex-col overflow-hidden max-sm:overflow-hidden ${contentClassName}`
             : `max-h-[90vh] overflow-y-auto ${contentClassName}`
         }
       >
@@ -75,7 +76,11 @@ export function RecordFormDialog<TValues extends FieldValues>({
         </DialogHeader>
         <Form {...record.form}>
           <form
-            className={scrolls ? 'flex min-h-0 flex-1 flex-col gap-4' : 'grid gap-4'}
+            className={
+              scrolls
+                ? 'flex min-h-0 flex-1 flex-col gap-4 max-sm:relative max-sm:-mx-2 max-sm:scroll-pb-20 max-sm:overflow-y-auto max-sm:px-2'
+                : 'grid gap-4'
+            }
             onSubmit={record.onSubmit}
             // The zod resolver owns validation here (shouldUseNativeValidation
             // is off, its default). Without this the browser checks `type=email`
@@ -92,19 +97,33 @@ export function RecordFormDialog<TValues extends FieldValues>({
               // ui/input-group.tsx) — which lands in the padding instead of
               // turning into a horizontal scrollbar. `-mx-2` gives it back, so
               // the fields stay flush with the title and the buttons.
-              <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">{children}</div>
+              // `relative` keeps the hidden inputs Radix adds (absolutely
+              // positioned) inside the scroll: without it they stretch the
+              // dialog itself, which then slides away under its own title.
+              // On a phone the form scrolls instead, buttons included.
+              <div className="relative -mx-2 min-h-0 flex-1 overflow-y-auto px-2 max-sm:flex-none max-sm:overflow-visible">
+                {children}
+              </div>
             ) : (
               children
             )}
-            <DialogFooter className={scrolls ? 'shrink-0' : undefined}>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={record.isSubmitting || submitDisabled}>
-                {record.isSubmitting ? <Spinner /> : submitIcon}
-                {submitLabel}
-              </Button>
-              {actions}
+            <DialogFooter className={scrolls ? 'shrink-0 max-sm:contents' : undefined}>
+              <div
+                className={
+                  scrolls
+                    ? 'bg-background sticky bottom-0 z-10 order-last -mx-2 grid grid-cols-2 gap-2 border-t px-2 pt-3 sm:contents'
+                    : 'contents'
+                }
+              >
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={record.isSubmitting || submitDisabled}>
+                  {record.isSubmitting ? <Spinner /> : submitIcon}
+                  {submitLabel}
+                </Button>
+              </div>
+              {actions && <div className={scrolls ? 'flex flex-wrap gap-2 sm:contents' : 'contents'}>{actions}</div>}
             </DialogFooter>
           </form>
         </Form>

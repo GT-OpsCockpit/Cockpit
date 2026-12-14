@@ -159,7 +159,7 @@ export function PlanningPage() {
   )
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between">
         <PageTitle />
         <Tabs value={filters.resource} onValueChange={(v) => handleResourceChange(v as PlanningResource)}>
@@ -170,7 +170,7 @@ export function PlanningPage() {
         </Tabs>
       </div>
 
-      <FilterCard hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
+      <FilterCard collapsible hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
         <PlanningFiltersBar
           filters={filters}
           onChange={setFilters}
@@ -192,7 +192,7 @@ export function PlanningPage() {
         />
       ) : (
         <>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <h2 className="text-lg font-semibold">Local</h2>
             {filters.resource === 'drivers' ? (
               <PlanningTimeline
@@ -236,7 +236,7 @@ export function PlanningPage() {
             )}
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <h2 className="text-lg font-semibold">Farm out</h2>
             {/* Read-only: a partner's trip is reassigned from its booking, not by dragging. */}
             <PlanningTimeline

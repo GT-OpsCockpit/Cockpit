@@ -65,7 +65,7 @@ export function BookingsPage() {
         </Button>
       </div>
 
-      <FilterCard hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
+      <FilterCard collapsible hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
         <BookingFiltersBar filters={filters} onChange={setFilters} />
       </FilterCard>
 
