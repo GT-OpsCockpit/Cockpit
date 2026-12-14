@@ -171,13 +171,13 @@ describe('Trips (e2e)', () => {
     await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref, tracking: true })
+      .send({ ...BASE_TRIP, clientRef: client.ref })
       .expect(400);
     // No POC at all is fine as long as nothing is to be sent to them.
     const withoutPoc = await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref })
+      .send({ ...BASE_TRIP, clientRef: client.ref, tracking: false })
       .expect(201);
     expect(withoutPoc.body).toMatchObject({ pocPhone: null, pocEmail: null });
 
