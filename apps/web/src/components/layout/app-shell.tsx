@@ -127,7 +127,7 @@ export function AppShell() {
                       className={({ isActive }) =>
                         cn(
                           'text-muted-foreground flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors',
-                          'hover:bg-blue-500/10 hover:text-blue-700',
+                          'hover:bg-accent hover:text-accent-foreground',
                           isActive && 'nav-link-active',
                         )
                       }
@@ -199,7 +199,7 @@ export function AppShell() {
                 className={({ isActive }) =>
                   cn(
                     'text-muted-foreground flex min-h-11 items-center gap-3 rounded-md px-3 text-base font-medium transition-colors',
-                    'active:bg-blue-500/10',
+                    'active:bg-accent',
                     isActive && 'nav-link-active',
                   )
                 }

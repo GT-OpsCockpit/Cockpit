@@ -28,11 +28,14 @@
   --secondary: oklch(0.96 0.01 240);
   --secondary-foreground: oklch(0.22 0.02 240);
 
-  --muted: oklch(0.96 0.01 240);
-  --muted-foreground: oklch(0.5 0.02 240);
+  /* Menus and highlights mix two brand colours: grey #7B7B89 (tints below:
+     hovers, table heads, secondary text — darkened there to stay legible) and
+     gold #DFBD69 (the current page, see .nav-link-active). */
+  --muted: #f2f2f4;
+  --muted-foreground: #666673;
 
-  --accent: oklch(0.95 0.035 165);
-  --accent-foreground: oklch(0.3 0.07 165);
+  --accent: #e9e9ed;
+  --accent-foreground: #3a3a44;
 
   --destructive: oklch(0.58 0.22 27);
   --destructive-foreground: oklch(0.98 0.01 27);
@@ -45,9 +48,9 @@
   --warning: oklch(0.62 0.15 70);
   --warning-foreground: oklch(0.2 0.02 80);
 
-  --border: oklch(0.9 0.01 240);
-  --input: oklch(0.9 0.01 240);
-  --ring: oklch(0.48 0.13 165);
+  --border: #e3e3e8;
+  --input: #e3e3e8;
+  --ring: #7b7b89;
 }
 
 @theme inline {
@@ -140,10 +143,9 @@ html {
   filter: brightness(0.96);
 }
 
-/* Active nav link in the top bar — bluish highlight, distinct from the
-   app's default green accent color. */
+/* Current page in the menu — brand gold #DFBD69, against the grey of a hover. */
 .nav-link-active {
-  background-color: rgba(59, 130, 246, 0.14) !important;
-  color: #1d4ed8 !important;
+  background-color: rgb(223 189 105 / 0.38) !important;
+  color: var(--accent-foreground) !important;
   font-weight: 600 !important;
 }
