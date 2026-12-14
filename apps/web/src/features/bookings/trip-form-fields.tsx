@@ -810,11 +810,11 @@ export function TripFormFields({
                     value={field.value ?? ''}
                     onChange={(value) => {
                       field.onChange(value)
-                      // Picking a known contact brings their number with them;
-                      // a name typed freehand leaves whatever number is
-                      // already there alone.
+                      // The number goes with the contact: a known one brings
+                      // theirs (or none), and emptying the name empties it.
+                      // A name typed freehand leaves whatever is already there.
                       const hit = (clientContacts.data ?? []).find((c) => c.name === value)
-                      if (hit?.phone) form.setValue('pocPhone', hit.phone, { shouldDirty: true })
+                      if (hit || !value) form.setValue('pocPhone', hit?.phone ?? '', { shouldDirty: true, shouldValidate: true })
                       // The email always follows the name: never a previous contact's.
                       form.setValue('pocEmail', hit?.email ?? '', { shouldDirty: true })
                     }}

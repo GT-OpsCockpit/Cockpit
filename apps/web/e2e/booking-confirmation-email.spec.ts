@@ -29,8 +29,12 @@ test('booking confirmation: accounting email on the account, both boxes unticked
   const saved = await request.get(`${API_BASE_URL}/api/clients?search=${clientRef}`)
   const accounts = (await saved.json()) as { data: { ref: string }[] }
   expect(accounts.data.find((c) => c.ref === clientRef)).toMatchObject({ email: main, accountingEmail: `invoices.${stamp}@example.com` })
-  const contact = await request.post(`${API_BASE_URL}/api/clients/${clientRef}/contacts`, { data: { name: 'Jay Savic', email: poc } })
+  const contact = await request.post(`${API_BASE_URL}/api/clients/${clientRef}/contacts`, {
+    data: { name: 'Jay Savic', phone: '+33612345678', email: poc },
+  })
   expect(contact.ok()).toBe(true)
+  const noPhone = await request.post(`${API_BASE_URL}/api/clients/${clientRef}/contacts`, { data: { name: 'Kim Martin' } })
+  expect(noPhone.ok()).toBe(true)
 
   // --- The booking ---
   await page.goto('/bookings')
@@ -55,6 +59,19 @@ test('booking confirmation: accounting email on the account, both boxes unticked
 
   await fillPocName(page, form, 'Jay Savic')
   await expect(form.getByText(`Sent on save to ${main} and ${poc}, with`)).toBeVisible()
+
+  // The number goes with the contact: emptied with the name, and never left
+  // over from the previous one.
+  const pocMobile = form.getByLabel('POC Mobile')
+  await expect(pocMobile).toHaveValue('+33 6 12 34 56 78')
+  await form.getByLabel('POC Name', { exact: true }).getByRole('button', { name: 'Clear' }).click()
+  await expect(pocMobile).toHaveValue('')
+  await expect(form.getByText(`Sent on save to ${main}, with`)).toBeVisible()
+  await fillPocName(page, form, 'Jay Savic')
+  await expect(pocMobile).toHaveValue('+33 6 12 34 56 78')
+  await fillPocName(page, form, 'Kim Martin')
+  await expect(pocMobile).toHaveValue('')
+
   // A name typed by hand is nobody's address.
   await fillPocName(page, form, 'Someone Else')
   await expect(form.getByText(`Sent on save to ${main}, with`)).toBeVisible()
