@@ -30,7 +30,6 @@ describe('Realtime SSE (e2e)', () => {
   // arrive, then tear the connection down.
   it('does not require a session to open the event stream', async () => {
     const server = app.getHttpServer() as http.Server;
-    await new Promise<void>((resolve) => server.listen(0, resolve));
     const { port } = server.address() as AddressInfo;
 
     await new Promise<void>((resolve, reject) => {
@@ -50,9 +49,5 @@ describe('Realtime SSE (e2e)', () => {
       );
       req.on('error', reject);
     });
-
-    await new Promise<void>((resolve, reject) =>
-      server.close((err) => (err ? reject(err) : resolve())),
-    );
   });
 });

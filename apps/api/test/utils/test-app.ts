@@ -10,7 +10,7 @@ export interface TestApp {
   whatsapp: InMemoryWhatsAppProvider;
 }
 
-/** Boots a real Nest app (same wiring as main.ts minus the HTTP listener) against the test database, with Twilio replaced by an in-memory double. */
+/** Boots a real Nest app (same wiring as main.ts) against the test database, with Twilio replaced by an in-memory double. */
 export async function createTestApp(): Promise<TestApp> {
   const whatsapp = new InMemoryWhatsAppProvider();
   const moduleRef = await Test.createTestingModule({
@@ -22,6 +22,9 @@ export async function createTestApp(): Promise<TestApp> {
 
   const app = moduleRef.createNestApplication();
   configureApp(app);
-  await app.init();
+  // Listening here, on 127.0.0.1, rather than letting supertest open a port per
+  // request on every interface: the OS may then hand out a port another local
+  // app already holds on 127.0.0.1, and that app answers the test instead.
+  await app.listen(0, '127.0.0.1');
   return { app, whatsapp };
 }
