@@ -31,6 +31,10 @@ import { CancelAssignmentDto } from './dto/cancel-assignment.dto';
 import { NotifyStepDto } from './dto/notify-step.dto';
 import { CompleteSubcontractDto } from './dto/complete-subcontract.dto';
 import { ListTripsQueryDto } from './dto/list-trips-query.dto';
+import {
+  TripFilterValuesEntity,
+  TripFilterValuesQueryDto,
+} from './dto/trip-filter-values.dto';
 import { Public } from '../common/decorators/public.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -55,6 +59,14 @@ export class TripsController {
   @Get()
   list(@Query() query: ListTripsQueryDto): Promise<TripEntity[]> {
     return this.tripsService.list(query);
+  }
+
+  // Declared before ':ref', which is public and would otherwise answer for it.
+  @Get('filter-values')
+  filterValues(
+    @Query() query: TripFilterValuesQueryDto,
+  ): Promise<TripFilterValuesEntity> {
+    return this.tripsService.filterValues(query);
   }
 
   @Public()

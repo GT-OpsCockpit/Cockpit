@@ -113,6 +113,10 @@ import { CreateTripDto } from './dto/create-trip.dto';
 import { UpdateTripDto } from './dto/update-trip.dto';
 import { AssignTripDto } from './dto/assign-trip.dto';
 import { CancelAssignmentDto } from './dto/cancel-assignment.dto';
+import type {
+  TripFilterValuesEntity,
+  TripFilterValuesQueryDto,
+} from './dto/trip-filter-values.dto';
 import { ListTripsQueryDto } from './dto/list-trips-query.dto';
 import { CancellationFee, TripStepKind } from '../../generated/prisma/enums';
 import {
@@ -220,6 +224,9 @@ function toException(refusal: EditRefusal) {
     : new BadRequestException(refusal.message);
 }
 
+/** Same page size as the filter bars' other pickers. */
+const FILTER_VALUES_LIMIT = 20;
+
 @Injectable()
 export class TripsService {
   private readonly logger = new Logger(TripsService.name);
@@ -242,6 +249,35 @@ export class TripsService {
       include: TRIP_INCLUDE,
       orderBy: { pickupAt: 'asc' },
     });
+  }
+
+  /**
+   * What the Passenger and Ref/PO filter boxes suggest: the values bookings
+   * already hold, whatever their date. Ref/PO is a field of the account, so it
+   * comes from the accounts those bookings belong to.
+   */
+  async filterValues({
+    field,
+    search,
+    category,
+  }: TripFilterValuesQueryDto): Promise<TripFilterValuesEntity> {
+    const trips = tripWindow({ period: 'all', category, [field]: search });
+    if (field === 'passenger') {
+      const rows = await this.prisma.trip.groupBy({
+        by: ['passengerName'],
+        where: trips,
+        orderBy: { _max: { pickupAt: 'desc' } },
+        take: FILTER_VALUES_LIMIT,
+      });
+      return { values: rows.map((r) => r.passengerName) };
+    }
+    const rows = await this.prisma.client.groupBy({
+      by: ['refPoOther'],
+      where: { refPoOther: { not: null }, trips: { some: trips } },
+      orderBy: { refPoOther: 'asc' },
+      take: FILTER_VALUES_LIMIT,
+    });
+    return { values: rows.flatMap((r) => r.refPoOther ?? []) };
   }
 
   async getPublic(

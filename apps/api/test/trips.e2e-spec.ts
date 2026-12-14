@@ -1019,6 +1019,102 @@ describe('Trips (e2e)', () => {
         expect(await refsOf('service=SPEC')).toEqual([theirs]);
       });
 
+      // What the Passenger and Ref/PO filter boxes suggest: values already
+      // entered on bookings, whatever their date.
+      describe('GET /trips/filter-values', () => {
+        const valuesOf = async (qs: string) => {
+          const res = await request(server())
+            .get(`/api/trips/filter-values?${qs}`)
+            .set('Cookie', cookie)
+            .expect(200);
+          return (res.body as { values: string[] }).values;
+        };
+
+        it('suggests each passenger once, latest pickup first, narrowed by the search', async () => {
+          const { clientRef } = await seedBoard();
+          for (const pickupAt of [
+            '2026-07-01T10:00:00.000Z',
+            '2025-01-01T10:00:00.000Z',
+          ]) {
+            await request(server())
+              .post('/api/trips')
+              .set('Cookie', cookie)
+              .send({
+                ...BASE_TRIP,
+                clientRef,
+                pickupAt,
+                passengerName: 'Carol Again',
+              })
+              .expect(201);
+          }
+          const all = await valuesOf('field=passenger');
+          expect(all[0]).toBe('Carol Again');
+          expect([...all].sort()).toEqual([
+            'Alice Traveller',
+            'Bob Other',
+            'Carol Again',
+          ]);
+          expect(await valuesOf('field=passenger&search=BOB')).toEqual([
+            'Bob Other',
+          ]);
+        });
+
+        it('suggests the Ref/PO of accounts that have bookings in the category asked for, never an empty one', async () => {
+          const mkClient = async (body: Record<string, unknown>) => {
+            const res = await request(server())
+              .post('/api/clients')
+              .set('Cookie', cookie)
+              .send(body)
+              .expect(201);
+            return (res.body as ClientBody).ref;
+          };
+          const person = {
+            clientType: 'INDIVIDUAL',
+            contactFirstName: 'Rita',
+            contactLastName: 'Refpo',
+            pocPhone: '+33612345678',
+          };
+          const daily = await mkClient({ ...person, refPoOther: 'PO-DAILY' });
+          await mkClient({ ...person, refPoOther: 'PO-UNUSED' });
+          const event = await mkClient({
+            clientType: 'EVENT',
+            company: 'Suggested Grand Prix',
+            refPoOther: 'PO-EVENT',
+            pocPhone: '+33612345678',
+            eventCountry: 'MC',
+            eventArea: 'Monaco',
+            eventStartDate: isoOffsetDays(1),
+            eventEndDate: isoOffsetDays(3),
+          });
+          const noRefPo = await createClient();
+          for (const clientRef of [daily, event, noRefPo.ref]) {
+            await request(server())
+              .post('/api/trips')
+              .set('Cookie', cookie)
+              .send({ ...BASE_TRIP, clientRef })
+              .expect(201);
+          }
+          expect(await valuesOf('field=refPo')).toEqual(['PO-DAILY']);
+          expect(await valuesOf('field=refPo&category=all')).toEqual([
+            'PO-DAILY',
+            'PO-EVENT',
+          ]);
+          expect(
+            await valuesOf('field=refPo&category=all&search=event'),
+          ).toEqual(['PO-EVENT']);
+        });
+
+        it('refuses an unknown field and an anonymous caller', async () => {
+          await request(server())
+            .get('/api/trips/filter-values?field=priceEur')
+            .set('Cookie', cookie)
+            .expect(400);
+          await request(server())
+            .get('/api/trips/filter-values?field=passenger')
+            .expect(401);
+        });
+      });
+
       // The board's Driver column falls back to showing the partner, but its
       // Driver *filter* has always matched the driver only. Ported as-is.
       it('matches the driver only — a booking farmed out to a partner never matches', async () => {

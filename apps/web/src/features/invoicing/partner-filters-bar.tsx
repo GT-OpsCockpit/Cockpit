@@ -4,6 +4,7 @@ import { ClientsControllerListType, useClientsControllerList, useDriversControll
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
 import { FilterField } from '@/components/filter-field'
+import { TripValueFilter } from '@/components/trip-value-filter'
 import { Input } from '@/components/ui/input'
 import type { PartnerFilters } from './partner-filters'
 
@@ -88,12 +89,13 @@ export function PartnerFiltersBar({
       </FilterField>
 
       <FilterField label="Ref/PO" htmlFor="inv-part-ref-po" className="w-44">
-        <Input
+        <TripValueFilter
           id="inv-part-ref-po"
-          className="w-full"
-          placeholder="Search ref/PO…"
+          field="refPo"
+          category="all"
           value={filters.refPo}
-          onChange={(e) => set('refPo', e.target.value)}
+          onChange={(v) => set('refPo', v)}
+          placeholder="Search ref/PO…"
         />
       </FilterField>
 

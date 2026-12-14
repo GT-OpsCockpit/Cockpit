@@ -9,6 +9,7 @@ import { driverLabel } from '@cockpit/shared'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
 import { FilterField } from '@/components/filter-field'
+import { TripValueFilter } from '@/components/trip-value-filter'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { BookingFilters, TripPeriod } from './booking-filters'
@@ -114,12 +115,13 @@ export function BookingFiltersBar({
         </FilterField>
 
         <FilterField label="Passenger" htmlFor="bk-filter-passenger" className="w-40">
-          <Input
+          <TripValueFilter
             id="bk-filter-passenger"
-            className="w-full"
-            placeholder="Passenger…"
+            field="passenger"
+            category="daily"
             value={filters.passenger}
-            onChange={(e) => set('passenger', e.target.value)}
+            onChange={(v) => set('passenger', v)}
+            placeholder="Search passenger…"
           />
         </FilterField>
 

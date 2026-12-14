@@ -40,6 +40,8 @@ import type {
   SubcontractEmailSentEntity,
   TripActionResponseEntity,
   TripEntity,
+  TripFilterValuesEntity,
+  TripsControllerFilterValuesParams,
   TripsControllerGetPublicParams,
   TripsControllerListParams,
   TripsControllerSubcontractEmailParams,
@@ -243,7 +245,108 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getTripsControllerCreateMutationOptions(options), queryClient);
     }
-    export const getTripsControllerGetPublicUrl = (ref: string,
+    export const getTripsControllerFilterValuesUrl = (params: TripsControllerFilterValuesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/trips/filter-values?${stringifiedParams}` : `/api/trips/filter-values`
+}
+
+export const tripsControllerFilterValues = async (params: TripsControllerFilterValuesParams, options?: Parameters<typeof fetcher>[1]): Promise<TripFilterValuesEntity> => {
+
+  return fetcher<TripFilterValuesEntity>(getTripsControllerFilterValuesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTripsControllerFilterValuesQueryKey = (params?: TripsControllerFilterValuesParams,) => {
+    return [
+    `/api/trips/filter-values`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTripsControllerFilterValuesQueryOptions = <TData = Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError = unknown>(params: TripsControllerFilterValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTripsControllerFilterValuesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tripsControllerFilterValues>>> = ({ signal }) => tripsControllerFilterValues(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TripsControllerFilterValuesQueryResult = NonNullable<Awaited<ReturnType<typeof tripsControllerFilterValues>>>
+export type TripsControllerFilterValuesQueryError = unknown
+
+
+export function useTripsControllerFilterValues<TData = Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError = unknown>(
+ params: TripsControllerFilterValuesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerFilterValues>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerFilterValues>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerFilterValues<TData = Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError = unknown>(
+ params: TripsControllerFilterValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerFilterValues>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerFilterValues>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerFilterValues<TData = Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError = unknown>(
+ params: TripsControllerFilterValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTripsControllerFilterValues<TData = Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError = unknown>(
+ params: TripsControllerFilterValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerFilterValues>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTripsControllerFilterValuesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getTripsControllerGetPublicUrl = (ref: string,
     params?: TripsControllerGetPublicParams,) => {
   const normalizedParams = new URLSearchParams();
 

@@ -3,6 +3,7 @@ import { ClientsControllerListExcludeType, ClientsControllerListType, useClients
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
 import { FilterField } from '@/components/filter-field'
+import { TripValueFilter } from '@/components/trip-value-filter'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -105,21 +106,23 @@ export function CustomerFiltersBar({
       </FilterField>
 
       <FilterField label="Ref/PO" htmlFor="inv-cust-ref-po" className="w-40">
-        <Input
+        <TripValueFilter
           id="inv-cust-ref-po"
-          className="w-full"
-          placeholder="Search ref/PO…"
+          field="refPo"
+          category="all"
           value={filters.refPo}
-          onChange={(e) => set('refPo', e.target.value)}
+          onChange={(v) => set('refPo', v)}
+          placeholder="Search ref/PO…"
         />
       </FilterField>
       <FilterField label="Passenger" htmlFor="inv-cust-passenger" className="w-40">
-        <Input
+        <TripValueFilter
           id="inv-cust-passenger"
-          className="w-full"
-          placeholder="Search passenger…"
+          field="passenger"
+          category="all"
           value={filters.passenger}
-          onChange={(e) => set('passenger', e.target.value)}
+          onChange={(v) => set('passenger', v)}
+          placeholder="Search passenger…"
         />
       </FilterField>
 

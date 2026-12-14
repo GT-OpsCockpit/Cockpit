@@ -36,12 +36,11 @@ export function BookingsPage() {
   // alone: the legacy's baseVisibility never applied to
   // Invoicing/Events/Planning.
   //
-  // The two free-text boxes are debounced so a query goes out once the
+  // The free-text box is debounced so a query goes out once the
   // dispatcher stops typing rather than per keystroke — same delay the
   // request-on-demand pickers use.
   const search = useDebouncedValue(filters.search, SEARCH_DEBOUNCE_MS)
-  const passenger = useDebouncedValue(filters.passenger, SEARCH_DEBOUNCE_MS)
-  const trips = useTripsControllerList(boardView({ ...filters, search, passenger }))
+  const trips = useTripsControllerList(boardView({ ...filters, search }))
   const [dispatchTarget, setDispatchTarget] = useState<TripEntity | null>(null)
   const [editTarget, setEditTarget] = useState<TripEntity | null>(null)
   const [assignTarget, setAssignTarget] = useState<TripEntity | null>(null)
