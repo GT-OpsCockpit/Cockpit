@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { EmailInput } from '@/components/email-input'
+import { FormSectionTitle } from '@/components/form-section'
 import { PhoneInput } from '@/components/phone-input'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -75,7 +76,7 @@ export function ClientContactsList({
 
   return (
     <div className="grid gap-3">
-      <h3 className="text-sm font-medium">Points of contact</h3>
+      <FormSectionTitle>Points of contact</FormSectionTitle>
       {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
 
       {contacts.length > 0 && (

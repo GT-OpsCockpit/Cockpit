@@ -4,6 +4,7 @@ import { CUSTOMER_TYPES } from '@cockpit/shared'
 import { SearchCombobox } from '@/components/search-combobox'
 import { AreaField } from '@/components/area-field'
 import { EmailInput } from '@/components/email-input'
+import { FormSection } from '@/components/form-section'
 import { useCountryOptions } from '@/hooks/use-country-options'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -30,13 +31,13 @@ export function ClientFormFields({
 
   return (
     <fieldset disabled={disabled} className="contents">
-      <div className="grid gap-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid gap-6">
+        <FormSection title="Account">
           <FormField
             control={form.control}
             name="clientType"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
                 <FormLabel>Account type</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange} disabled={typeLocked}>
                   <FormControl>
@@ -54,37 +55,35 @@ export function ClientFormFields({
               </FormItem>
             )}
           />
-          {(
-            <FormField
-              control={form.control}
-              name="customerType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Customer type</FormLabel>
-                  <Select value={field.value || undefined} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select a customer type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {CUSTOMER_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
+          <FormField
+            control={form.control}
+            name="customerType"
+            render={({ field }) => (
+              <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
+                <FormLabel>Customer type</FormLabel>
+                <Select value={field.value || undefined} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select a customer type" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {CUSTOMER_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {type}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="billing"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
                 <FormLabel>Payment</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
@@ -101,16 +100,43 @@ export function ClientFormFields({
               </FormItem>
             )}
           />
-        </div>
-
-        {isIndividual && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {isIndividual && (
+            <>
+              <FormField
+                control={form.control}
+                name="contactFirstName"
+                render={({ field }) => (
+                  <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
+                    <FormLabel>First name</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="contactLastName"
+                render={({ field }) => (
+                  <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
+                    <FormLabel>Last name</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
+          {(isCompany || isEvent) && (
             <FormField
               control={form.control}
-              name="contactFirstName"
+              name="company"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>First name</FormLabel>
+                <FormItem className="col-span-6 sm:col-span-4 lg:col-span-8">
+                  <FormLabel>{isEvent ? 'Event name' : 'Company name'}</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
@@ -118,45 +144,31 @@ export function ClientFormFields({
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="contactLastName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Last name</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        )}
-
-        {(isCompany || isEvent) && (
+          )}
           <FormField
             control={form.control}
-            name="company"
+            name="acronym"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{isEvent ? 'Event name' : 'Company name'}</FormLabel>
+              <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
+                <FormLabel>Acronym</FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
+                {/* The 4-character cap (restored 2026-08-29) had nowhere to
+                    report itself, so a longer acronym made Create do nothing. */}
                 <FormMessage />
               </FormItem>
             )}
           />
-        )}
+        </FormSection>
 
         {isEvent && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FormSection title="Event">
             <FormField
               control={form.control}
               name="eventCountry"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="col-span-6 sm:col-span-3">
                   <FormLabel>Event country</FormLabel>
                   <FormControl>
                     <SearchCombobox
@@ -182,7 +194,7 @@ export function ClientFormFields({
               control={form.control}
               name="eventArea"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="col-span-6 sm:col-span-3">
                   <FormLabel>Event area</FormLabel>
                   <FormControl>
                     <AreaField countryCode={eventCountry} value={field.value ?? ''} onChange={field.onChange} />
@@ -195,7 +207,7 @@ export function ClientFormFields({
               control={form.control}
               name="eventStartDate"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="col-span-6 sm:col-span-3">
                   <FormLabel>Start date</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} />
@@ -208,7 +220,7 @@ export function ClientFormFields({
               control={form.control}
               name="eventEndDate"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="col-span-6 sm:col-span-3">
                   <FormLabel>End date</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} />
@@ -217,54 +229,15 @@ export function ClientFormFields({
                 </FormItem>
               )}
             />
-          </div>
+          </FormSection>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <FormField
-            control={form.control}
-            name="acronym"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Acronym</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                {/* The 4-character cap (restored 2026-08-29) had nowhere to
-                    report itself, so a longer acronym made Create do nothing. */}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="refPoOther"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Ref. / PO / Other</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="vatNumber"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>VAT number</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
+        <FormSection title="Emails">
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-6 sm:col-span-3 lg:col-span-6">
                 <FormLabel>Email</FormLabel>
                 <FormControl>
                   <EmailInput value={field.value ?? ''} onChange={field.onChange} />
@@ -278,24 +251,48 @@ export function ClientFormFields({
             control={form.control}
             name="accountingEmail"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-6 sm:col-span-3 lg:col-span-6">
                 <FormLabel>Accounting email</FormLabel>
                 <FormControl>
                   <EmailInput value={field.value ?? ''} onChange={field.onChange} />
                 </FormControl>
-                <FormDescription>Invoices only. Left empty, they go to the main email.</FormDescription>
+                <FormDescription>Invoices only. If empty, they go to the main email.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
-        </div>
+        </FormSection>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <FormSection title="Billing details">
+          <FormField
+            control={form.control}
+            name="vatNumber"
+            render={({ field }) => (
+              <FormItem className="col-span-6 sm:col-span-3 lg:col-span-6">
+                <FormLabel>VAT number</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="refPoOther"
+            render={({ field }) => (
+              <FormItem className="col-span-6 sm:col-span-3 lg:col-span-6">
+                <FormLabel>Ref. / PO / Other</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="address"
             render={({ field }) => (
-              <FormItem className="lg:col-span-2">
+              <FormItem className="col-span-6 lg:col-span-12">
                 <FormLabel>Address</FormLabel>
                 <FormControl>
                   <Input {...field} />
@@ -307,7 +304,7 @@ export function ClientFormFields({
             control={form.control}
             name="postalCode"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-2 lg:col-span-3">
                 <FormLabel>Postal code</FormLabel>
                 <FormControl>
                   <Input {...field} />
@@ -319,7 +316,7 @@ export function ClientFormFields({
             control={form.control}
             name="city"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-4 lg:col-span-5">
                 <FormLabel>City</FormLabel>
                 <FormControl>
                   <Input {...field} />
@@ -327,26 +324,25 @@ export function ClientFormFields({
               </FormItem>
             )}
           />
-        </div>
-
-        <FormField
-          control={form.control}
-          name="countryCode"
-          render={({ field }) => (
-            <FormItem className="max-w-xs">
-              <FormLabel>Country</FormLabel>
-              <FormControl>
-                <SearchCombobox
-                  value={field.value ?? ''}
-                  onChange={field.onChange}
-                  options={countryOptions}
-                  placeholder="Country…"
-                  searchPlaceholder="Search country…"
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+          <FormField
+            control={form.control}
+            name="countryCode"
+            render={({ field }) => (
+              <FormItem className="col-span-6 lg:col-span-4">
+                <FormLabel>Country</FormLabel>
+                <FormControl>
+                  <SearchCombobox
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    options={countryOptions}
+                    placeholder="Country…"
+                    searchPlaceholder="Search country…"
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        </FormSection>
       </div>
     </fieldset>
   )

@@ -24,5 +24,6 @@ export const UpdateClientDtoCustomerType = {
   Luxury_Maison_Fashion: 'Luxury Maison Fashion',
   Private_Jet_Company: 'Private Jet Company',
   Airline: 'Airline',
+  Limo_company: 'Limo company',
   Company: 'Company',
 } as const;

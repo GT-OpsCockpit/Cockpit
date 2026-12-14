@@ -61,13 +61,10 @@ export function ClientEditDialog({
       }
     >
       {!canEdit && <PermissionWarning>Editing an account requires the Admin role.</PermissionWarning>}
-      <ClientFormFields form={record.form} disabled={!canEdit} />
-      {client && (
-        <>
-          <div className="border-t" />
-          <ClientContactsSection clientRef={client.ref} />
-        </>
-      )}
+      <div className="grid gap-6">
+        <ClientFormFields form={record.form} disabled={!canEdit} />
+        {client && <ClientContactsSection clientRef={client.ref} />}
+      </div>
     </RecordFormDialog>
   )
 }

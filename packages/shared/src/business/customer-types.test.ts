@@ -12,6 +12,7 @@ describe('customer types', () => {
       'Luxury Maison Fashion',
       'Private Jet Company',
       'Airline',
+      'Limo company',
       'Company',
     ])
     expect(DEFAULT_CUSTOMER_TYPE).toBe('Private Jet Company')

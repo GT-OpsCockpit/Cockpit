@@ -59,7 +59,7 @@ export function PermanentDeleteAction({
 
   return (
     <>
-      <Button type="button" variant="ghost" className="text-destructive mr-auto" onClick={() => setConfirming(true)}>
+      <Button type="button" variant="ghost" className="text-destructive order-first mr-auto" onClick={() => setConfirming(true)}>
         <Trash2 className="size-3.5" />
         Delete permanently
       </Button>

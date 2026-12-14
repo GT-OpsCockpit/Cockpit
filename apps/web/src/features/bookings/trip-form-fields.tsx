@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ChangeEvent, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ChangeEvent } from 'react'
 import { toast } from 'sonner'
 import { CalendarDays, CircleCheck, Clock, Eye, Folder, Info, MapPin, Plane, TriangleAlert, User, ArrowLeftRight } from 'lucide-react'
 import { useFormState, type UseFormReturn } from 'react-hook-form'
@@ -55,6 +55,7 @@ import { NAMEBOARD_BUTTON_WIDTH, NameboardLogoButton } from './nameboard-logo-bu
 
 const NAMEBOARD_LOCKED_HINT = 'The nameboard applies to a pickup at an airport or a train station.'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
+import { FormSection } from '@/components/form-section'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
 import { clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
 import { partnerCarFits, partnerServesBooking, type BookingEnd } from './partner-zone'
@@ -1564,24 +1565,6 @@ export function TripFormFields({
     </>
   )
 }
-
-/**
- * One business group of the booking form. Each owns its own 12-column grid, so
- * a conditional field appearing (Nb H, DO, Partner, the flight block) only
- * reflows its own section instead of shifting every field below it — which is
- * what the previous flat list of six sibling grids did.
- */
-function FormSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-3">
-      <h3 className="text-muted-foreground border-b pb-1.5 text-xs font-semibold tracking-wider uppercase">
-        {title}
-      </h3>
-      <div className="grid grid-cols-6 items-start gap-x-4 gap-y-3 lg:grid-cols-12">{children}</div>
-    </section>
-  )
-}
-
 
 function LocationField({
   form,

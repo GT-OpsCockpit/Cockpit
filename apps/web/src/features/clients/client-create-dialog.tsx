@@ -84,7 +84,6 @@ export function ClientCreateDialog() {
         submitLabel="Create"
       >
         <ClientFormFields form={record.form} />
-        <div className="border-t" />
         <ClientContactsList
           contacts={contacts}
           hint="Saved together with the account."

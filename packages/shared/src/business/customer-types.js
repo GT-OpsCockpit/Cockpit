@@ -11,6 +11,7 @@ export const CUSTOMER_TYPES = [
   'Luxury Maison Fashion',
   'Private Jet Company',
   'Airline',
+  'Limo company',
   'Company',
 ];
 
