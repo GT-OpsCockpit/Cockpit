@@ -27,10 +27,11 @@ export function LiveClock() {
 
   const paris = now.setZone('Europe/Paris').setLocale('en-GB')
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const local = now.setLocale('en-GB')
+  // Read from that same zone, so the time shown and the city beside it can't disagree.
+  const local = now.setZone(localZone).setLocale('en-GB')
   // A zone that keeps Paris time right now (Rome, Berlin…) has nothing to add
   // under the Paris line: two identical clocks would only be noise.
-  const isParisZone = localZone === 'Europe/Paris' || local.offset === paris.offset
+  const isParisZone = local.offset === paris.offset
   // "Europe/Berlin" -> "Berlin" — good enough for a small hint label; falls
   // back to the raw IANA name for zones without a "/" (e.g. "UTC").
   const localCity = localZone.split('/').at(-1)?.replace(/_/g, ' ') ?? localZone
