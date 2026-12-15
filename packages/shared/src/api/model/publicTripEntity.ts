@@ -32,5 +32,17 @@ export interface PublicTripEntity {
   vehicleTypeName: string | null;
   /** @nullable */
   instructions: string | null;
+  /** @nullable */
+  pickupIata: string | null;
+  /** @nullable */
+  flightNumber: string | null;
+  /** @nullable */
+  tailNbr: string | null;
+  /** @nullable */
+  trainNumber: string | null;
+  /** @nullable */
+  nameboard: string | null;
+  /** @nullable */
+  nameboardUrl: string | null;
   steps: TripStepEntity[];
 }

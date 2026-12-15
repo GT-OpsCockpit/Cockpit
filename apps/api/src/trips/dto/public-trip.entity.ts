@@ -6,7 +6,8 @@ import { TripStepEntity } from './trip.entity';
  * without a session, so it never carries price/VAT/billing or the full
  * client/driver records, only what the legacy's own public pages exposed
  * (see chauffeur.html/dashboard.html). `pocName`/`pocPhone`/`instructions`
- * are only populated for the driver view (see toPublicTrip in
+ * and the flight/train/nameboard details are only populated for the driver
+ * view (the driver link, and the driver app's trip list) (see toPublicTrip in
  * public-trip.mapper.ts) — null for the track view, same as legacy.
  */
 export class PublicTripEntity {
@@ -26,6 +27,12 @@ export class PublicTripEntity {
   dropoffLocation: string | null;
   vehicleTypeName: string | null;
   instructions: string | null;
+  pickupIata: string | null;
+  flightNumber: string | null;
+  tailNbr: string | null;
+  trainNumber: string | null;
+  nameboard: string | null;
+  nameboardUrl: string | null;
   steps: TripStepEntity[];
 }
 

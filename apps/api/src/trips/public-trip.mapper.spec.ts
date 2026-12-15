@@ -14,6 +14,12 @@ const BASE: TripForPublicView = {
   dropoffLocation: 'Hotel Negresco',
   instructions: 'Ring twice',
   vehicleType: { name: 'Business' },
+  pickupIata: 'NCE',
+  flightNumber: 'BA342',
+  tailNbr: null,
+  trainNumber: null,
+  nameboard: 'Ms Olivia SMITH',
+  nameboardUrl: '/uploads/nameboards/sign.png',
   client: {
     ref: 'CI1',
     company: null,
@@ -89,5 +95,29 @@ describe('toPublicTrip', () => {
     const driverView = toPublicTrip(BASE, true);
     expect(driverView.pocName).toBe('Marc Dubois');
     expect(driverView.instructions).toBe('Ring twice');
+  });
+
+  it('gives the flight, train and nameboard details to the driver view only', () => {
+    const driverView = toPublicTrip(BASE, true);
+    expect(driverView).toMatchObject({
+      pickupIata: 'NCE',
+      flightNumber: 'BA342',
+      tailNbr: null,
+      trainNumber: null,
+      nameboard: 'Ms Olivia SMITH',
+      nameboardUrl: '/uploads/nameboards/sign.png',
+    });
+
+    const track = toPublicTrip(BASE, false);
+    for (const field of [
+      'pickupIata',
+      'flightNumber',
+      'tailNbr',
+      'trainNumber',
+      'nameboard',
+      'nameboardUrl',
+    ] as const) {
+      expect(track[field]).toBeNull();
+    }
   });
 });

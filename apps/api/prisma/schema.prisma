@@ -194,6 +194,34 @@ model Driver {
   trips          Trip[]                @relation("AssignedDriver")
   partnerTrips   Trip[]                @relation("PartnerDriver")
   fleetReserved  FleetVehicle?         @relation("ReservedForDriver")
+  appOtpCodes    DriverOtpCode[]
+  appSessions    DriverSession[]
+}
+
+/// Sign-in codes of the driver app (docs/feature-requests/driver-app-sign-in.md).
+/// Unlike staff OtpCode, a used-up code is expired rather than deleted, so the
+/// rows of the last hour also count how many codes a driver was sent.
+model DriverOtpCode {
+  id        String   @id @default(cuid())
+  driverId  String
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([driverId, createdAt])
+}
+
+/// A driver signed in on a phone; `id` is the random Bearer token the app keeps.
+model DriverSession {
+  id        String   @id
+  driverId  String
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([driverId])
 }
 
 /**

@@ -149,6 +149,9 @@ import {
   needsTravelTime,
 } from './estimated-end.util';
 
+/** How far back the driver app lists completed trips. */
+const DRIVER_APP_HISTORY_MS = 30 * 24 * 60 * 60 * 1000;
+
 const TRIP_INCLUDE = {
   client: true,
   driver: true,
@@ -286,34 +289,65 @@ export class TripsService {
   ): Promise<PublicTripEntity> {
     const trip = await this.findByRefOrThrow(ref);
     const assigned = trip.driverId || trip.partnerId;
-    if (
-      viewerIsDriver &&
-      assigned &&
-      !trip.steps.some((s) => s.step === TripStepKind.RECEIVED)
-    ) {
-      const missingTransmitted = !trip.steps.some(
-        (s) => s.step === TripStepKind.TRANSMITTED,
-      );
-      // skipDuplicates: two near-simultaneous opens of the driver link (React
-      // StrictMode's double effect-invoke in dev reliably triggers this, and
-      // nothing stops it happening for real with a flaky connection) can both
-      // read "RECEIVED not yet present" and race to insert it — @@unique on
-      // (tripId, step) then throws P2002 for the loser instead of the 200 it
-      // should still get, since the desired end state (stamped) holds either
-      // way.
-      await this.prisma.tripStep.createMany({
-        data: [
-          ...(missingTransmitted
-            ? [{ tripId: trip.id, step: TripStepKind.TRANSMITTED }]
-            : []),
-          { tripId: trip.id, step: TripStepKind.RECEIVED },
-        ],
-        skipDuplicates: true,
-      });
-      this.realtime.emitTripChanged(ref);
+    if (viewerIsDriver && assigned && (await this.markReceived([trip]))) {
       return toPublicTrip(await this.findByRefOrThrow(ref), viewerIsDriver);
     }
     return toPublicTrip(trip, viewerIsDriver);
+  }
+
+  /**
+   * The driver app's "My trips": the driver's own trips once sent to them
+   * (Transmitted), not cancelled, from 30 days back — marked Received now
+   * that the driver has them in front of them, as opening the driver link
+   * does. See docs/feature-requests/driver-app-sign-in.md.
+   */
+  async listForDriver(driverId: string): Promise<PublicTripEntity[]> {
+    const query = {
+      where: {
+        driverId,
+        assignmentCancelled: false,
+        pickupAt: { gte: new Date(Date.now() - DRIVER_APP_HISTORY_MS) },
+        steps: { some: { step: TripStepKind.TRANSMITTED } },
+      },
+      include: TRIP_INCLUDE,
+      orderBy: { pickupAt: 'asc' as const },
+    };
+    let trips = await this.prisma.trip.findMany(query);
+    if (await this.markReceived(trips)) {
+      trips = await this.prisma.trip.findMany(query);
+    }
+    return trips.map((trip) => toPublicTrip(trip, true));
+  }
+
+  /**
+   * Stamps Received (and Transmitted, if the trip skipped it) on the trips
+   * the driver now has in front of them. Returns whether anything changed.
+   */
+  private async markReceived(
+    trips: { id: string; ref: string; steps: { step: TripStepKind }[] }[],
+  ): Promise<boolean> {
+    const unseen = trips.filter(
+      (t) => !t.steps.some((s) => s.step === TripStepKind.RECEIVED),
+    );
+    if (unseen.length === 0) return false;
+    // skipDuplicates: two near-simultaneous opens of the driver link (React
+    // StrictMode's double effect-invoke in dev reliably triggers this, and
+    // nothing stops it happening for real with a flaky connection) can both
+    // read "RECEIVED not yet present" and race to insert it — @@unique on
+    // (tripId, step) then throws P2002 for the loser instead of the 200 it
+    // should still get, since the desired end state (stamped) holds either
+    // way.
+    await this.prisma.tripStep.createMany({
+      data: unseen.flatMap((t) => [
+        ...(t.steps.some((s) => s.step === TripStepKind.TRANSMITTED)
+          ? []
+          : [{ tripId: t.id, step: TripStepKind.TRANSMITTED }]),
+        { tripId: t.id, step: TripStepKind.RECEIVED },
+      ]),
+      skipDuplicates: true,
+    });
+    for (const t of unseen) this.realtime.emitTripChanged(t.ref);
+    return true;
   }
 
   async create(dto: CreateTripDto): Promise<CreatedTripEntity> {

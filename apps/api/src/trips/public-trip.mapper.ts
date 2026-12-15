@@ -23,6 +23,12 @@ export interface TripForPublicView {
   dropoffLocation: string | null;
   instructions: string | null;
   vehicleType: { name: string } | null;
+  pickupIata: string | null;
+  flightNumber: string | null;
+  tailNbr: string | null;
+  trainNumber: string | null;
+  nameboard: string | null;
+  nameboardUrl: string | null;
   client: {
     ref: string;
     company: string | null;
@@ -63,6 +69,13 @@ export function toPublicTrip(
     pickupLocation: trip.pickupLocation,
     dropoffLocation: trip.dropoffLocation,
     vehicleTypeName: trip.vehicleType?.name ?? null,
+    // What the driver needs at the pickup; the passenger's track view has no use for it.
+    pickupIata: viewerIsDriver ? trip.pickupIata : null,
+    flightNumber: viewerIsDriver ? trip.flightNumber : null,
+    tailNbr: viewerIsDriver ? trip.tailNbr : null,
+    trainNumber: viewerIsDriver ? trip.trainNumber : null,
+    nameboard: viewerIsDriver ? trip.nameboard : null,
+    nameboardUrl: viewerIsDriver ? trip.nameboardUrl : null,
     steps: trip.steps,
   };
 }

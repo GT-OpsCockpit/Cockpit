@@ -34,5 +34,6 @@ import { ClientTrackController } from './client-track.controller';
     ClientTrackController,
   ],
   providers: [TripsService, TripRefService],
+  exports: [TripsService],
 })
 export class TripsModule {}
