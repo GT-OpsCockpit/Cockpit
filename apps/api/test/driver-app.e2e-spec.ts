@@ -151,9 +151,7 @@ describe('Driver app (e2e)', () => {
       .post('/api/driver-auth/request-code')
       .send({ email: 'nobody@example.com' })
       .expect(404);
-    expect((res.body as { error: string }).error).toMatch(
-      /No active driver/,
-    );
+    expect((res.body as { error: string }).error).toMatch(/No active driver/);
 
     const driver = await createDriver('gone@example.com');
     await request(server())
