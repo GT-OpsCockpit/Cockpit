@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { stepTimes } from './step-timeline'
 
-const at = (step: string, occurredAt: string) => ({ id: step, tripId: 't1', step, occurredAt }) as never
+const at = (step: string, occurredAt: string, lat: number | null = null, lng: number | null = null) =>
+  ({ id: step, tripId: 't1', step, occurredAt, lat, lng }) as never
 
 describe('stepTimes', () => {
   it('lists every step in order, timing only those reached', () => {
@@ -33,4 +34,19 @@ describe('stepTimes', () => {
     expect(sent.local).toBe('10/12 18:45')
     expect(sent.paris).toBeNull()
   })
+
+  it('links each driver step to where it was validated, and marks one without a position No GPS', () => {
+    const rows = stepTimes({
+      pickupAt: '2026-12-11T10:00:00.000Z',
+      timezone: 'Europe/Paris',
+      steps: [
+        at('TRANSMITTED', '2026-12-11T07:00:00.000Z'),
+        at('ACCEPTED', '2026-12-11T07:12:00.000Z', 43.6584, 7.2159),
+        at('ENROUTE', '2026-12-11T08:40:00.000Z'),
+      ],
+    })
+    // Sent is the dispatcher's: no GPS question there. Steps not reached: none either.
+    expect(rows.map((r) => r.gps)).toEqual([null, null, 'https://www.google.com/maps?q=43.6584,7.2159', 'none', null, null, null])
+  })
 })
+

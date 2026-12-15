@@ -60,7 +60,7 @@ export function baseDriver(overrides: Partial<DriverBaseEntity> = {}): DriverBas
 }
 
 export function step(step: TripStepEntityStep, occurredAt = '2026-01-01T00:00:00.000Z'): TripStepEntity {
-  return { id: `step-${step}`, tripId: 'trip-1', step, occurredAt }
+  return { id: `step-${step}`, tripId: 'trip-1', step, occurredAt, lat: null, lng: null }
 }
 
 export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {

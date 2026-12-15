@@ -4,6 +4,7 @@ import {
   Car,
   ContactRound,
   DollarSign,
+  MapPinned,
   PartyPopper,
   Plane,
   ReceiptText,
@@ -32,6 +33,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/bookings', label: 'Bookings', icon: Calendar },
   { to: '/planning', label: 'Planning', icon: CalendarClock },
+  { to: '/live-map', label: 'Live map', icon: MapPinned },
   { to: '/events', label: 'Events', icon: PartyPopper },
   { to: '/drivers', label: 'Drivers & Partners', icon: ContactRound },
   { to: '/vehicles', label: 'Vehicles', icon: Car },

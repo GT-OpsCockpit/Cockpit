@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { TripStepEntity } from './trip.entity';
 
 /**
@@ -33,6 +34,14 @@ export class PublicTripEntity {
   trainNumber: string | null;
   nameboard: string | null;
   nameboardUrl: string | null;
+  /**
+   * Driver view only: when the app sends the driver's position for this trip
+   * (once accepted) — docs/feature-requests/driver-gps-tracking.md.
+   */
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  trackingFrom: Date | null;
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  trackingUntil: Date | null;
   steps: TripStepEntity[];
 }
 

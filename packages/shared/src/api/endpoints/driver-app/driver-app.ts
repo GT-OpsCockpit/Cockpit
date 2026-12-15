@@ -6,21 +6,27 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  DriverPositionDto,
+  PositionTrackingEntity,
   PublicTripEntity
 } from '../../model';
 
@@ -140,3 +146,81 @@ export function useDriverAppControllerMyTrips<TData = Awaited<ReturnType<typeof 
 
 
 
+export const getDriverAppControllerPositionUrl = (ref: string,) => {
+
+
+
+
+  return `/api/driver-app/trips/${ref}/position`
+}
+
+/**
+ * @summary The phone's position during a mission; `tracking: false` tells the app to stop.
+ */
+export const driverAppControllerPosition = async (ref: string,
+    driverPositionDto: DriverPositionDto, options?: Parameters<typeof fetcher>[1]): Promise<PositionTrackingEntity> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return fetcher<PositionTrackingEntity>(getDriverAppControllerPositionUrl(ref),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(driverPositionDto)
+  }
+);}
+
+
+
+
+
+export const getDriverAppControllerPositionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof driverAppControllerPosition>>, TError,DriverAppControllerPositionMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof driverAppControllerPosition>>, TError,DriverAppControllerPositionMutationVariables, TContext> => {
+
+const mutationKey = ['driverAppControllerPosition'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof driverAppControllerPosition>>, DriverAppControllerPositionMutationVariables> = (props) => {
+          const {ref,data} = props ?? {};
+
+          return  driverAppControllerPosition(ref,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DriverAppControllerPositionMutationResult = NonNullable<Awaited<ReturnType<typeof driverAppControllerPosition>>>
+    export type DriverAppControllerPositionMutationBody = DriverPositionDto
+    export type DriverAppControllerPositionMutationError = unknown
+    export type DriverAppControllerPositionMutationVariables = {ref: string;data: DriverPositionDto}
+
+    /**
+ * @summary The phone's position during a mission; `tracking: false` tells the app to stop.
+ */
+export const useDriverAppControllerPosition = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof driverAppControllerPosition>>, TError,DriverAppControllerPositionMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof driverAppControllerPosition>>,
+        TError,
+        DriverAppControllerPositionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDriverAppControllerPositionMutationOptions(options), queryClient);
+    }

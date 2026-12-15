@@ -1,4 +1,4 @@
-import { clientDisplayName, driverLabel } from '@cockpit/shared';
+import { clientDisplayName, driverLabel, missionWindow } from '@cockpit/shared';
 import { TripStepEntity } from './dto/trip.entity';
 import { PublicTripEntity } from './dto/public-trip.entity';
 
@@ -76,6 +76,8 @@ export function toPublicTrip(
     trainNumber: viewerIsDriver ? trip.trainNumber : null,
     nameboard: viewerIsDriver ? trip.nameboard : null,
     nameboardUrl: viewerIsDriver ? trip.nameboardUrl : null,
+    trackingFrom: viewerIsDriver ? missionWindow(trip.pickupAt).from : null,
+    trackingUntil: viewerIsDriver ? missionWindow(trip.pickupAt).until : null,
     steps: trip.steps,
   };
 }
@@ -122,6 +124,8 @@ export function toCancelledTrip(card: CancelledTripCard): PublicTripEntity {
     trainNumber: null,
     nameboard: null,
     nameboardUrl: null,
+    trackingFrom: null,
+    trackingUntil: null,
     steps: [],
   };
 }

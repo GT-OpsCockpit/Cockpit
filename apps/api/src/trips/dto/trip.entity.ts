@@ -16,6 +16,11 @@ export class TripStepEntity {
   tripId: string;
   step: TripStepKind;
   occurredAt: Date;
+  /** Where the driver was when validating the step; null = "No GPS". */
+  @ApiProperty({ type: 'number', nullable: true })
+  lat: number | null;
+  @ApiProperty({ type: 'number', nullable: true })
+  lng: number | null;
 }
 
 /** FleetVehicle as embedded on a Trip — only its `category` relation is included, unlike the fleet-vehicles module's own endpoints. */

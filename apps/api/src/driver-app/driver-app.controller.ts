@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { DriverPositionDto } from '../trips/dto/gps.dto';
+import { PositionTrackingEntity } from '../trips/dto/live-map.entity';
 import { Public } from '../common/decorators/public.decorator';
 import { TripsService } from '../trips/trips.service';
 import { PublicTripEntity } from '../trips/dto/public-trip.entity';
@@ -50,5 +52,15 @@ export class DriverAppController {
     @CurrentDriver() driver: AuthenticatedDriver,
   ): Promise<PublicTripEntity[]> {
     return this.trips.listForDriver(driver.id);
+  }
+
+  /** The phone's position during a mission; `tracking: false` tells the app to stop. */
+  @Post('trips/:ref/position')
+  position(
+    @CurrentDriver() driver: AuthenticatedDriver,
+    @Param('ref') ref: string,
+    @Body() dto: DriverPositionDto,
+  ): Promise<PositionTrackingEntity> {
+    return this.trips.appPosition(driver.id, ref, dto);
   }
 }

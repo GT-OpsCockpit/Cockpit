@@ -119,7 +119,14 @@ import type {
   TripFilterValuesQueryDto,
 } from './dto/trip-filter-values.dto';
 import { ListTripsQueryDto } from './dto/list-trips-query.dto';
-import { CancellationFee, TripStepKind } from '../../generated/prisma/enums';
+import {
+  CancellationFee,
+  PositionSource,
+  TripStepKind,
+} from '../../generated/prisma/enums';
+import { DriverPositionsService } from './driver-positions.service';
+import { DriverPositionDto, GpsPointDto } from './dto/gps.dto';
+import { PositionEntity, PositionTrackingEntity } from './dto/live-map.entity';
 import {
   TripEntity,
   CreatedTripEntity,
@@ -245,6 +252,7 @@ export class TripsService {
     private readonly partnerMailer: PartnerMailerService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
     private readonly geo: GeoService,
+    private readonly positions: DriverPositionsService,
   ) {}
 
   list(query: ListTripsQueryDto): Promise<TripEntity[]> {
@@ -1303,6 +1311,7 @@ export class TripsService {
   async notify(
     ref: string,
     step: DriverStep,
+    point: GpsPointDto = {},
   ): Promise<PublicTripActionResponseEntity> {
     const trip = await this.findByRefOrThrow(ref);
     if (trip.assignmentCancelled) {
@@ -1313,7 +1322,7 @@ export class TripsService {
 
     const messageKey = STEP_MESSAGE_KEY[step];
     if (!trip.tracking || !messageKey) {
-      await this.stampStep(trip.id, TripStepKind[step]);
+      await this.stampStep(trip.id, TripStepKind[step], point);
       this.realtime.emitTripChanged(ref);
       return {
         ok: true,
@@ -1328,7 +1337,7 @@ export class TripsService {
     } catch (err) {
       throw new InternalServerErrorException((err as Error).message);
     }
-    await this.stampStep(trip.id, TripStepKind[step]);
+    await this.stampStep(trip.id, TripStepKind[step], point);
     this.realtime.emitTripChanged(ref);
     return {
       ok: true,
@@ -1711,12 +1720,59 @@ export class TripsService {
     return fleetVehicle;
   }
 
-  private async stampStep(tripId: string, step: TripStepKind): Promise<void> {
+  /** Records (or re-dates) a step, with where the driver was when there is a point. */
+  private async stampStep(
+    tripId: string,
+    step: TripStepKind,
+    point: GpsPointDto = {},
+  ): Promise<void> {
+    const where =
+      point.lat !== undefined && point.lng !== undefined
+        ? { lat: point.lat, lng: point.lng }
+        : { lat: null, lng: null };
     await this.prisma.tripStep.upsert({
       where: { tripId_step: { tripId, step } },
-      create: { tripId, step },
-      update: { occurredAt: new Date() },
+      create: { tripId, step, ...where },
+      update: { occurredAt: new Date(), ...where },
     });
+  }
+
+  /**
+   * A position from the driver app for one of the signed-in driver's trips;
+   * stored only during the mission (see DriverPositionsService.record).
+   */
+  async appPosition(
+    driverId: string,
+    ref: string,
+    dto: DriverPositionDto,
+  ): Promise<PositionTrackingEntity> {
+    const trip = await this.prisma.trip.findFirst({
+      where: {
+        ref,
+        OR: [{ driverId }, { partnerId: driverId }],
+        assignmentCancelled: false,
+      },
+      include: { steps: true },
+    });
+    if (!trip) throw new NotFoundException(`Trip ${ref} not found`);
+    const locationOff = dto.locationOff ?? false;
+    if (!locationOff && (dto.lat === undefined || dto.lng === undefined)) {
+      throw new BadRequestException('lat and lng are required');
+    }
+    return {
+      tracking: await this.positions.record(
+        trip,
+        dto,
+        locationOff,
+        PositionSource.APP,
+      ),
+    };
+  }
+
+  /** The driver's trail on a booking, for the booking page. */
+  async trail(ref: string): Promise<PositionEntity[]> {
+    const trip = await this.findByRefOrThrow(ref);
+    return this.positions.trail(trip.id);
   }
 
   /**
@@ -2355,12 +2411,6 @@ export class TripsService {
     };
   }
 
-  /** Live positions of chauffeurs behind a tracking link — memory only, lost on restart. */
-  private readonly chauffeurPositions = new Map<
-    string,
-    { lat: number; lng: number; at: Date }
-  >();
-
   private async chauffeurTrip(ref: string, token: string) {
     const trip = await this.prisma.trip.findUnique({
       where: { ref },
@@ -2444,6 +2494,7 @@ export class TripsService {
     ref: string,
     token: string,
     step: string,
+    point: GpsPointDto = {},
   ): Promise<boolean> {
     const trip = await this.chauffeurTrip(ref, token);
     if (!trip) return false;
@@ -2451,7 +2502,7 @@ export class TripsService {
       throw new BadRequestException('Unknown step');
     }
     try {
-      await this.notify(ref, step as DriverStep);
+      await this.notify(ref, step as DriverStep, point);
     } catch (err) {
       // The chauffeur's tap must count even when the WhatsApp to the booking's
       // contact cannot go out (no number, messaging not configured): record the
@@ -2459,23 +2510,23 @@ export class TripsService {
       this.logger.warn(
         `Chauffeur step ${step} on ${ref}: contact not notified (${(err as Error).message})`,
       );
-      await this.stampStep(trip.id, TripStepKind[step as DriverStep]);
+      await this.stampStep(trip.id, TripStepKind[step as DriverStep], point);
       this.realtime.emitTripChanged(ref);
     }
-    if (step === 'DROPPED') this.chauffeurPositions.delete(ref);
     return true;
   }
 
+  /** A position from the partner chauffeur page: stored during the mission only, the page is told nothing. */
   async chauffeurPosition(
     ref: string,
     token: string,
-    lat: number,
-    lng: number,
+    point: GpsPointDto,
   ): Promise<boolean> {
     const trip = await this.chauffeurTrip(ref, token);
     if (!trip) return false;
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return true;
-    this.chauffeurPositions.set(ref, { lat, lng, at: new Date() });
+    if (point.lat !== undefined && point.lng !== undefined) {
+      await this.positions.record(trip, point, false, PositionSource.LINK);
+    }
     return true;
   }
 

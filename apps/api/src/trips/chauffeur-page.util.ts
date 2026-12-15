@@ -1,3 +1,4 @@
+import { POSITION_INTERVAL_MS } from '@cockpit/shared';
 import { escapeHtml } from './partner-link.util';
 
 export type ChauffeurStep =
@@ -43,6 +44,7 @@ export function chauffeurPage(view: ChauffeurView, token: string): string {
     pickupMaps: mapsDirectionsUrl(view.pickup),
     dropoffMaps: view.dropoff ? mapsDirectionsUrl(view.dropoff) : null,
     flow: CHAUFFEUR_FLOW,
+    intervalMs: POSITION_INTERVAL_MS,
   }).replace(/</g, '\\u003c');
   const top = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking ${escapeHtml(view.ref)}</title><style>
 body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;color:#111}
@@ -61,12 +63,14 @@ ${row('Pickup time', view.pickupTime)}${row('Passenger', view.passenger + (view.
   // Cancelled: the details stay for reference, with nothing left to do.
   if (view.cancelled) return `${top}</div></body></html>`;
   return `${top}<div id="actions"></div><div id="err"></div>
-<p class="note">While this page stays open, your position is shared with the dispatch team from the first button until the job is completed. Please allow location access when your browser asks.</p>
+<p class="note">While this page stays open, your position is shared with the dispatch team from 2 hours before pickup, once you have confirmed, until the job is completed. It is also recorded with each step. Please allow location access when your browser asks.</p>
 </div><script>
 const D=${data};let watchId=null,lastSent=0;
 function send(path,body){return fetch(D.base+path+'?t='+encodeURIComponent(D.token),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
 function startWatch(){if(watchId!==null||!navigator.geolocation)return;
-watchId=navigator.geolocation.watchPosition(p=>{const n=Date.now();if(n-lastSent<10000)return;lastSent=n;send('/position',{lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}).catch(()=>{})},()=>{},{enableHighAccuracy:true,maximumAge:5000})}
+watchId=navigator.geolocation.watchPosition(p=>{const n=Date.now();if(n-lastSent<D.intervalMs)return;lastSent=n;send('/position',{lat:p.coords.latitude,lng:p.coords.longitude}).catch(()=>{})},()=>{},{enableHighAccuracy:true,maximumAge:5000})}
+// Where the phone is now, for the step about to be sent; nothing when refused or too slow ("No GPS").
+function here(){return new Promise(ok=>{if(!navigator.geolocation)return ok({});navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),()=>ok({}),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})})}
 function stopWatch(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}
 function render(){const box=document.getElementById('actions');box.innerHTML='';
 const next=D.flow.find(f=>!D.done.includes(f.step));
@@ -74,7 +78,7 @@ if(D.done.includes('ACCEPTED')&&!D.done.includes('ARRIVED')){const a=document.cr
 if(D.done.includes('ARRIVED')&&!D.done.includes('DROPPED')&&D.dropoffMaps){const a=document.createElement('a');a.className='btn maps';a.target='_blank';a.href=D.dropoffMaps;a.textContent='Open drop-off in Google Maps';box.appendChild(a)}
 if(next){const b=document.createElement('button');b.className='btn';b.textContent=next.label;b.onclick=async()=>{b.disabled=true;document.getElementById('err').textContent='';
 if(next.step==='ACCEPTED'||D.done.includes('ACCEPTED'))startWatch();
-try{const r=await send('/step',{step:next.step});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||(j.error&&j.error.message)||('Error '+r.status))}D.done.push(next.step);if(next.step==='DROPPED')stopWatch();render()}catch(e){document.getElementById('err').textContent=e.message;b.disabled=false}};box.appendChild(b)}
+try{const pos=await here();const r=await send('/step',{step:next.step,...pos});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||j.message||('Error '+r.status))}D.done.push(next.step);if(next.step==='DROPPED')stopWatch();render()}catch(e){document.getElementById('err').textContent=e.message;b.disabled=false}};box.appendChild(b)}
 else{const t=document.createElement('div');t.className='thanks';t.textContent='Thank you';box.appendChild(t)}}
 if(D.done.includes('ACCEPTED')&&!D.done.includes('DROPPED'))startWatch();
 render();

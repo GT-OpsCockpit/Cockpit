@@ -1,3 +1,4 @@
+import { ChauffeurStepDto, GpsPointDto } from './dto/gps.dto';
 import {
   Body,
   Controller,
@@ -154,9 +155,16 @@ export class ChauffeurTrackingController {
   async step(
     @Param('ref') ref: string,
     @Query('t') token = '',
-    @Body() body: { step?: string },
+    @Body() body: ChauffeurStepDto,
   ): Promise<{ ok: true }> {
-    if (!(await this.tripsService.chauffeurStep(ref, token, body?.step ?? '')))
+    if (
+      !(await this.tripsService.chauffeurStep(
+        ref,
+        token,
+        body.step ?? '',
+        body,
+      ))
+    )
       throw new NotFoundException('This link is no longer valid');
     return { ok: true };
   }
@@ -166,16 +174,9 @@ export class ChauffeurTrackingController {
   async position(
     @Param('ref') ref: string,
     @Query('t') token = '',
-    @Body() body: { lat?: number; lng?: number },
+    @Body() body: GpsPointDto,
   ): Promise<{ ok: true }> {
-    if (
-      !(await this.tripsService.chauffeurPosition(
-        ref,
-        token,
-        Number(body?.lat),
-        Number(body?.lng),
-      ))
-    )
+    if (!(await this.tripsService.chauffeurPosition(ref, token, body)))
       throw new NotFoundException('This link is no longer valid');
     return { ok: true };
   }

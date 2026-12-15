@@ -29,6 +29,7 @@ import { UpdateTripDto } from './dto/update-trip.dto';
 import { AssignTripDto } from './dto/assign-trip.dto';
 import { CancelAssignmentDto } from './dto/cancel-assignment.dto';
 import { NotifyStepDto } from './dto/notify-step.dto';
+import { PositionEntity } from './dto/live-map.entity';
 import { CompleteSubcontractDto } from './dto/complete-subcontract.dto';
 import { ListTripsQueryDto } from './dto/list-trips-query.dto';
 import {
@@ -171,7 +172,13 @@ export class TripsController {
     @Param('ref') ref: string,
     @Body() dto: NotifyStepDto,
   ): Promise<PublicTripActionResponseEntity> {
-    return this.tripsService.notify(ref, dto.step);
+    return this.tripsService.notify(ref, dto.step, dto);
+  }
+
+  /** The driver's trail during the mission (positions kept 30 days). */
+  @Get(':ref/positions')
+  positions(@Param('ref') ref: string): Promise<PositionEntity[]> {
+    return this.tripsService.trail(ref);
   }
 
   @Post(':ref/dispatch-driver')

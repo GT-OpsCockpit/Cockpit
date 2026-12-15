@@ -8,6 +8,14 @@
 import type { TripStepEntity } from './tripStepEntity';
 
 export interface PublicTripEntity {
+  /**
+     * Driver view only: when the app sends the driver's position for this trip
+     * (once accepted) — docs/feature-requests/driver-gps-tracking.md.
+     * @nullable
+     */
+  trackingFrom: string | null;
+  /** @nullable */
+  trackingUntil: string | null;
   ref: string;
   tracking: boolean;
   assignmentCancelled: boolean;

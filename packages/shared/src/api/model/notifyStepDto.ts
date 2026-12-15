@@ -9,4 +9,6 @@ import type { NotifyStepDtoStep } from './notifyStepDtoStep';
 
 export interface NotifyStepDto {
   step: NotifyStepDtoStep;
+  lat?: number;
+  lng?: number;
 }

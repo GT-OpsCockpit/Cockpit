@@ -32,6 +32,7 @@ import type {
   CreateTripDto,
   CreatedTripEntity,
   NotifyStepDto,
+  PositionEntity,
   PublicTripActionResponseEntity,
   PublicTripEntity,
   SendSubcontractEmailDto,
@@ -1227,7 +1228,107 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getTripsControllerNotifyMutationOptions(options), queryClient);
     }
-    export const getTripsControllerDispatchDriverUrl = (ref: string,) => {
+    export const getTripsControllerPositionsUrl = (ref: string,) => {
+
+
+
+
+  return `/api/trips/${ref}/positions`
+}
+
+/**
+ * @summary The driver's trail during the mission (positions kept 30 days).
+ */
+export const tripsControllerPositions = async (ref: string, options?: Parameters<typeof fetcher>[1]): Promise<PositionEntity[]> => {
+
+  return fetcher<PositionEntity[]>(getTripsControllerPositionsUrl(ref),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTripsControllerPositionsQueryKey = (ref: string,) => {
+    return [
+    `/api/trips/${ref}/positions`
+    ] as const;
+    }
+
+
+export const getTripsControllerPositionsQueryOptions = <TData = Awaited<ReturnType<typeof tripsControllerPositions>>, TError = unknown>(ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerPositions>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTripsControllerPositionsQueryKey(ref);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tripsControllerPositions>>> = ({ signal }) => tripsControllerPositions(ref, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tripsControllerPositions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TripsControllerPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof tripsControllerPositions>>>
+export type TripsControllerPositionsQueryError = unknown
+
+
+export function useTripsControllerPositions<TData = Awaited<ReturnType<typeof tripsControllerPositions>>, TError = unknown>(
+ ref: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerPositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerPositions>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerPositions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerPositions<TData = Awaited<ReturnType<typeof tripsControllerPositions>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerPositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerPositions>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerPositions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerPositions<TData = Awaited<ReturnType<typeof tripsControllerPositions>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerPositions>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The driver's trail during the mission (positions kept 30 days).
+ */
+
+export function useTripsControllerPositions<TData = Awaited<ReturnType<typeof tripsControllerPositions>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerPositions>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTripsControllerPositionsQueryOptions(ref,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getTripsControllerDispatchDriverUrl = (ref: string,) => {
 
 
 
