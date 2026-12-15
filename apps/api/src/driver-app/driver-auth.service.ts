@@ -20,7 +20,9 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000;
 /** With no password in front of the code, this caps how often it can be guessed. */
-const MAX_CODES_PER_HOUR = 5;
+const MAX_CODES_PER_HOUR = 3;
+/** Wrong tries before a code is retired (staff sign-in allows 5). */
+const OTP_MAX_ATTEMPTS = 3;
 /** Drivers stay signed in on their phone; deactivating them cuts access at once. */
 const SESSION_TTL_MS = 90 * 24 * HOUR_MS;
 
@@ -92,6 +94,7 @@ export class DriverAuthService {
       orderBy: { createdAt: 'desc' },
     });
     await checkOtp(otp, code, {
+      maxAttempts: OTP_MAX_ATTEMPTS,
       countFailure: () =>
         this.prisma.driverOtpCode.update({
           where: { id: otp!.id },

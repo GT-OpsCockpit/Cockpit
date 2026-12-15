@@ -11,10 +11,10 @@ export type TripStepEntityStep = typeof TripStepEntityStep[keyof typeof TripStep
 
 export const TripStepEntityStep = {
   ACCEPTED: 'ACCEPTED',
+  ENROUTE: 'ENROUTE',
   ARRIVED: 'ARRIVED',
   ONBOARD: 'ONBOARD',
   DROPPED: 'DROPPED',
   TRANSMITTED: 'TRANSMITTED',
   RECEIVED: 'RECEIVED',
-  ENROUTE: 'ENROUTE',
 } as const;

@@ -196,6 +196,7 @@ model Driver {
   fleetReserved  FleetVehicle?         @relation("ReservedForDriver")
   appOtpCodes    DriverOtpCode[]
   appSessions    DriverSession[]
+  cancelledCards CancelledTripCard[]
 }
 
 /// Sign-in codes of the driver app (docs/feature-requests/driver-app-sign-in.md).
@@ -211,6 +212,33 @@ model DriverOtpCode {
   createdAt DateTime @default(now())
 
   @@index([driverId, createdAt])
+}
+
+/// A trip cancelled after it was sent to a driver or a partner: the card that
+/// still shows, marked Cancelled, in the driver app (pickup today or tomorrow,
+/// `driverId`) and on the partner's chauffeur link (`partnerKey`, what the link
+/// was signed with). Copied at cancellation time, since cancelling deletes the
+/// trip's steps and driver link, or the whole booking when free
+/// (docs/feature-requests/driver-app-sign-in.md).
+model CancelledTripCard {
+  id              String   @id @default(cuid())
+  driverId        String?
+  driver          Driver?  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  partnerKey      String?
+  ref             String
+  pickupAt        DateTime
+  timezone        String?
+  pickupLocation  String
+  dropoffLocation String?
+  passengerName   String
+  paxCount        Int?
+  vehicleTypeName String?
+  clientName      String
+  clientRef       String
+  cancelledAt     DateTime @default(now())
+
+  @@index([driverId, pickupAt])
+  @@index([ref])
 }
 
 /// A driver signed in on a phone; `id` is the random Bearer token the app keeps.

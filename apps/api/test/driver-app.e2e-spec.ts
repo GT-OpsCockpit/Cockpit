@@ -74,10 +74,7 @@ describe('Driver app (e2e)', () => {
   }
 
   let clientRef: string | undefined;
-  async function createTrip(
-    driverRef: string,
-    extra: Record<string, unknown> = {},
-  ): Promise<string> {
+  async function clientRefFor(): Promise<string> {
     if (!clientRef) {
       const client = await request(server())
         .post('/api/clients')
@@ -90,13 +87,20 @@ describe('Driver app (e2e)', () => {
         .expect(201);
       clientRef = (client.body as { ref: string }).ref;
     }
+    return clientRef;
+  }
+
+  async function createTrip(
+    driverRef: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<string> {
     const res = await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
       .send({
         ...TRIP_FIELDS,
         pickupAt: inDays(1),
-        clientRef,
+        clientRef: await clientRefFor(),
         driverRef,
         ...extra,
       })
@@ -165,7 +169,7 @@ describe('Driver app (e2e)', () => {
       .expect(404);
   });
 
-  it('refuses a wrong code, and retires the code on the 5th wrong try', async () => {
+  it('refuses a wrong code, and retires the code on the 3rd wrong try', async () => {
     await createDriver('julien.petit@example.com');
     const asked = await request(server())
       .post('/api/driver-auth/request-code')
@@ -174,7 +178,7 @@ describe('Driver app (e2e)', () => {
     const code = (asked.body as { devCode: string }).devCode;
     const wrong = code === '000000' ? '111111' : '000000';
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       await request(server())
         .post('/api/driver-auth/verify')
         .send({ email: 'julien.petit@example.com', code: wrong })
@@ -191,9 +195,9 @@ describe('Driver app (e2e)', () => {
       .expect(400);
   });
 
-  it('sends at most 5 codes per driver per hour', async () => {
+  it('sends at most 3 codes per driver per hour', async () => {
     await createDriver('julien.petit@example.com');
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       await request(server())
         .post('/api/driver-auth/request-code')
         .send({ email: 'julien.petit@example.com' })
@@ -205,7 +209,7 @@ describe('Driver app (e2e)', () => {
       .expect(429);
   });
 
-  it("lists only the driver's own trips once sent, never cancelled or old ones, never prices, and marks them Received", async () => {
+  it("lists only the driver's own trips once sent, never old ones, never prices, and marks them Received", async () => {
     const me = await createDriver('julien.petit@example.com');
     const other = await createDriver(
       'marc.lambert@example.com',
@@ -221,13 +225,6 @@ describe('Driver app (e2e)', () => {
     await createTrip(me.ref); // assigned, not sent yet
     const othersTrip = await createTrip(other.ref);
     await send(othersTrip);
-    const cancelled = await createTrip(me.ref);
-    await send(cancelled);
-    await request(server())
-      .post(`/api/trips/${cancelled}/cancel-assignment`)
-      .set('Cookie', cookie)
-      .send({ cancellationFee: 'FIFTY' })
-      .expect(201);
     const old = await createTrip(me.ref, { pickupAt: inDays(-31) });
     await send(old);
 
@@ -250,6 +247,83 @@ describe('Driver app (e2e)', () => {
       where: { trip: { ref: sent } },
     });
     expect(steps.map((s) => s.step)).toContain('RECEIVED');
+  });
+
+  it("lists a partner's driver's sub-contracted trip once it is marked Sent", async () => {
+    const partnerDriver = await createDriver('partner.driver@example.com');
+    const created = await request(server())
+      .post('/api/trips')
+      .set('Cookie', cookie)
+      .send({
+        ...TRIP_FIELDS,
+        pickupAt: inDays(1),
+        clientRef: await clientRefFor(),
+        subContractor: true,
+        partnerRef: partnerDriver.ref,
+      })
+      .expect(201);
+    const ref = (created.body as { ref: string }).ref;
+    const { token } = await signIn('partner.driver@example.com');
+    expect((await myTrips(token).expect(200)).body).toEqual([]);
+
+    // A sub-contract's "Sent" is recorded by hand.
+    await request(server())
+      .post(`/api/trips/${ref}/advance-step`)
+      .set('Cookie', cookie)
+      .expect(201);
+    const trips = (await myTrips(token).expect(200)).body as AppTrip[];
+    expect(trips.map((t) => t.ref)).toEqual([ref]);
+  });
+
+  it('keeps a sent trip cancelled for today or tomorrow in the list, as a bare card', async () => {
+    const me = await createDriver('julien.petit@example.com');
+    const other = await createDriver(
+      'marc.lambert@example.com',
+      '+33633333333',
+    );
+    const cancel = (ref: string, cancellationFee?: string) =>
+      request(server())
+        .post(`/api/trips/${ref}/cancel-assignment`)
+        .set('Cookie', cookie)
+        .send(cancellationFee ? { cancellationFee } : {})
+        .expect(201);
+
+    // Paid: kept as a stopped booking. Free: the booking is deleted.
+    const today = await createTrip(me.ref, {
+      pickupAt: new Date(Date.now() + 2 * 3_600_000).toISOString(),
+      passengerName: 'Olivia Smith',
+      instructions: 'Gate B',
+      pocName: 'Claire Martin',
+      pocPhone: '+33611111111',
+    });
+    await send(today);
+    await cancel(today, 'FIFTY');
+    const tomorrow = await createTrip(me.ref, { pickupAt: inDays(1) });
+    await send(tomorrow);
+    await cancel(tomorrow);
+    const later = await createTrip(me.ref, { pickupAt: inDays(3) });
+    await send(later);
+    await cancel(later, 'FIFTY');
+    const neverSent = await createTrip(me.ref);
+    await cancel(neverSent, 'FIFTY');
+    const othersTrip = await createTrip(other.ref);
+    await send(othersTrip);
+    await cancel(othersTrip, 'FIFTY');
+
+    const { token } = await signIn('julien.petit@example.com');
+    const trips = (await myTrips(token).expect(200)).body as AppTrip[];
+    expect(trips.map((t) => t.ref).sort()).toEqual([today, tomorrow].sort());
+    const card = trips.find((t) => t.ref === today)!;
+    expect(card).toMatchObject({
+      assignmentCancelled: true,
+      passengerName: 'Olivia Smith',
+      pickupLocation: 'Nice Airport',
+      dropoffLocation: 'Cannes',
+      steps: [],
+      pocName: null,
+      pocPhone: null,
+      instructions: null,
+    });
   });
 
   it('cuts access at once when the driver is deactivated, and drops a trip reassigned to someone else', async () => {

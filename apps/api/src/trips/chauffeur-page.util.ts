@@ -1,10 +1,12 @@
 import { escapeHtml } from './partner-link.util';
 
-export type ChauffeurStep = 'ACCEPTED' | 'ARRIVED' | 'ONBOARD' | 'DROPPED';
+export type ChauffeurStep =
+  'ACCEPTED' | 'ENROUTE' | 'ARRIVED' | 'ONBOARD' | 'DROPPED';
 
-/** Button flow of the chauffeur page, in order. */
+/** Button flow of the chauffeur page, in order: the same steps as the driver app. */
 export const CHAUFFEUR_FLOW: { step: ChauffeurStep; label: string }[] = [
   { step: 'ACCEPTED', label: 'Confirmed' },
+  { step: 'ENROUTE', label: 'On the way' },
   { step: 'ARRIVED', label: 'In position' },
   { step: 'ONBOARD', label: 'Pax on board' },
   { step: 'DROPPED', label: 'Job completed' },
@@ -12,12 +14,6 @@ export const CHAUFFEUR_FLOW: { step: ChauffeurStep; label: string }[] = [
 
 export function mapsDirectionsUrl(destination: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`;
-}
-
-/** The next button to show, given the steps already recorded; null once the job is completed. */
-export function nextChauffeurStep(done: string[]): ChauffeurStep | null {
-  const set = new Set(done);
-  return CHAUFFEUR_FLOW.find((f) => !set.has(f.step))?.step ?? null;
 }
 
 export interface ChauffeurView {
@@ -30,6 +26,8 @@ export interface ChauffeurView {
   vehicle: string | null;
   instructions: string | null;
   done: string[];
+  /** Cancelled after the link went out: the page shows a red banner and no buttons. */
+  cancelled: boolean;
 }
 
 export function chauffeurPage(view: ChauffeurView, token: string): string {
@@ -46,7 +44,7 @@ export function chauffeurPage(view: ChauffeurView, token: string): string {
     dropoffMaps: view.dropoff ? mapsDirectionsUrl(view.dropoff) : null,
     flow: CHAUFFEUR_FLOW,
   }).replace(/</g, '\\u003c');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking ${escapeHtml(view.ref)}</title><style>
+  const top = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking ${escapeHtml(view.ref)}</title><style>
 body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;color:#111}
 .card{max-width:480px;margin:0 auto;background:#fff;min-height:100vh;padding:20px}
 h1{font-size:18px;margin:0 0 14px}
@@ -55,10 +53,14 @@ h1{font-size:18px;margin:0 0 14px}
 .btn.maps{background:#2563eb}.btn[disabled]{opacity:.5}
 .thanks{margin-top:24px;font-size:22px;font-weight:bold;text-align:center;color:#16a34a}
 .note{margin-top:16px;font-size:12px;color:#777;line-height:1.4}
+.cancelled{margin:0 0 16px;padding:14px;border-radius:8px;background:#b91c1c;color:#fff;font-size:20px;font-weight:bold;text-align:center}
 #err{color:#b91c1c;font-size:13px;margin-top:10px}
-</style></head><body><div class="card"><h1>Booking ${escapeHtml(view.ref)}</h1>
+</style></head><body><div class="card">${view.cancelled ? '<div class="cancelled">Cancelled</div>' : ''}<h1>Booking ${escapeHtml(view.ref)}</h1>
 ${row('Pickup time', view.pickupTime)}${row('Passenger', view.passenger + (view.paxCount ? ` · ${view.paxCount} pax` : ''))}${row('Pickup', view.pickup)}${row('Drop-off', view.dropoff)}${row('Vehicle', view.vehicle)}${row('Info', view.instructions)}
-<div id="actions"></div><div id="err"></div>
+`;
+  // Cancelled: the details stay for reference, with nothing left to do.
+  if (view.cancelled) return `${top}</div></body></html>`;
+  return `${top}<div id="actions"></div><div id="err"></div>
 <p class="note">While this page stays open, your position is shared with the dispatch team from the first button until the job is completed. Please allow location access when your browser asks.</p>
 </div><script>
 const D=${data};let watchId=null,lastSent=0;

@@ -88,6 +88,7 @@ import {
 } from '../common/business/booking-fields';
 import { MESSAGES } from '../common/constants/messages';
 import {
+  clientDisplayName,
   driverDisplayName,
   driverLabel,
   currentStep,
@@ -102,7 +103,7 @@ import {
   pocRelevantChange,
   type TripForMessage,
 } from './trip-message.util';
-import { toPublicTrip } from './public-trip.mapper';
+import { toCancelledTrip, toPublicTrip } from './public-trip.mapper';
 import { tripWindow } from './trip-window';
 import {
   isTripCompleted,
@@ -296,15 +297,17 @@ export class TripsService {
   }
 
   /**
-   * The driver app's "My trips": the driver's own trips once sent to them
-   * (Transmitted), not cancelled, from 30 days back — marked Received now
-   * that the driver has them in front of them, as opening the driver link
-   * does. See docs/feature-requests/driver-app-sign-in.md.
+   * The driver app's "My trips": the driver's own trips (in-house, or a
+   * partner's driver on a sub-contract) once sent to them (Transmitted), not
+   * cancelled, from 30 days back — marked Received now that the driver has
+   * them in front of them, as opening the driver link does. Followed by the
+   * cards of sent trips cancelled for today or tomorrow.
+   * See docs/feature-requests/driver-app-sign-in.md.
    */
   async listForDriver(driverId: string): Promise<PublicTripEntity[]> {
     const query = {
       where: {
-        driverId,
+        OR: [{ driverId }, { partnerId: driverId }],
         assignmentCancelled: false,
         pickupAt: { gte: new Date(Date.now() - DRIVER_APP_HISTORY_MS) },
         steps: { some: { step: TripStepKind.TRANSMITTED } },
@@ -316,7 +319,33 @@ export class TripsService {
     if (await this.markReceived(trips)) {
       trips = await this.prisma.trip.findMany(query);
     }
-    return trips.map((trip) => toPublicTrip(trip, true));
+    return [
+      ...trips.map((trip) => toPublicTrip(trip, true)),
+      ...(await this.cancelledForDriver(driverId)).map(toCancelledTrip),
+    ];
+  }
+
+  /** Cards of trips cancelled after being sent to the driver, pickup today or tomorrow where the trip is. */
+  private async cancelledForDriver(driverId: string) {
+    const now = DateTime.now();
+    // Every time zone's "today and tomorrow" falls inside this window.
+    const cards = await this.prisma.cancelledTripCard.findMany({
+      where: {
+        driverId,
+        pickupAt: { lt: now.plus({ days: 3 }).toJSDate() },
+      },
+      orderBy: { pickupAt: 'asc' },
+    });
+    return cards.filter((card) => {
+      // UTC when the trip has no time zone, as in the WhatsApp messages.
+      const zone = card.timezone ?? 'utc';
+      const today = now.setZone(zone).startOf('day');
+      const day = DateTime.fromJSDate(card.pickupAt)
+        .setZone(zone)
+        .startOf('day');
+      const offset = day.diff(today, 'days').days;
+      return offset === 0 || offset === 1;
+    });
   }
 
   /**
@@ -987,8 +1016,44 @@ export class TripsService {
         .filter(Boolean)
         .join(' ') || null;
 
+    // A driver who had been sent the trip keeps seeing its card in the app
+    // (today or tomorrow), and the partner's chauffeur link shows it
+    // Cancelled: the steps and driver link are about to go.
+    const sentTo = trip.steps.some((s) => s.step === TripStepKind.TRANSMITTED)
+      ? (trip.driver ?? trip.partner)
+      : null;
+    const partnerKey = this.partnerKeyFor(trip);
+    const keepCard =
+      sentTo || partnerKey
+        ? [
+            // Older cards have served their purpose (two days after pickup).
+            this.prisma.cancelledTripCard.deleteMany({
+              where: {
+                pickupAt: { lt: DateTime.now().minus({ days: 2 }).toJSDate() },
+              },
+            }),
+            this.prisma.cancelledTripCard.create({
+              data: {
+                driverId: sentTo?.id ?? null,
+                partnerKey,
+                ref: trip.ref,
+                pickupAt: trip.pickupAt,
+                timezone: trip.timezone,
+                pickupLocation: trip.pickupLocation,
+                dropoffLocation: trip.dropoffLocation,
+                passengerName: trip.passengerName,
+                paxCount: trip.paxCount,
+                vehicleTypeName: trip.vehicleType?.name ?? null,
+                clientName: clientDisplayName(trip.client),
+                clientRef: trip.client.ref,
+              },
+            }),
+          ]
+        : [];
+
     if (!dto.cancellationFee || dto.cancellationFee === CancellationFee.FREE) {
       await this.prisma.$transaction([
+        ...keepCard,
         this.prisma.tripStep.deleteMany({ where: { tripId: trip.id } }),
         this.prisma.trip.delete({ where: { id: trip.id } }),
       ]);
@@ -998,6 +1063,7 @@ export class TripsService {
     }
 
     await this.prisma.$transaction([
+      ...keepCard,
       this.prisma.tripStep.deleteMany({ where: { tripId: trip.id } }),
       this.prisma.trip.update({
         where: { id: trip.id },
@@ -1767,12 +1833,13 @@ export class TripsService {
     // The same notice goes to the partner's WhatsApp when they have a number.
     // The email is already out, so a failure here is reported, not thrown.
     const whatsapp = await this.sendPartnerWhatsapp(trip, dto, linksText);
-    if (dto.kind === SubcontractEmailKind.UPDATED) {
-      // The updated recap is out: "Updated - Send ?" becomes "Sent", waiting
-      // for the partner's Confirm or Decline.
+    if (dto.kind !== SubcontractEmailKind.CANCELLED) {
+      // The recap is out: the job is "Sent", waiting for the partner's
+      // Confirm or Decline ("Updated - Send ?" included). A partner's driver
+      // registered in Cockpit then also has it in the driver app.
       await this.prisma.trip.update({
         where: { id: trip.id },
-        data: { partnerUpdatePending: false },
+        data: { dispatched: true, partnerUpdatePending: false },
       });
       await this.stampStep(trip.id, TripStepKind.TRANSMITTED);
       this.realtime.emitTripChanged(trip.ref);
@@ -2313,27 +2380,64 @@ export class TripsService {
     return trip;
   }
 
-  /** What the chauffeur tracking page shows; null when the link is not valid (any more). */
+  /**
+   * What the chauffeur tracking page shows; for a trip cancelled since the
+   * link went out, its card marked cancelled; null when the link is not valid
+   * (any more).
+   */
   async chauffeurView(
     ref: string,
     token: string,
   ): Promise<ChauffeurView | null> {
+    const pickupTime = (at: Date, zone: string | null) =>
+      DateTime.fromJSDate(at, { zone: zone ?? 'utc' }).toFormat(
+        "dd/MM/yyyy 'at' HH:mm '(local time)'",
+      );
     const trip = await this.chauffeurTrip(ref, token);
-    if (!trip) return null;
-    const pickup = toPublicTrip(trip, true);
+    if (trip) {
+      const pickup = toPublicTrip(trip, true);
+      return {
+        ref: trip.ref,
+        pickupTime: pickupTime(trip.pickupAt, trip.timezone),
+        passenger: trip.passengerName,
+        paxCount: trip.paxCount ?? null,
+        pickup: trip.pickupLocation,
+        dropoff: trip.dropoffLocation ?? null,
+        vehicle: pickup.vehicleTypeName ?? null,
+        instructions: trip.instructions ?? null,
+        done: pickup.steps.map((s) => s.step),
+        cancelled: false,
+      };
+    }
+    const card = await this.cancelledCardFor(ref, token);
+    if (!card) return null;
     return {
-      ref: trip.ref,
-      pickupTime: DateTime.fromJSDate(trip.pickupAt, {
-        zone: trip.timezone ?? 'utc',
-      }).toFormat("dd/MM/yyyy 'at' HH:mm '(local time)'"),
-      passenger: trip.passengerName,
-      paxCount: trip.paxCount ?? null,
-      pickup: trip.pickupLocation,
-      dropoff: trip.dropoffLocation ?? null,
-      vehicle: pickup.vehicleTypeName ?? null,
-      instructions: trip.instructions ?? null,
-      done: pickup.steps.map((s) => s.step),
+      ref: card.ref,
+      pickupTime: pickupTime(card.pickupAt, card.timezone),
+      passenger: card.passengerName,
+      paxCount: card.paxCount,
+      pickup: card.pickupLocation,
+      dropoff: card.dropoffLocation,
+      vehicle: card.vehicleTypeName,
+      instructions: null,
+      done: [],
+      cancelled: true,
     };
+  }
+
+  /** The card of a cancelled trip this chauffeur link was signed for, if any. */
+  private async cancelledCardFor(ref: string, token: string) {
+    const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
+    if (!secret) return null;
+    const cards = await this.prisma.cancelledTripCard.findMany({
+      where: { ref, partnerKey: { not: null } },
+      orderBy: { cancelledAt: 'desc' },
+    });
+    return (
+      cards.find((card) =>
+        verifyPartnerLink(secret, ref, `${card.partnerKey}:track`, '', token),
+      ) ?? null
+    );
   }
 
   async chauffeurStep(

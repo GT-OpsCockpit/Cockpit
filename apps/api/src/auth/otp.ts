@@ -10,10 +10,9 @@ import { randomInt } from 'node:crypto';
 import { EnvironmentVariables } from '../config/env.validation';
 
 // One-time sign-in codes, shared by staff sign-in (AuthService) and the driver
-// app (DriverAuthService): same length, lifetime and number of tries.
+// app (DriverAuthService): same length and lifetime; each says how many tries.
 const OTP_LENGTH = 6;
 const OTP_TTL_MINUTES = 5;
-const OTP_MAX_ATTEMPTS = 5;
 
 /** A fresh code, and what to store for it (never the code itself). */
 export async function newOtp(): Promise<{
@@ -58,6 +57,7 @@ export async function checkOtp(
   otp: StoredOtp | null,
   code: string,
   actions: {
+    maxAttempts: number;
     countFailure: () => Promise<unknown>;
     retire: () => Promise<unknown>;
   },
@@ -66,7 +66,7 @@ export async function checkOtp(
     throw new BadRequestException('No pending verification code');
   }
   if (await argon2.verify(otp.codeHash, code)) return;
-  if (otp.attempts + 1 >= OTP_MAX_ATTEMPTS) {
+  if (otp.attempts + 1 >= actions.maxAttempts) {
     await actions.retire();
     throw new HttpException(
       'Too many attempts, please log in again',

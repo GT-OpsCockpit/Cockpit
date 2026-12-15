@@ -79,3 +79,49 @@ export function toPublicTrip(
     steps: trip.steps,
   };
 }
+
+/** What the driver app keeps of a trip cancelled after it was sent (CancelledTripCard). */
+export interface CancelledTripCard {
+  ref: string;
+  pickupAt: Date;
+  timezone: string | null;
+  pickupLocation: string;
+  dropoffLocation: string | null;
+  passengerName: string;
+  paxCount: number | null;
+  vehicleTypeName: string | null;
+  clientName: string;
+  clientRef: string;
+}
+
+/**
+ * A cancelled trip as the driver app lists it: the card only, flagged
+ * cancelled, with no steps, contact or instructions to act on.
+ */
+export function toCancelledTrip(card: CancelledTripCard): PublicTripEntity {
+  return {
+    ref: card.ref,
+    tracking: false,
+    assignmentCancelled: true,
+    clientName: card.clientName,
+    clientRef: card.clientRef,
+    driverName: null,
+    passengerName: card.passengerName,
+    paxCount: card.paxCount,
+    pocName: null,
+    pocPhone: null,
+    instructions: null,
+    pickupAt: card.pickupAt,
+    timezone: card.timezone,
+    pickupLocation: card.pickupLocation,
+    dropoffLocation: card.dropoffLocation,
+    vehicleTypeName: card.vehicleTypeName,
+    pickupIata: null,
+    flightNumber: null,
+    tailNbr: null,
+    trainNumber: null,
+    nameboard: null,
+    nameboardUrl: null,
+    steps: [],
+  };
+}

@@ -16,6 +16,8 @@ import { LoginResultEntity } from './dto/auth.entity';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
 import type { Response } from 'express';
 
+const OTP_MAX_ATTEMPTS = 5;
+
 // A real argon2 hash computed once and cached, verified against on every
 // login attempt for an email that doesn't exist. Keeps login()'s response
 // time close to the "user exists" path instead of returning instantly,
@@ -83,6 +85,7 @@ export class AuthService {
       orderBy: { createdAt: 'desc' },
     });
     await checkOtp(otp, code, {
+      maxAttempts: OTP_MAX_ATTEMPTS,
       countFailure: () =>
         this.prisma.otpCode.update({
           where: { id: otp!.id },
