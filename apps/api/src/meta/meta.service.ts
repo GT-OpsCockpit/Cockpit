@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { COUNTRIES } from '../common/constants/countries';
 import { BILLING_OPTIONS } from '../common/constants/billing-options';
 import {
@@ -21,7 +22,10 @@ import {
 
 @Injectable()
 export class MetaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async getMeta(): Promise<MetaEntity> {
     // Active only: /meta feeds the pickers a dispatcher creates FROM (the
@@ -53,6 +57,7 @@ export class MetaService {
       categoryModels: CATEGORY_MODELS,
       fleetColors: FLEET_COLORS,
       fleetDefaultColor: FLEET_DEFAULT_COLOR,
+      whatsappEnabled: this.notifications.enabled,
     };
   }
 

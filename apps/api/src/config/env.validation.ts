@@ -108,6 +108,14 @@ export class EnvironmentVariables {
   @MinLength(16)
   PARTNER_LINK_SECRET?: string;
 
+  /**
+   * Master switch for every WhatsApp message (POC updates, the driver's
+   * mission and cancellation, the partner's copy). Off: nothing is sent,
+   * steps and dispatch still go through, and the screens say WhatsApp is off.
+   */
+  @IsBooleanString()
+  WHATSAPP_ENABLED: string = 'false';
+
   @IsOptional()
   @IsString()
   TWILIO_ACCOUNT_SID?: string;

@@ -18,6 +18,7 @@ interface MetaBody {
   fleetMinYear: number;
   fleetMaxYear: number;
   fleetDefaultColor: string;
+  whatsappEnabled: boolean;
 }
 
 describe('Meta (e2e)', () => {
@@ -49,6 +50,8 @@ describe('Meta (e2e)', () => {
 
     const body = res.body as MetaBody;
     expect(body.countries.length).toBeGreaterThan(100);
+    // The test app has a WhatsApp provider (switched off: whatsapp-off.e2e-spec).
+    expect(body.whatsappEnabled).toBe(true);
     expect(body.vehicleTypes.map((v) => v.ref)).toEqual([
       'V1',
       'V2',

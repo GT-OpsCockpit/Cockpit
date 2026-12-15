@@ -21,6 +21,7 @@ import {
 import type { PassengerAddressEntity, PassengerRouteEntity, PriceListEntryEntity, TripEntity } from '@cockpit/shared/api'
 import { billedAmount, confirmationRecipients, formatPhoneDisplay, invoiceAmounts, isOutsideFrance, isVatExempt, retailCurrency } from '@cockpit/shared'
 import { getApiErrorMessage } from '@/lib/api-error'
+import { WHATSAPP_OFF } from './whatsapp-off'
 import { cn } from '@/lib/utils'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox, type ComboboxOption } from '@/components/search-combobox'
@@ -864,7 +865,9 @@ export function TripFormFields({
                 <FormControl>
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
-                <FormLabel className="font-normal">Tracking (send WhatsApp updates)</FormLabel>
+                <FormLabel className="font-normal">
+                  Tracking (send WhatsApp updates){meta.data?.whatsappEnabled === false && ` · ${WHATSAPP_OFF}`}
+                </FormLabel>
               </FormItem>
             )}
           />

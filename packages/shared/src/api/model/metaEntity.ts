@@ -30,4 +30,6 @@ export interface MetaEntity {
   majorCities: MajorCityEntity[];
   fleetColors: FleetColorEntity[];
   fleetDefaultColor: string;
+  /** False while WhatsApp is switched off (WHATSAPP_ENABLED): the screens then say nothing is sent. */
+  whatsappEnabled: boolean;
 }

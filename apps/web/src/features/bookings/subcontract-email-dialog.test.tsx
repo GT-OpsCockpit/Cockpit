@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const tripsControllerSubcontractEmail = vi.fn()
+let whatsappEnabled = true
 const tripsControllerSendSubcontractEmail = vi.fn(async () => ({ ok: true as const, to: 'dispatch@rivieravtc.fr' }))
 
 vi.mock('@cockpit/shared/api', async (importOriginal) => ({
@@ -9,6 +10,7 @@ vi.mock('@cockpit/shared/api', async (importOriginal) => ({
   getBaseUrl: () => 'https://cockpit.example.test',
   tripsControllerSubcontractEmail,
   tripsControllerSendSubcontractEmail,
+  useMetaControllerGetMeta: () => ({ data: { whatsappEnabled } }),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 
@@ -18,6 +20,7 @@ afterEach(() => {
   cleanup()
   tripsControllerSubcontractEmail.mockReset()
   tripsControllerSendSubcontractEmail.mockClear()
+  whatsappEnabled = true
 })
 
 // This dialog replaced a fire-and-forget mailto: draft (subcontract-email.ts,
@@ -71,5 +74,18 @@ describe('SubcontractEmailDialog', () => {
 
     expect(await screen.findByText('No email address on file for this partner — nothing to send.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument()
+  })
+
+  it('says the email goes alone while WhatsApp is off', async () => {
+    whatsappEnabled = false
+    tripsControllerSubcontractEmail.mockResolvedValue({
+      to: 'dispatch@rivieravtc.fr',
+      subject: 'Booking R-1',
+      body: 'A job has been subcontracted to you...',
+    })
+
+    render(<SubcontractEmailDialog target={{ ref: 'R-1', kind: 'assigned' }} onOpenChange={vi.fn()} />)
+
+    expect(await screen.findByText('Sent by email only: WhatsApp is off for now.')).toBeInTheDocument()
   })
 })

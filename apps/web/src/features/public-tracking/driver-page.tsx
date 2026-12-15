@@ -92,7 +92,7 @@ export function DriverPage() {
 
       {!trip.tracking && (
         <div className="border-warning/30 bg-warning/10 text-warning-foreground border-b px-6 py-3 text-xs">
-          Tracking disabled for this trip: steps are recorded but no WhatsApp message is sent.
+          No WhatsApp message goes to the on-site contact for this trip: your steps are recorded.
         </div>
       )}
 

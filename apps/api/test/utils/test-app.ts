@@ -10,14 +10,19 @@ export interface TestApp {
   whatsapp: InMemoryWhatsAppProvider;
 }
 
-/** Boots a real Nest app (same wiring as main.ts minus the HTTP listener) against the test database, with Twilio replaced by an in-memory double. */
-export async function createTestApp(): Promise<TestApp> {
+/**
+ * Boots a real Nest app (same wiring as main.ts minus the HTTP listener) against the test database, with Twilio replaced by an in-memory double.
+ * `whatsappOff`: no provider at all, as with WHATSAPP_ENABLED=false.
+ */
+export async function createTestApp({
+  whatsappOff = false,
+} = {}): Promise<TestApp> {
   const whatsapp = new InMemoryWhatsAppProvider();
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
   })
     .overrideProvider(WHATSAPP_PROVIDER)
-    .useValue(whatsapp)
+    .useFactory({ factory: () => (whatsappOff ? null : whatsapp) })
     .compile();
 
   const app = moduleRef.createNestApplication();

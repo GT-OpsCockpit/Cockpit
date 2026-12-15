@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { SearchCombobox } from '@/components/search-combobox'
 import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
 import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
+import { toastDispatched, useWhatsappEnabled } from './whatsapp-off'
 
 const PICKER_LIMIT = 20
 const PICKER_DEBOUNCE_MS = 300
@@ -260,6 +261,7 @@ function AssignForm({ trip, onClose }: { trip: TripEntity; onClose: () => void }
   const { debounced: debouncedRegNbrSearch, pending: regNbrPending } = useDebouncedSearch(regNbrSearch, PICKER_DEBOUNCE_MS)
   const assign = useTripsControllerAssign()
   const dispatchDriver = useTripsControllerDispatchDriver()
+  const whatsappEnabled = useWhatsappEnabled()
 
   // Same eligibility the booking form asks the API for (who is free today, which
   // cars fit this category).
@@ -317,7 +319,12 @@ function AssignForm({ trip, onClose }: { trip: TripEntity; onClose: () => void }
     }
     try {
       await dispatchDriver.mutateAsync({ ref: trip.ref })
-      toast.success(`Booking ${trip.ref} updated and sent to the driver.`)
+      toastDispatched(
+        trip.ref,
+        whatsappEnabled,
+        `Booking ${trip.ref} updated and sent to the driver.`,
+        `Booking ${trip.ref} updated and marked as sent to the driver.`,
+      )
       void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
       onClose()
     } catch (error) {

@@ -4,6 +4,7 @@ import { getTripsControllerListQueryKey, useTripsControllerDispatchDriver } from
 import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
+import { toastDispatched, useWhatsappEnabled, WHATSAPP_OFF } from './whatsapp-off'
 
 export function DispatchConfirmDialog({
   trip,
@@ -13,12 +14,18 @@ export function DispatchConfirmDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const dispatchDriver = useTripsControllerDispatchDriver()
+  const whatsappEnabled = useWhatsappEnabled()
 
   const confirm = async () => {
     if (!trip) return
     try {
       await dispatchDriver.mutateAsync({ ref: trip.ref })
-      toast.success(`Trip ${trip.ref} dispatched to the driver.`)
+      toastDispatched(
+        trip.ref,
+        whatsappEnabled,
+        `Trip ${trip.ref} dispatched to the driver.`,
+        `Trip ${trip.ref} marked as sent to the driver.`,
+      )
       void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error sending to the driver.'))
@@ -32,7 +39,12 @@ export function DispatchConfirmDialog({
       open={!!trip}
       onOpenChange={onOpenChange}
       title="Dispatch to the driver?"
-      description={trip && `Trip ${trip.ref} will be sent to the assigned driver via WhatsApp.`}
+      description={
+        trip &&
+        (whatsappEnabled
+          ? `Trip ${trip.ref} will be sent to the assigned driver via WhatsApp.`
+          : `${WHATSAPP_OFF}: trip ${trip.ref} will be marked as sent, and you send the driver their link yourself.`)
+      }
       cancelLabel="No"
       confirmLabel="Yes"
       pending={dispatchDriver.isPending}

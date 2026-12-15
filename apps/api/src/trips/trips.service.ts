@@ -102,7 +102,7 @@ import {
   pocRelevantChange,
   type TripForMessage,
 } from './trip-message.util';
-import { toPublicTrip } from './public-trip.mapper';
+import { toPublicTrip, TripForPublicView } from './public-trip.mapper';
 import { tripWindow } from './trip-window';
 import {
   isTripCompleted,
@@ -311,9 +311,9 @@ export class TripsService {
         skipDuplicates: true,
       });
       this.realtime.emitTripChanged(ref);
-      return toPublicTrip(await this.findByRefOrThrow(ref), viewerIsDriver);
+      return this.publicTrip(await this.findByRefOrThrow(ref), viewerIsDriver);
     }
-    return toPublicTrip(trip, viewerIsDriver);
+    return this.publicTrip(trip, viewerIsDriver);
   }
 
   async create(dto: CreateTripDto): Promise<CreatedTripEntity> {
@@ -1063,7 +1063,7 @@ export class TripsService {
     return {
       status: ClientTrackStatus.ACTIVE,
       ref: trip.ref,
-      trip: toPublicTrip(trip, false),
+      trip: this.publicTrip(trip, false),
     };
   }
 
@@ -1175,7 +1175,7 @@ export class TripsService {
     }
 
     const messageKey = STEP_MESSAGE_KEY[nextStep];
-    if (!trip.tracking || !messageKey) {
+    if (!trip.tracking || !messageKey || !this.notifications.enabled) {
       await this.prisma.tripStep.create({
         data: { tripId: trip.id, step: nextStep },
       });
@@ -1212,12 +1212,12 @@ export class TripsService {
     }
 
     const messageKey = STEP_MESSAGE_KEY[step];
-    if (!trip.tracking || !messageKey) {
+    if (!trip.tracking || !messageKey || !this.notifications.enabled) {
       await this.stampStep(trip.id, TripStepKind[step]);
       this.realtime.emitTripChanged(ref);
       return {
         ok: true,
-        trip: toPublicTrip(await this.findByRefOrThrow(ref), true),
+        trip: this.publicTrip(await this.findByRefOrThrow(ref), true),
         skipped: true,
       };
     }
@@ -1232,8 +1232,19 @@ export class TripsService {
     this.realtime.emitTripChanged(ref);
     return {
       ok: true,
-      trip: toPublicTrip(await this.findByRefOrThrow(ref), true),
+      trip: this.publicTrip(await this.findByRefOrThrow(ref), true),
     };
+  }
+
+  /**
+   * The public view of a trip. `tracking` there means "the POC hears of each
+   * step by WhatsApp": never true while WhatsApp is switched off.
+   */
+  private publicTrip(trip: TripForPublicView, viewerIsDriver: boolean) {
+    return toPublicTrip(
+      { ...trip, tracking: trip.tracking && this.notifications.enabled },
+      viewerIsDriver,
+    );
   }
 
   /** One WhatsApp to the booking's POC; returns the failure reason, null when sent or when there is nobody to tell. */
@@ -1241,7 +1252,7 @@ export class TripsService {
     trip: TripForMessage & { pocPhone: string | null },
     kind: 'assigned' | 'updated',
   ): Promise<string | null> {
-    if (!trip.pocPhone) return null;
+    if (!trip.pocPhone || !this.notifications.enabled) return null;
     try {
       await this.notifications.send(
         trip.pocPhone,
@@ -1260,18 +1271,21 @@ export class TripsService {
       throw new BadRequestException(
         'No driver or partner assigned to this trip.',
       );
-    if (!assignee.phone)
-      throw new BadRequestException(
-        'This driver/partner has no mobile number on file.',
-      );
-
-    const body = MESSAGES.driverDispatch(buildTripMessageContext(trip), {
-      name: driverDisplayName(assignee),
-    });
-    try {
-      await this.notifications.send(assignee.phone, body);
-    } catch (err) {
-      throw new InternalServerErrorException((err as Error).message);
+    // WhatsApp off: the trip is still marked as sent, and the dispatcher
+    // gives the driver their link themselves (the screen says so).
+    if (this.notifications.enabled) {
+      if (!assignee.phone)
+        throw new BadRequestException(
+          'This driver/partner has no mobile number on file.',
+        );
+      const body = MESSAGES.driverDispatch(buildTripMessageContext(trip), {
+        name: driverDisplayName(assignee),
+      });
+      try {
+        await this.notifications.send(assignee.phone, body);
+      } catch (err) {
+        throw new InternalServerErrorException((err as Error).message);
+      }
     }
     await this.prisma.trip.update({
       where: { id: trip.id },
@@ -1329,7 +1343,7 @@ export class TripsService {
   ): Promise<string | null> {
     if (!driver) return null;
     const warnings: string[] = [];
-    if (driver.phone) {
+    if (driver.phone && this.notifications.enabled) {
       try {
         await this.notifications.send(
           driver.phone,
@@ -2025,7 +2039,8 @@ export class TripsService {
     linksText: string,
   ): Promise<{ whatsappTo: string | null; whatsappWarning: string | null }> {
     const phone = await this.resolvePartnerPhone(trip, dto.partnerRef);
-    if (!phone) return { whatsappTo: null, whatsappWarning: null };
+    if (!phone || !this.notifications.enabled)
+      return { whatsappTo: null, whatsappWarning: null };
     try {
       await this.notifications.send(
         phone,
@@ -2286,7 +2301,7 @@ export class TripsService {
   ): Promise<ChauffeurView | null> {
     const trip = await this.chauffeurTrip(ref, token);
     if (!trip) return null;
-    const pickup = toPublicTrip(trip, true);
+    const pickup = this.publicTrip(trip, true);
     return {
       ref: trip.ref,
       pickupTime: DateTime.fromJSDate(trip.pickupAt, {

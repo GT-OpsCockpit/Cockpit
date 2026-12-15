@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useWhatsappEnabled, WHATSAPP_OFF } from './whatsapp-off'
 
 // Matches subcontract-email.util.ts's NAMEBOARD_URL_PREFIX — see subcontract-email.ts,
 // which this dialog replaces (a mailto: draft can't force a From address, and
@@ -37,6 +38,7 @@ export function SubcontractEmailDialog({
   target: SubcontractEmailTarget | null
   onOpenChange: (open: boolean) => void
 }) {
+  const whatsappEnabled = useWhatsappEnabled()
   const [loading, setLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [to, setTo] = useState<string | null>(null)
@@ -74,7 +76,7 @@ export function SubcontractEmailDialog({
       })
       toast.success(`Email sent to ${to}${sent.whatsappTo ? ` and WhatsApp to ${sent.whatsappTo}` : ''}.`)
       if (sent.whatsappWarning) toast.warning(`Email sent, but ${sent.whatsappWarning}.`)
-      else if (!sent.whatsappTo) toast.info('No WhatsApp number on file for this partner: email only.')
+      else if (!sent.whatsappTo && whatsappEnabled) toast.info('No WhatsApp number on file for this partner: email only.')
       onOpenChange(false)
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not send the partner email.'))
@@ -125,7 +127,9 @@ export function SubcontractEmailDialog({
               <Label>Message</Label>
               <Textarea rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
               <p className="text-muted-foreground text-xs">
-                Sent by email, and by WhatsApp too when the partner has a number on file.
+                {whatsappEnabled
+                  ? 'Sent by email, and by WhatsApp too when the partner has a number on file.'
+                  : `Sent by email only: ${WHATSAPP_OFF}.`}
               </p>
             </div>
           </div>

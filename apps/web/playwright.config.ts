@@ -44,6 +44,9 @@ export default defineConfig({
       command:
         'pnpm --filter @cockpit/api test:e2e:prepare && pnpm --filter @cockpit/api start:e2e',
       cwd: '../..',
+      // The specs cover the WhatsApp flows (dev log provider, nothing really
+      // sent); off is the API's default, covered by its own e2e suite.
+      env: { WHATSAPP_ENABLED: 'true' },
       url: `http://localhost:${API_PORT}/api/auth/me`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
