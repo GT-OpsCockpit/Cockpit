@@ -4,6 +4,7 @@ import {
   vipValidationProblem,
 } from './vip-link.util';
 import { vipFingerprint } from './vip-email.util';
+import { brandPageHeader } from '../common/mailer/brand';
 
 describe('vipValidationProblem', () => {
   it('requires the meeting point for a departure only', () => {
@@ -70,5 +71,24 @@ describe('vipFingerprint', () => {
     expect(vipFingerprint({ ...trip, flightNumber: 'AF2' })).not.toBe(
       vipFingerprint(trip),
     );
+  });
+});
+
+describe("Cockpit's colours on the VIP email and page", () => {
+  it('keeps Validate green, inside the brand layout of the mailer', () => {
+    expect(buildVipEmailHtml('Hello', 'http://x/v')).toMatch(
+      /background:#16a34a;color:#ffffff;">Validate the service/,
+    );
+  });
+
+  it('heads the validation page with the brand band', () => {
+    expect(
+      vipValidationPage({
+        ref: 'R-1',
+        summary: 'Arrival NCE',
+        action: '/x',
+        askMeetingPoint: false,
+      }),
+    ).toContain(brandPageHeader());
   });
 });

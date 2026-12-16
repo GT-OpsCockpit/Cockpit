@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import { EnvironmentVariables } from '../../config/env.validation';
+import { brandAttachments, emailLayout, textToHtml } from './brand';
 
 /**
  * Sends the real, actually-delivered emails to a sub-contracted partner
@@ -63,8 +64,9 @@ export class PartnerMailerService implements OnModuleInit {
       ...(bcc ? { bcc } : {}),
       subject,
       text: body,
-      ...(html ? { html } : {}),
-      ...(attachments?.length ? { attachments } : {}),
+      // Cockpit's band and footer around every email (docs/feature-requests/branded-emails.md).
+      html: emailLayout(html ?? textToHtml(body)),
+      attachments: [...brandAttachments(), ...(attachments ?? [])],
     });
   }
 }

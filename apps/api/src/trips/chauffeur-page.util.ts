@@ -1,3 +1,4 @@
+import { BRAND, brandPageHeader } from '../common/mailer/brand';
 import { escapeHtml } from './partner-link.util';
 
 export type ChauffeurStep = 'ACCEPTED' | 'ARRIVED' | 'ONBOARD' | 'DROPPED';
@@ -47,16 +48,16 @@ export function chauffeurPage(view: ChauffeurView, token: string): string {
     flow: CHAUFFEUR_FLOW,
   }).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking ${escapeHtml(view.ref)}</title><style>
-body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;color:#111}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:${BRAND.paper};color:#111}
 .card{max-width:480px;margin:0 auto;background:#fff;min-height:100vh;padding:20px}
 h1{font-size:18px;margin:0 0 14px}
 .row{margin:6px 0;font-size:14px;line-height:1.4}.row span{display:block;font-size:11px;text-transform:uppercase;color:#777}
 .btn{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:16px;border:0;border-radius:8px;font-size:17px;font-weight:bold;color:#fff;background:#16a34a;text-align:center;text-decoration:none;cursor:pointer}
-.btn.maps{background:#2563eb}.btn[disabled]{opacity:.5}
+.btn.maps{background:${BRAND.grey}}.btn[disabled]{opacity:.5}
 .thanks{margin-top:24px;font-size:22px;font-weight:bold;text-align:center;color:#16a34a}
 .note{margin-top:16px;font-size:12px;color:#777;line-height:1.4}
 #err{color:#b91c1c;font-size:13px;margin-top:10px}
-</style></head><body><div class="card"><h1>Booking ${escapeHtml(view.ref)}</h1>
+</style></head><body>${brandPageHeader()}<div class="card"><h1>Booking ${escapeHtml(view.ref)}</h1>
 ${row('Pickup time', view.pickupTime)}${row('Passenger', view.passenger + (view.paxCount ? ` · ${view.paxCount} pax` : ''))}${row('Pickup', view.pickup)}${row('Drop-off', view.dropoff)}${row('Vehicle', view.vehicle)}${row('Info', view.instructions)}
 <div id="actions"></div><div id="err"></div>
 <p class="note">While this page stays open, your position is shared with the dispatch team from the first button until the job is completed. Please allow location access when your browser asks.</p>

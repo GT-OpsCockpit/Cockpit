@@ -1,3 +1,4 @@
+import { BRAND, brandPageHeader } from '../common/mailer/brand';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
@@ -84,7 +85,7 @@ export function buildPartnerEmailHtml(
         '<strong>$1</strong>',
       );
       return changed.has(line.trim())
-        ? `<span style="background:#fff176;font-weight:bold;padding:1px 3px;">${html}</span>`
+        ? `<span style="background:#f6ecd2;border-left:3px solid ${BRAND.gold};font-weight:bold;padding:1px 6px;">${html}</span>`
         : html;
     })
     .join('<br>');
@@ -99,7 +100,7 @@ export function buildPartnerEmailHtml(
     `<a href="${escapeHtml(links.declineUrl)}" style="${button}background:#ffffff;color:#b91c1c;border:1px solid #b91c1c;">Decline</a>`,
     '</p>',
     links.trackUrl
-      ? `<p style="margin:8px 0;"><a href="${escapeHtml(links.trackUrl)}" style="${button}background:#2563eb;color:#ffffff;">Chauffeur booking status tracking</a></p>`
+      ? `<p style="margin:8px 0;"><a href="${escapeHtml(links.trackUrl)}" style="${button}background:${BRAND.grey};color:#ffffff;">Chauffeur booking status tracking</a></p>`
       : '',
     '</div>',
   ].join('');
@@ -114,7 +115,7 @@ export function partnerLinkPage(args: {
   const form = args.button
     ? `<form method="post" action="${escapeHtml(args.button.action)}"><button type="submit" style="margin-top:20px;padding:12px 26px;border:0;border-radius:6px;background:${args.button.danger ? '#b91c1c' : '#16a34a'};color:#fff;font-size:15px;font-weight:bold;cursor:pointer;">${escapeHtml(args.button.label)}</button></form>`
     : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(args.title)}</title></head><body style="margin:0;font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;"><div style="max-width:460px;margin:12vh auto;padding:32px;background:#fff;border-radius:10px;text-align:center;"><h1 style="font-size:20px;margin:0 0 12px;">${escapeHtml(args.title)}</h1><p style="color:#444;line-height:1.5;margin:0;">${escapeHtml(args.message)}</p>${form}</div></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(args.title)}</title></head><body style="margin:0;font-family:Arial,Helvetica,sans-serif;background:${BRAND.paper};">${brandPageHeader()}<div style="max-width:460px;margin:6vh auto;padding:32px;background:#fff;border-radius:10px;text-align:center;"><h1 style="font-size:20px;margin:0 0 12px;">${escapeHtml(args.title)}</h1><p style="color:#444;line-height:1.5;margin:0;">${escapeHtml(args.message)}</p>${form}</div></body></html>`;
 }
 
 /**
@@ -129,7 +130,7 @@ export function partnerMailPage(args: {
   color: string;
 }): string {
   const href = escapeHtml(args.mailto);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(args.title)}</title></head><body style="margin:0;font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;"><div style="max-width:460px;margin:12vh auto;padding:32px;background:#fff;border-radius:10px;text-align:center;"><h1 style="font-size:20px;margin:0 0 12px;">${escapeHtml(args.title)}</h1><p style="color:#444;line-height:1.5;margin:0;">${escapeHtml(args.message)}</p><p style="margin-top:20px;"><a href="${href}" style="display:inline-block;padding:12px 26px;border-radius:6px;background:${args.color};color:#fff;font-size:15px;font-weight:bold;text-decoration:none;">${escapeHtml(args.buttonLabel)}</a></p></div><script>window.location.href=${JSON.stringify(args.mailto).replace(/</g, '\\u003c')};</script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(args.title)}</title></head><body style="margin:0;font-family:Arial,Helvetica,sans-serif;background:${BRAND.paper};">${brandPageHeader()}<div style="max-width:460px;margin:6vh auto;padding:32px;background:#fff;border-radius:10px;text-align:center;"><h1 style="font-size:20px;margin:0 0 12px;">${escapeHtml(args.title)}</h1><p style="color:#444;line-height:1.5;margin:0;">${escapeHtml(args.message)}</p><p style="margin-top:20px;"><a href="${href}" style="display:inline-block;padding:12px 26px;border-radius:6px;background:${args.color};color:#fff;font-size:15px;font-weight:bold;text-decoration:none;">${escapeHtml(args.buttonLabel)}</a></p></div><script>window.location.href=${JSON.stringify(args.mailto).replace(/</g, '\\u003c')};</script></body></html>`;
 }
 
 /** Shown once a decline is recorded. */

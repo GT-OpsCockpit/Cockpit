@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { LogOut, Menu, X } from 'lucide-react'
 import cockpitLogo from '@/assets/cockpit-logo.png'
-import cockpitPhoto from '@/assets/cockpit-photo.jpg'
+import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
 import { useAuthControllerLogout, useAuthControllerMe } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { cn } from '@/lib/utils'

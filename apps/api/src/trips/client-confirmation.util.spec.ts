@@ -1,3 +1,4 @@
+import { BRAND } from '../common/mailer/brand';
 import {
   buildClientEmail,
   clientEmailAfterEdit,
@@ -136,6 +137,8 @@ describe('buildClientEmail', () => {
     expect(email.text).toContain('11/12/2026 at 11:52');
     expect(email.text).toContain(url);
     expect(email.html).toContain(`href="${url}"`);
+    // Cockpit grey, like every non-decision button (branded-emails.md).
+    expect(email.html).toContain(`background:${BRAND.grey};color:#ffffff`);
     expect(email.text).toContain('72 hours after the end of the service');
     expect(email.text).toContain('The GT Ops dispatch team');
   });

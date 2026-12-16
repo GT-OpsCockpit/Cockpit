@@ -89,6 +89,10 @@ test.describe('Public driver/track pages', () => {
     // apps/api/src/common/utils/normalize-phone.ts.
     expect(driverViewBody.pocPhone).toBe('+33611112222')
     expect(driverViewBody.instructions).toBe('Meet at Terminal 2 arrivals')
+    // Cockpit's band on top: the framed steering-wheel photo and the gold lettering (branded-emails.md).
+    const brand = page.getByRole('banner')
+    await expect(brand.getByRole('img', { name: 'Cockpit' })).toBeVisible()
+    await expect(brand).toHaveCSS('background-color', 'rgb(77, 77, 88)')
 
     await expect(page.getByRole('heading', { name: 'Hello Julien Petit' })).toBeVisible()
     await expect(page.getByText('Sent to driver')).toBeVisible()

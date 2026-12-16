@@ -2,6 +2,11 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import { EnvironmentVariables } from '../config/env.validation';
+import {
+  brandAttachments,
+  emailLayout,
+  textToHtml,
+} from '../common/mailer/brand';
 
 @Injectable()
 export class OtpMailerService implements OnModuleInit {
@@ -28,13 +33,16 @@ export class OtpMailerService implements OnModuleInit {
   }
 
   async sendOtp(to: string, code: string): Promise<void> {
+    const text = `Your verification code is ${code}. It expires in 5 minutes.`;
     await this.transporter!.sendMail({
       from:
         this.config.get('SMTP_FROM', { infer: true }) ??
         'no-reply@cockpit.local',
       to,
       subject: 'Your Cockpit verification code',
-      text: `Your verification code is ${code}. It expires in 5 minutes.`,
+      text,
+      html: emailLayout(textToHtml(text)),
+      attachments: brandAttachments(),
     });
   }
 }

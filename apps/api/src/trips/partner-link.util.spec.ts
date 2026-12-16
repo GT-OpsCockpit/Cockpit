@@ -5,9 +5,12 @@ import {
   escapeHtml,
   partnerAvailablePage,
   partnerDeclinedPage,
+  partnerLinkPage,
   signPartnerLink,
   verifyPartnerLink,
 } from './partner-link.util';
+
+import { BRAND, brandPageHeader } from '../common/mailer/brand';
 
 const SECRET = 'a-test-secret-of-sufficient-length';
 
@@ -170,5 +173,36 @@ describe('available-after-decline reply', () => {
     expect(partnerAvailablePage({ tripRef: 'R-1', mailto: href })).toContain(
       'Booking R-1',
     );
+  });
+});
+
+describe("Cockpit's colours on the partner email and pages", () => {
+  const links = {
+    confirmUrl: 'http://x/c',
+    declineUrl: 'http://x/d',
+    trackUrl: 'http://x/t',
+  };
+
+  it('keeps Confirm green and Decline red, turns the tracking button Cockpit grey', () => {
+    const html = buildPartnerEmailHtml('Hello', links);
+    expect(html).toMatch(/background:#16a34a;color:#ffffff;">Confirm booking/);
+    expect(html).toMatch(/color:#b91c1c;border:1px solid #b91c1c;">Decline/);
+    expect(html).toMatch(
+      new RegExp(`background:${BRAND.grey};color:#ffffff;">Chauffeur`),
+    );
+  });
+
+  it('marks a changed line in gold', () => {
+    const html = buildPartnerEmailHtml('To: Cannes', links, ['To: Cannes']);
+    expect(html).toContain(`border-left:3px solid ${BRAND.gold}`);
+  });
+
+  it('heads every page a partner lands on with the brand band', () => {
+    expect(partnerLinkPage({ title: 'Done', message: 'Ok' })).toContain(
+      brandPageHeader(),
+    );
+    expect(
+      partnerDeclinedPage({ tripRef: 'R-1', mailto: 'mailto:x@example.test' }),
+    ).toContain(brandPageHeader());
   });
 });

@@ -1,3 +1,4 @@
+import { BRAND } from '../common/mailer/brand';
 import { randomBytes } from 'node:crypto';
 import { DateTime } from 'luxon';
 import { confirmationRecipients } from '@cockpit/shared';
@@ -191,7 +192,7 @@ export function buildClientEmail(
     ...(withLink
       ? [
           p('You can follow the trip live with the link below:'),
-          `<p style="margin:4px 0 14px"><a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#0f7a63;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:9px">Track this trip</a></p>`,
+          `<p style="margin:4px 0 14px"><a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:${BRAND.grey};color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:9px">Track this trip</a></p>`,
           `<p style="margin:0 0 12px;font-size:13px;color:#5f6b78">${escapeHtml(validity)}</p>`,
         ]
       : []),

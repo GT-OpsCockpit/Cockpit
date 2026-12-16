@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import cockpitLogo from '@/assets/cockpit-logo.png'
-import cockpitPhoto from '@/assets/cockpit-photo.jpg'
+import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
 import { useNavigate } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'

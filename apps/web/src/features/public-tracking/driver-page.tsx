@@ -10,6 +10,8 @@ import {
   type PublicTripEntity,
 } from '@cockpit/shared/api'
 import { formatPhoneDisplay } from '@cockpit/shared'
+import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
+import cockpitLogoGold from '@cockpit/shared/brand/cockpit-logo-gold.png'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { Button } from '@/components/ui/button'
 import { pickupLocalInstant } from '@/features/bookings/trip-display'
@@ -85,10 +87,15 @@ export function DriverPage() {
 
   return (
     <PublicPageShell>
-      <div className="bg-primary text-primary-foreground px-6 py-5">
-        <p className="text-xs font-medium tracking-wide uppercase opacity-80">Ref {trip.ref}</p>
+      {/* Cockpit's band, as on every email and link page (docs/feature-requests/branded-emails.md). */}
+      <header className="bg-[#4d4d58] px-6 py-5 text-white">
+        <div className="flex items-center gap-3">
+          <img src={cockpitPhoto} alt="" className="size-[46px] rounded-md border border-[#dfbd69] object-cover" />
+          <img src={cockpitLogoGold} alt="Cockpit" className="h-[46px] w-auto" />
+        </div>
+        <p className="mt-4 text-xs font-medium tracking-wide uppercase opacity-80">Ref {trip.ref}</p>
         <h1 className="mt-1 text-lg font-semibold">Hello {trip.driverName || 'Driver'}</h1>
-      </div>
+      </header>
 
       {!trip.tracking && (
         <div className="border-warning/30 bg-warning/10 text-warning-foreground border-b px-6 py-3 text-xs">

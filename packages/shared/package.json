@@ -6,7 +6,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./api": "./src/api/index.ts"
+    "./api": "./src/api/index.ts",
+    "./brand/*": "./src/brand/*"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.102.4",
