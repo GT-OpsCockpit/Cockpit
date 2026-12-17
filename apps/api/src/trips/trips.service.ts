@@ -2313,6 +2313,7 @@ export class TripsService {
       dropoff: trip.dropoffLocation ?? null,
       vehicle: pickup.vehicleTypeName ?? null,
       instructions: trip.instructions ?? null,
+      travel: pickup.travel,
       done: pickup.steps.map((s) => s.step),
     };
   }

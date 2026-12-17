@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { STEP_ICONS } from '@/features/bookings/trip-step-icons'
+import type { TravelInfoEntity } from '@cockpit/shared/api'
 
 /** Shared mobile-card shell for /driver/:ref and /track/:token — no auth, no app nav. */
 export function PublicPageShell({ children }: { children: ReactNode }) {
@@ -22,6 +23,26 @@ export function InfoRow({ label, value }: { label: string; value: string }) {
     <div className="flex gap-2.5">
       <span className="text-muted-foreground w-[76px] shrink-0">{label}</span>
       <span className="font-medium">{value}</span>
+    </div>
+  )
+}
+
+/**
+ * The flight or train under the pickup time — arrival or departure, the tail
+ * and FBO of a private jet. The API words it (travel-info.util.ts), so the
+ * partner page reads the same.
+ */
+export function TravelInfoBlock({ travel }: { travel: TravelInfoEntity | null }) {
+  if (!travel) return null
+  return (
+    <div
+      role="group"
+      aria-label={travel.label}
+      className="rounded-md border border-l-[3px] border-[#ecdcae] border-l-[#dfbd69] bg-[#fbf6e8] px-3 py-2"
+    >
+      <p className="text-[11px] font-bold tracking-wide text-[#7a6224] uppercase">{travel.label}</p>
+      {travel.main && <p className="mt-0.5 text-[15px] font-semibold">{travel.main}</p>}
+      {travel.detail && <p className="mt-0.5 text-[13px] text-[#444]">{travel.detail}</p>}
     </div>
   )
 }

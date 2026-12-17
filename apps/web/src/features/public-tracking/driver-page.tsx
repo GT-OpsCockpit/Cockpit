@@ -16,7 +16,7 @@ import { getApiErrorMessage } from '@/lib/api-error'
 import { Button } from '@/components/ui/button'
 import { pickupLocalInstant } from '@/features/bookings/trip-display'
 import { usePublicTripEvents } from './use-public-trip-events'
-import { PublicPageShell, PublicPageEmpty, InfoRow, StepIcon } from './public-trip-ui'
+import { PublicPageShell, PublicPageEmpty, InfoRow, StepIcon, TravelInfoBlock } from './public-trip-ui'
 import { retryPublicQuery } from './retry-public-query'
 
 // Auto-recorded server-side (no button: transmitted as soon as the driver is
@@ -111,6 +111,7 @@ export function DriverPage() {
         />
         {trip.tracking && <InfoRow label="POC WhatsApp" value={`${trip.pocName ?? ''} (${formatPhoneDisplay(trip.pocPhone) || '—'})`} />}
         <InfoRow label="Date / time" value={`${pickup.toFormat('dd/MM/yyyy')} at ${pickup.toFormat('HH:mm')} (local time)`} />
+        <TravelInfoBlock travel={trip.travel} />
         <InfoRow label="Pickup" value={trip.pickupLocation} />
         <InfoRow label="Destination" value={trip.dropoffLocation || '—'} />
         {trip.vehicleTypeName && <InfoRow label="Vehicle" value={trip.vehicleTypeName} />}

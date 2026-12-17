@@ -1,5 +1,6 @@
 import { BRAND, brandPageHeader } from '../common/mailer/brand';
 import { escapeHtml } from './partner-link.util';
+import { travelInfoHtml, type TravelInfo } from './travel-info.util';
 
 export type ChauffeurStep = 'ACCEPTED' | 'ARRIVED' | 'ONBOARD' | 'DROPPED';
 
@@ -30,6 +31,7 @@ export interface ChauffeurView {
   dropoff: string | null;
   vehicle: string | null;
   instructions: string | null;
+  travel: TravelInfo | null;
   done: string[];
 }
 
@@ -58,7 +60,7 @@ h1{font-size:18px;margin:0 0 14px}
 .note{margin-top:16px;font-size:12px;color:#777;line-height:1.4}
 #err{color:#b91c1c;font-size:13px;margin-top:10px}
 </style></head><body>${brandPageHeader()}<div class="card"><h1>Booking ${escapeHtml(view.ref)}</h1>
-${row('Pickup time', view.pickupTime)}${row('Passenger', view.passenger + (view.paxCount ? ` · ${view.paxCount} pax` : ''))}${row('Pickup', view.pickup)}${row('Drop-off', view.dropoff)}${row('Vehicle', view.vehicle)}${row('Info', view.instructions)}
+${row('Pickup time', view.pickupTime)}${travelInfoHtml(view.travel)}${row('Passenger', view.passenger + (view.paxCount ? ` · ${view.paxCount} pax` : ''))}${row('Pickup', view.pickup)}${row('Drop-off', view.dropoff)}${row('Vehicle', view.vehicle)}${row('Info', view.instructions)}
 <div id="actions"></div><div id="err"></div>
 <p class="note">While this page stays open, your position is shared with the dispatch team from the first button until the job is completed. Please allow location access when your browser asks.</p>
 </div><script>

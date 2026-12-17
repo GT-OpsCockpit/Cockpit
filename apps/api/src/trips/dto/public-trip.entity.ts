@@ -1,4 +1,15 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { TripStepEntity } from './trip.entity';
+
+/** The flight or train under the pickup time — see travel-info.util.ts. */
+export class TravelInfoEntity {
+  /** e.g. "✈ Arrival · Flight", "✈ Departure · Private jet", "🚆 Arrival · Train". */
+  label: string;
+  /** e.g. "CDG · AF 1234", "LBG · Tail F-HXYZ", "TGV 6201". */
+  main: string;
+  /** The FBO, or the train remark. */
+  detail: string | null;
+}
 
 /**
  * Redacted projection served over the unauthenticated ref links
@@ -26,6 +37,9 @@ export class PublicTripEntity {
   dropoffLocation: string | null;
   vehicleTypeName: string | null;
   instructions: string | null;
+  /** Flight or train, arrival or departure — shown to every viewer. */
+  @ApiProperty({ type: TravelInfoEntity, nullable: true })
+  travel: TravelInfoEntity | null;
   steps: TripStepEntity[];
 }
 

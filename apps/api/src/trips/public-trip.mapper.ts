@@ -1,6 +1,7 @@
 import { clientDisplayName, driverLabel } from '@cockpit/shared';
 import { TripStepEntity } from './dto/trip.entity';
 import { PublicTripEntity } from './dto/public-trip.entity';
+import { travelInfo, type TripForTravelInfo } from './travel-info.util';
 
 interface DriverForDisplay {
   ref: string;
@@ -9,7 +10,7 @@ interface DriverForDisplay {
   company: string | null;
 }
 
-export interface TripForPublicView {
+export interface TripForPublicView extends TripForTravelInfo {
   ref: string;
   tracking: boolean;
   assignmentCancelled: boolean;
@@ -63,6 +64,7 @@ export function toPublicTrip(
     pickupLocation: trip.pickupLocation,
     dropoffLocation: trip.dropoffLocation,
     vehicleTypeName: trip.vehicleType?.name ?? null,
+    travel: travelInfo(trip),
     steps: trip.steps,
   };
 }

@@ -21,9 +21,13 @@ const BASE: TripForSubcontractEmail = {
   partnerRateEur: { toNumber: () => 150 },
   vehicleType: { name: 'Business' },
   fleetVehicle: null,
+  pickupIata: null,
+  dropoffIata: null,
   flightNumber: null,
   tailNbr: null,
   fboAddress: null,
+  trainNumber: null,
+  trainObservation: null,
   nameboard: null,
   nameboardUrl: null,
 };
@@ -83,47 +87,50 @@ describe('buildSubcontractEmail', () => {
     ).toContain('Vehicle type: Business - Mercedes-Benz - E-Class');
   });
 
-  it('omits flight/tail/FBO lines entirely for a non-airport job', () => {
-    const body = buildSubcontractEmail(trip(), 'x@y.test').body;
-    expect(body).not.toContain('Flight:');
-    expect(body).not.toContain('Tail nbr:');
-    expect(body).not.toContain('FBO address:');
-  });
-
-  it('shows the flight number for a commercial airport pickup', () => {
+  // Same block as the tracking pages (travel-info-on-tracking-links.md).
+  it('omits the flight or train block entirely off an airport or a train', () => {
     const body = buildSubcontractEmail(
-      trip({ flightNumber: 'AF1234', fboAddress: null, tailNbr: null }),
+      trip({ pickupLocation: 'Hotel Martinez' }),
       'x@y.test',
     ).body;
-    expect(body).toContain('Flight: AF1234');
-    expect(body).not.toContain('Tail nbr:');
+    expect(body).not.toContain('✈');
+    expect(body).not.toContain('🚆');
   });
 
-  it('shows the FBO address before the tail number for a private-aviation pickup', () => {
+  it('says arrival, the airport then the flight, right after the pickup location', () => {
     const body = buildSubcontractEmail(
       trip({
-        tailNbr: 'N123AB',
-        fboAddress: 'Signature Flight Support, Dulles',
+        pickupLocation: 'CDG Airport',
+        pickupIata: 'CDG',
+        flightNumber: 'AF1234',
       }),
-      'x@y.test',
-    ).body;
-    expect(body).toContain('FBO address: Signature Flight Support, Dulles');
-    expect(body).toContain('Tail nbr: N123AB');
-    expect(body).not.toContain('Flight:');
-    const lines = body.split('\n');
-    expect(
-      lines.indexOf('FBO address: Signature Flight Support, Dulles'),
-    ).toBeLessThan(lines.indexOf('Tail nbr: N123AB'));
-  });
-
-  it('places the airport info right after the pickup location', () => {
-    const body = buildSubcontractEmail(
-      trip({ flightNumber: 'AF1234', pickupLocation: 'CDG Airport' }),
       'x@y.test',
     ).body;
     const lines = body.split('\n');
     const pickupIdx = lines.indexOf('Pickup location: CDG Airport');
-    expect(lines[pickupIdx + 1]).toBe('Flight: AF1234');
+    expect(lines[pickupIdx + 1]).toBe('✈ Arrival · Flight: CDG · AF1234');
+  });
+
+  it('says departure, the airport then the tail, then the FBO for a private jet', () => {
+    const lines = buildSubcontractEmail(
+      trip({
+        dropoffIata: 'IAD',
+        tailNbr: 'N123AB',
+        fboAddress: 'Signature Flight Support, Dulles',
+      }),
+      'x@y.test',
+    ).body.split('\n');
+    const at = lines.indexOf('✈ Departure · Private jet: IAD · Tail N123AB');
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe('FBO: Signature Flight Support, Dulles');
+  });
+
+  it('gives the train and its remark', () => {
+    const body = buildSubcontractEmail(
+      trip({ trainNumber: 'TGV 6201', trainObservation: 'Coach 12' }),
+      'x@y.test',
+    ).body;
+    expect(body).toContain('🚆 Arrival · Train: TGV 6201\nCoach 12');
   });
 
   it('omits the nameboard line when neither text nor an upload is on file', () => {

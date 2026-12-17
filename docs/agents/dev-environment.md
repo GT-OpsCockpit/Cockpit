@@ -15,6 +15,10 @@ these instead.
   `docker compose restart api` — the `generated` folder isn't bind-mounted.
 - **After an `apps/web/package.json` change**: `docker compose up --build web`
   — `node_modules` isn't bind-mounted, a plain restart won't pick it up.
+- **After an `apps/api/package.json` or `packages/shared/package.json`
+  change** (a new `exports` entry included): `docker compose up -d --build api`
+  — neither file is bind-mounted, so the dev API otherwise crashes on start
+  with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 
 ## Formatting and typechecking
 

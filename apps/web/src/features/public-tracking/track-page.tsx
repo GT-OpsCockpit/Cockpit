@@ -4,7 +4,7 @@ import { DateTime } from 'luxon'
 import { useClientTrackControllerGet, ClientTrackStatus, NotifyStepDtoStep, type PublicTripEntity } from '@cockpit/shared/api'
 import { pickupLocalInstant } from '@/features/bookings/trip-display'
 import { usePublicTripEvents } from './use-public-trip-events'
-import { PublicPageShell, PublicPageEmpty, InfoRow, StepIcon } from './public-trip-ui'
+import { PublicPageShell, PublicPageEmpty, InfoRow, StepIcon, TravelInfoBlock } from './public-trip-ui'
 import { retryPublicQuery } from './retry-public-query'
 
 // Fewer steps than the driver page: no "enroute" — matches the legacy
@@ -92,6 +92,7 @@ export function TrackPage() {
         <InfoRow label="Account" value={`${trip.clientName} (${trip.clientRef})`} />
         <InfoRow label="Driver" value={trip.driverName || 'To be confirmed'} />
         <InfoRow label="Date / time" value={`${pickup.toFormat('dd/MM/yyyy')} at ${pickup.toFormat('HH:mm')} (local time)`} />
+        <TravelInfoBlock travel={trip.travel} />
         <InfoRow label="Pickup" value={trip.pickupLocation} />
         <InfoRow label="Destination" value={trip.dropoffLocation || '—'} />
         {trip.vehicleTypeName && <InfoRow label="Vehicle" value={trip.vehicleTypeName} />}
