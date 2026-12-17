@@ -47,7 +47,7 @@ describe('toPublicTrip', () => {
     );
     expect(trip.travel).toEqual({
       label: '✈ Arrival · Flight',
-      main: 'AF 7700 · NCE',
+      main: 'NCE · AF 7700',
       detail: null,
     });
   });

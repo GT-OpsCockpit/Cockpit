@@ -9,7 +9,7 @@
 export interface TravelInfoEntity {
   /** e.g. "✈ Arrival · Flight", "✈ Departure · Private jet", "🚆 Arrival · Train". */
   label: string;
-  /** e.g. "AF 1234 · CDG", "Tail F-HXYZ · LBG", "TGV 6201". */
+  /** e.g. "CDG · AF 1234", "LBG · Tail F-HXYZ", "TGV 6201". */
   main: string;
   /**
      * The FBO, or the train remark.

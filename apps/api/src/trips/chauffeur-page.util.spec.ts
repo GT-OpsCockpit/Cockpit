@@ -28,7 +28,7 @@ describe('chauffeurPage', () => {
         ...view,
         travel: {
           label: '✈ Departure · Private jet',
-          main: 'Tail F-HXYZ · LBG',
+          main: 'LBG · Tail F-HXYZ',
           detail: 'FBO: <Dassault> Falcon',
         },
       },
@@ -39,11 +39,11 @@ describe('chauffeurPage', () => {
     expect(time).toBeGreaterThan(-1);
     expect(travel).toBeGreaterThan(time);
     expect(travel).toBeLessThan(page.indexOf('Olivia Smith'));
-    expect(page).toContain('Tail F-HXYZ · LBG');
+    expect(page).toContain('LBG · Tail F-HXYZ');
     expect(page).toContain('FBO: &lt;Dassault&gt; Falcon');
   });
 
   it('shows no travel block for a trip without flight or train', () => {
-    expect(html).not.toContain('class="travel"');
+    expect(html).not.toContain('#fbf6e8');
   });
 });

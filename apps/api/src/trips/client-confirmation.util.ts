@@ -3,6 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { DateTime } from 'luxon';
 import { confirmationRecipients } from '@cockpit/shared';
 import { escapeHtml } from './partner-link.util';
+import {
+  travelInfo,
+  travelInfoHtml,
+  travelInfoText,
+  type TripForTravelInfo,
+} from './travel-info.util';
 
 /**
  * The client confirmation email and its tracking link — see
@@ -125,7 +131,7 @@ export function newClientRecipients(
   return clientRecipients(after).filter((to) => !known.includes(to));
 }
 
-interface TripForClientEmail {
+interface TripForClientEmail extends TripForTravelInfo {
   ref: string;
   pickupAt: Date;
   timezone: string | null;
@@ -167,6 +173,7 @@ export function buildClientEmail(
   const signature = companyName
     ? `The ${companyName} dispatch team`
     : 'The dispatch team';
+  const travel = travelInfo(trip);
   const withLink = kind !== ClientEmailKind.CANCELLED && trackUrl;
   const validity = `This link stays active until ${CLIENT_TRACK_GRACE_HOURS} hours after the end of the service.`;
 
@@ -175,6 +182,7 @@ export function buildClientEmail(
     '',
     intro,
     route,
+    ...travelInfoText(travel),
     ...(withLink
       ? ['', 'You can follow the trip live here:', trackUrl, validity]
       : []),
@@ -189,6 +197,7 @@ export function buildClientEmail(
     p('Hello,'),
     p(escapeHtml(intro)),
     p(`<span style="color:#5f6b78">${escapeHtml(route)}</span>`),
+    travelInfoHtml(travel),
     ...(withLink
       ? [
           p('You can follow the trip live with the link below:'),

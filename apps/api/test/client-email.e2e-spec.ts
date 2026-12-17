@@ -177,12 +177,16 @@ describe('Client email confirmation & tracking link (e2e)', () => {
       tailNbr: 'F-HXYZ',
       fboAddress: 'Signature, Nice',
     });
+    // The email says it too, under the route.
+    expect(mailer.sent[0].text).toContain(
+      '✈ Arrival · Private jet: NCE · Tail F-HXYZ\nFBO: Signature, Nice',
+    );
     const view = await request(server())
       .get(`/api/client-track/${tokenOf(mailer.sent[0].text)}`)
       .expect(200);
     expect((view.body as TrackBody).trip?.travel).toEqual({
       label: '✈ Arrival · Private jet',
-      main: 'Tail F-HXYZ · NCE',
+      main: 'NCE · Tail F-HXYZ',
       detail: 'FBO: Signature, Nice',
     });
   });

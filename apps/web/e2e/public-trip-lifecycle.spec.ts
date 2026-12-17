@@ -98,7 +98,7 @@ test.describe('Public driver/track pages', () => {
 
     await expect(page.getByRole('heading', { name: 'Hello Julien Petit' })).toBeVisible()
     // The flight under the pickup time (travel-info-on-tracking-links.md).
-    await expect(page.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('AF 7700 · NCE')
+    await expect(page.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('NCE · AF 7700')
     await expect(page.getByText('Sent to driver')).toBeVisible()
     await expect(page.getByText('Received by driver')).toBeVisible()
 
@@ -121,7 +121,7 @@ test.describe('Public driver/track pages', () => {
     expect(trackView.trip.instructions).toBeNull()
 
     await expect(trackPage.getByText(`Public Page E2E ${stamp}`)).toBeVisible()
-    await expect(trackPage.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('AF 7700 · NCE')
+    await expect(trackPage.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('NCE · AF 7700')
     await expect(trackPage.getByText('Trip accepted')).toBeVisible()
     await expect(trackPage.getByText('In position').first()).toBeVisible()
 

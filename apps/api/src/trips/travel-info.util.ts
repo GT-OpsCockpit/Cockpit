@@ -1,3 +1,6 @@
+import { BRAND } from '../common/mailer/brand';
+import { escapeHtml } from './partner-link.util';
+
 /**
  * The flight or train a trip is tied to, as the three tracking pages show it
  * under the pickup time (docs/feature-requests/travel-info-on-tracking-links.md):
@@ -38,7 +41,8 @@ export function travelInfo(trip: TripForTravelInfo): TravelInfo | null {
       label: ['✈', direction && `${direction} ·`, kind]
         .filter(Boolean)
         .join(' '),
-      main: [flight || (tail && `Tail ${tail}`), pickupIata || dropoffIata]
+      // Airport first, then the flight or tail (Julien's call).
+      main: [pickupIata || dropoffIata, flight || (tail && `Tail ${tail}`)]
         .filter(Boolean)
         .join(' · '),
       detail: fbo ? `FBO: ${fbo}` : null,
@@ -55,4 +59,38 @@ export function travelInfo(trip: TripForTravelInfo): TravelInfo | null {
     };
   }
   return null;
+}
+
+/** The block as plain-text lines, for the emails: "<label>: <main>", then the detail. */
+export function travelInfoText(info: TravelInfo | null): string[] {
+  if (!info) return [];
+  const head = info.main ? `${info.label}: ${info.main}` : info.label;
+  return info.detail ? [head, info.detail] : [head];
+}
+
+/**
+ * The block as the gold-edged box, inline-styled so an email client draws it
+ * too — the client email and the partner tracking page share it.
+ */
+export function travelInfoHtml(info: TravelInfo | null): string {
+  if (!info) return '';
+  const line = (style: string, text: string) =>
+    `<div style="${style}">${escapeHtml(text)}</div>`;
+  return [
+    `<div style="margin:8px 0 12px;border:1px solid #ecdcae;border-left:3px solid ${BRAND.gold};background:#fbf6e8;border-radius:8px;padding:9px 11px">`,
+    line(
+      'font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#7a6224',
+      info.label,
+    ),
+    info.main
+      ? line(
+          'font-size:15px;font-weight:bold;margin-top:2px;color:#111',
+          info.main,
+        )
+      : '',
+    info.detail
+      ? line('font-size:13px;margin-top:2px;color:#444', info.detail)
+      : '',
+    '</div>',
+  ].join('');
 }

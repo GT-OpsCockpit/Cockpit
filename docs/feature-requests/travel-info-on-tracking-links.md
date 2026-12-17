@@ -21,8 +21,8 @@ What the block says:
 
 | Booking | Block |
 |---|---|
-| Pickup at an airport, commercial flight | ✈ Arrival · Flight — `AF 1234 · CDG` |
-| Drop-off at an airport, private jet | ✈ Departure · Private jet — `Tail F-HXYZ · LBG`, then `FBO: <address>` |
+| Pickup at an airport, commercial flight | ✈ Arrival · Flight — `CDG · AF 1234` |
+| Drop-off at an airport, private jet | ✈ Departure · Private jet — `LBG · Tail F-HXYZ`, then `FBO: <address>` |
 | Pickup at a train station | 🚆 Arrival · Train — `TGV 6201`, then the train remark (`Coach 12`) |
 | No airport and no train | no block, page unchanged |
 
@@ -41,10 +41,24 @@ Rules:
 - Everyone sees everything, the client included: the flight number or tail,
   the FBO, and the train number and its remark (Julien's choice).
 
+The two emails that carry a tracking link show the same block:
+
+4. the client confirmation email ("Track this trip"): under the route, as the
+   gold box in the HTML and as lines in the text version;
+5. the partner email (the sub-contracted job): right after "Pickup location",
+   as `✈ Arrival · Flight: CDG · AF 1234`, then the FBO or train remark on
+   the next line. This replaces its former `Flight:` / `FBO address:` /
+   `Tail nbr:` lines, which said neither arrival nor departure and left out
+   the train. The FBO now comes after the tail instead of before it.
+
+The airport always comes first, then the flight number or tail (Julien,
+2026-12-17).
+
 ## Out of scope
 
 - Live flight status (delays, landing).
-- Emails: the partner email already lists the flight, tail and FBO.
+- Sending an "Updated" email to the client when only the flight details
+  change: the existing rule for that email is unchanged.
 - The booking form.
 
 ## Design
@@ -62,6 +76,8 @@ Rules:
 | Tail and FBO visible to the client | Yes, everything |
 | Train remark | Shown everywhere |
 | Mockup | Approved as is |
+| Order | Airport first, then flight or tail |
+| Emails | Both: the client confirmation and the partner email |
 
 ## Implementation notes
 
@@ -69,3 +85,5 @@ Rules:
   text, `{ label, main, detail }`.
 - The web pages read it from `PublicTripEntity.travel`. The partner page reads
   it from `ChauffeurView.travel`.
+- `travelInfoText` gives the emails' text lines. `travelInfoHtml` gives the
+  inline-styled box, shared by the client email and the partner page.

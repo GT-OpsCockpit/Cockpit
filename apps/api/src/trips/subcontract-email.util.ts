@@ -1,8 +1,13 @@
 import { DateTime } from 'luxon';
 import { formatHours } from '@cockpit/shared';
+import {
+  travelInfo,
+  travelInfoText,
+  type TripForTravelInfo,
+} from './travel-info.util';
 
 /** The trip fields the two drafts read — a subset of the full TripEntity. */
-export interface TripForSubcontractEmail {
+export interface TripForSubcontractEmail extends TripForTravelInfo {
   ref: string;
   pickupAt: Date;
   timezone: string | null;
@@ -17,12 +22,6 @@ export interface TripForSubcontractEmail {
   partnerRateIncVat?: boolean;
   vehicleType: { name: string } | null;
   fleetVehicle: { make: string; model: string } | null;
-  /** Commercial flight — mutually exclusive with tailNbr (private aviation locks the other out, see trip-form-fields.tsx's commercialFlight). */
-  flightNumber: string | null;
-  /** Private aviation only. */
-  tailNbr: string | null;
-  /** Handling agent's address — commercial or private, whichever pickup/dropoff is an airport. */
-  fboAddress: string | null;
   /** Text typed into the Nameboard field — takes priority over an uploaded image. */
   nameboard: string | null;
   /**
@@ -79,28 +78,6 @@ function vehicleLine(trip: TripForSubcontractEmail) {
 }
 
 /**
- * Flight/FBO/tail lines for an airport job — omitted entirely when none of
- * the three is on file, so a non-airport job's email is unchanged. flightNumber
- * and tailNbr are mutually exclusive (commercial vs. private aviation, see
- * trip-form-fields.tsx's commercialFlight lock), so at most one of them shows.
- * FBO address comes before the tail number — the handling agent is who the
- * partner's crew actually coordinates with on the ground.
- */
-function airportLines(trip: TripForSubcontractEmail): string[] {
-  const lines: string[] = [];
-  if (trip.flightNumber) {
-    lines.push(`Flight: ${trip.flightNumber}`);
-  }
-  if (trip.fboAddress) {
-    lines.push(`FBO address: ${trip.fboAddress}`);
-  }
-  if (!trip.flightNumber && trip.tailNbr) {
-    lines.push(`Tail nbr: ${trip.tailNbr}`);
-  }
-  return lines;
-}
-
-/**
  * The pickup nameboard — typed text if there is one, otherwise a link to the
  * uploaded image (still a relative path here; see nameboardUrl above).
  * Omitted entirely when neither is on file.
@@ -143,7 +120,8 @@ export function buildSubcontractEmail(
     `Pickup Date: ${date}`,
     `Pickup time: ${time}`,
     `Pickup location: ${trip.pickupLocation || DASH}`,
-    ...airportLines(trip),
+    // The flight or train, as the tracking pages show it.
+    ...travelInfoText(travelInfo(trip)),
     `Job type: ${trip.service || DASH}`,
     isAsd
       ? `Duration: ${formatHours(trip.hours)}`

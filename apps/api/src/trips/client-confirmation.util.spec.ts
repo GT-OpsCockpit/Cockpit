@@ -123,8 +123,42 @@ describe('buildClientEmail', () => {
     passengerName: 'Roland <Degoumois>',
     pickupLocation: 'Nice Airport T2',
     dropoffLocation: 'Hôtel Negresco',
+    pickupIata: null,
+    dropoffIata: null,
+    flightNumber: null,
+    tailNbr: null,
+    fboAddress: null,
+    trainNumber: null,
+    trainObservation: null,
   };
   const url = 'https://cockpit.example/track/abc';
+
+  // Same block as the tracking page (travel-info-on-tracking-links.md).
+  it('tells the client which flight the trip meets, under the route', () => {
+    const email = buildClientEmail(
+      ClientEmailKind.CONFIRMED,
+      {
+        ...trip,
+        pickupIata: 'NCE',
+        tailNbr: 'F-HXYZ',
+        fboAddress: 'Signature, Nice',
+      },
+      url,
+      null,
+    );
+    const lines = email.text.split('\n');
+    const route = lines.indexOf('Nice Airport T2 → Hôtel Negresco');
+    expect(lines[route + 1]).toBe('✈ Arrival · Private jet: NCE · Tail F-HXYZ');
+    expect(lines[route + 2]).toBe('FBO: Signature, Nice');
+    expect(email.html).toContain('NCE · Tail F-HXYZ');
+    expect(email.html).toContain('border-left:3px solid #dfbd69');
+  });
+
+  it('adds no flight block off an airport or a train', () => {
+    const email = buildClientEmail(ClientEmailKind.CONFIRMED, trip, url, null);
+    expect(email.text).not.toContain('✈');
+    expect(email.html).not.toContain('#dfbd69');
+  });
 
   it('uses the ref as the subject and carries the link, in local time', () => {
     const email = buildClientEmail(

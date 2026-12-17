@@ -62,11 +62,11 @@ describe('TrackPage (client link)', () => {
   })
 
   it('shows the flight the trip meets: arrival or departure, tail and FBO', () => {
-    const travel = { label: '✈ Departure · Private jet', main: 'Tail F-HXYZ · NCE', detail: 'FBO: Signature, Nice' }
+    const travel = { label: '✈ Departure · Private jet', main: 'NCE · Tail F-HXYZ', detail: 'FBO: Signature, Nice' }
     useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: { ...TRIP, travel } } })
     renderAt('/track/abcToken')
     const block = screen.getByRole('group', { name: '✈ Departure · Private jet' })
-    expect(block).toHaveTextContent('Tail F-HXYZ · NCE')
+    expect(block).toHaveTextContent('NCE · Tail F-HXYZ')
     expect(block).toHaveTextContent('FBO: Signature, Nice')
   })
 

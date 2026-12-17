@@ -1,4 +1,9 @@
-import { travelInfo, type TripForTravelInfo } from './travel-info.util';
+import {
+  travelInfo,
+  travelInfoHtml,
+  travelInfoText,
+  type TripForTravelInfo,
+} from './travel-info.util';
 
 const none: TripForTravelInfo = {
   pickupIata: null,
@@ -20,7 +25,7 @@ describe('travelInfo', () => {
       travelInfo({ ...none, pickupIata: 'cdg', flightNumber: 'AF 1234' }),
     ).toEqual({
       label: '✈ Arrival · Flight',
-      main: 'AF 1234 · CDG',
+      main: 'CDG · AF 1234',
       detail: null,
     });
   });
@@ -35,7 +40,7 @@ describe('travelInfo', () => {
       }),
     ).toEqual({
       label: '✈ Departure · Private jet',
-      main: 'Tail F-HXYZ · LBG',
+      main: 'LBG · Tail F-HXYZ',
       detail: 'FBO: Dassault Falcon Service, Le Bourget',
     });
   });
@@ -88,5 +93,49 @@ describe('travelInfo', () => {
     expect(
       travelInfo({ ...none, flightNumber: '  ', trainNumber: ' ' }),
     ).toBeNull();
+  });
+});
+
+describe('travelInfoText', () => {
+  it('puts the label and the flight on one line, the FBO on the next', () => {
+    expect(
+      travelInfoText({
+        label: '✈ Departure · Private jet',
+        main: 'LBG · Tail F-HXYZ',
+        detail: 'FBO: Dassault Falcon Service',
+      }),
+    ).toEqual([
+      '✈ Departure · Private jet: LBG · Tail F-HXYZ',
+      'FBO: Dassault Falcon Service',
+    ]);
+  });
+
+  it('is a single line without a detail, and nothing without a block', () => {
+    expect(
+      travelInfoText({
+        label: '🚆 Arrival · Train',
+        main: 'TGV 6201',
+        detail: null,
+      }),
+    ).toEqual(['🚆 Arrival · Train: TGV 6201']);
+    expect(travelInfoText(null)).toEqual([]);
+  });
+});
+
+describe('travelInfoHtml', () => {
+  it('draws the gold-edged block, escaping what was typed', () => {
+    const html = travelInfoHtml({
+      label: '✈ Arrival · Flight',
+      main: 'CDG · AF 1234',
+      detail: 'FBO: <Signature>',
+    });
+    expect(html).toContain('border-left:3px solid #dfbd69');
+    expect(html).toContain('✈ Arrival · Flight');
+    expect(html).toContain('CDG · AF 1234');
+    expect(html).toContain('FBO: &lt;Signature&gt;');
+  });
+
+  it('is empty without a block', () => {
+    expect(travelInfoHtml(null)).toBe('');
   });
 });
