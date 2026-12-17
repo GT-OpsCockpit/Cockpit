@@ -105,6 +105,11 @@ import {
 import { toPublicTrip, TripForPublicView } from './public-trip.mapper';
 import { tripWindow } from './trip-window';
 import {
+  clientEta,
+  resolveClientTimezone,
+  type ClientEta,
+} from './client-eta.util';
+import {
   isTripCompleted,
   nextSubcontractStep,
   subcontractCompletionBlocker,
@@ -230,6 +235,8 @@ const FILTER_VALUES_LIMIT = 20;
 @Injectable()
 export class TripsService {
   private readonly logger = new Logger(TripsService.name);
+  /** A city's time zone, by "city|country": each lookup is a billed Google call. */
+  private readonly cityZones = new Map<string, string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -689,6 +696,12 @@ export class TripsService {
       full = await this.findByRefOrThrow(newRef);
     }
 
+    // Each Google call is billed: only when the drive itself may differ.
+    // Before the client's email, which gives the new ETA.
+    if (estimateInputsChanged(trip, full)) {
+      full.estimatedEndAt = await this.refreshEstimatedEnd(newRef);
+    }
+
     // The client hears about it by email (see clientEmailAfterEdit).
     const clientKind = clientEmailAfterEdit(trip, full);
     const added =
@@ -718,11 +731,6 @@ export class TripsService {
     ) {
       if (await this.autoUpdatePartner(newRef, true))
         subcontractUpdateRequired = false;
-    }
-
-    // Each Google call is billed: only when the drive itself may differ.
-    if (estimateInputsChanged(trip, full)) {
-      await this.refreshEstimatedEnd(newRef);
     }
 
     this.realtime.emitTripChanged(newRef);
@@ -1017,6 +1025,7 @@ export class TripsService {
         trip,
         trackUrl,
         company.name ?? null,
+        await this.clientEta(trip),
       );
       const failures: string[] = [];
       for (const to of recipients) {
@@ -1055,16 +1064,56 @@ export class TripsService {
     });
     if (!trip) return null;
     if (trip.assignmentCancelled) {
-      return { status: ClientTrackStatus.CANCELLED, ref: null, trip: null };
+      return {
+        status: ClientTrackStatus.CANCELLED,
+        ref: null,
+        trip: null,
+        eta: null,
+      };
     }
     if (clientTrackExpiresAt(trip) <= new Date()) {
-      return { status: ClientTrackStatus.EXPIRED, ref: null, trip: null };
+      return {
+        status: ClientTrackStatus.EXPIRED,
+        ref: null,
+        trip: null,
+        eta: null,
+      };
     }
     return {
       status: ClientTrackStatus.ACTIVE,
       ref: trip.ref,
       trip: this.publicTrip(trip, false),
+      eta: await this.clientEta(trip),
     };
+  }
+
+  /** The ETA shown to the client — see docs/feature-requests/client-eta.md. */
+  private async clientEta(trip: TripWithRelations): Promise<ClientEta | null> {
+    if (!trip.estimatedEndAt) return null;
+    const zone = await resolveClientTimezone(trip.client, {
+      cityZone: (city, country) => this.cityZone(city, country),
+      countryZone: async (code) =>
+        (await this.prisma.country.findUnique({ where: { code } }))
+          ?.defaultTimezone ?? null,
+    });
+    return clientEta(trip, zone);
+  }
+
+  /** Null when the city can't be found: the country's zone applies then. */
+  private async cityZone(
+    city: string,
+    country: string,
+  ): Promise<string | null> {
+    const key = `${city.toLowerCase()}|${country}`;
+    const known = this.cityZones.get(key);
+    if (known) return known;
+    try {
+      const { tz } = await this.geo.geocodeTz(`${city}, ${country}`);
+      this.cityZones.set(key, tz);
+      return tz;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -1072,9 +1121,9 @@ export class TripsService {
    * time). Never fails the save: without an answer from Google the trip just
    * shows no estimate.
    */
-  private async refreshEstimatedEnd(ref: string): Promise<void> {
+  private async refreshEstimatedEnd(ref: string): Promise<Date | null> {
     const trip = await this.prisma.trip.findUnique({ where: { ref } });
-    if (!trip) return;
+    if (!trip) return null;
     const travel = needsTravelTime(trip)
       ? await this.geo.travelMinutes(
           trip.pickupLocation,
@@ -1082,10 +1131,12 @@ export class TripsService {
           trip.pickupAt,
         )
       : null;
+    const end = estimatedEndAt(trip, travel);
     await this.prisma.trip.update({
       where: { id: trip.id },
-      data: { estimatedEndAt: estimatedEndAt(trip, travel) },
+      data: { estimatedEndAt: end },
     });
+    return end;
   }
 
   private requireAdminPassword(

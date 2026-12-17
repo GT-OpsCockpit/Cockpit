@@ -154,6 +154,38 @@ describe('buildClientEmail', () => {
     expect(email.html).toContain('border-left:3px solid #dfbd69');
   });
 
+  // docs/feature-requests/client-eta.md
+  it('gives the ETA under the route and the flight', () => {
+    const eta = {
+      label: 'ETA at destination',
+      value: '15:40 local time (09:40 New York time)',
+    };
+    const email = buildClientEmail(
+      ClientEmailKind.UPDATED,
+      { ...trip, pickupIata: 'NCE', flightNumber: 'AF 7700' },
+      url,
+      null,
+      eta,
+    );
+    const lines = email.text.split('\n');
+    const flight = lines.indexOf('✈ Arrival · Flight: NCE · AF 7700');
+    expect(lines[flight + 1]).toBe(
+      'ETA at destination: 15:40 local time (09:40 New York time)',
+    );
+    expect(email.html).toContain('ETA at destination');
+    expect(email.html).toContain('15:40 local time (09:40 New York time)');
+  });
+
+  it('gives no ETA with a cancellation, nor without an estimate', () => {
+    const eta = { label: 'ETA at destination', value: '15:40 local time' };
+    expect(
+      buildClientEmail(ClientEmailKind.CANCELLED, trip, url, null, eta).text,
+    ).not.toContain('ETA');
+    expect(
+      buildClientEmail(ClientEmailKind.CONFIRMED, trip, url, null, null).text,
+    ).not.toContain('ETA');
+  });
+
   it('adds no flight block off an airport or a train', () => {
     const email = buildClientEmail(ClientEmailKind.CONFIRMED, trip, url, null);
     expect(email.text).not.toContain('✈');

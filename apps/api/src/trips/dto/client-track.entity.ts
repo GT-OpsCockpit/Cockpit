@@ -7,6 +7,14 @@ export enum ClientTrackStatus {
   CANCELLED = 'CANCELLED',
 }
 
+/** The ETA at the destination — see client-eta.util.ts. */
+export class ClientEtaEntity {
+  /** "ETA at destination", or "End of service (est.)" for a disposal. */
+  label: string;
+  /** e.g. "15:40 local time (09:40 New York time)". */
+  value: string;
+}
+
 /**
  * What the client tracking link (/track/<token>) shows. The trip itself only
  * while the link is active: an expired or cancelled link reveals nothing but
@@ -22,4 +30,8 @@ export class ClientTrackEntity {
 
   @ApiProperty({ type: PublicTripEntity, nullable: true })
   trip: PublicTripEntity | null;
+
+  /** Only while active, and only when the trip has an estimate. */
+  @ApiProperty({ type: ClientEtaEntity, nullable: true })
+  eta: ClientEtaEntity | null;
 }

@@ -74,7 +74,7 @@ export function TrackPage() {
     )
   }
 
-  const trip = query.data.trip
+  const { trip, eta } = query.data
   const doneSteps = new Set(trip.steps.map((s) => s.step))
   const pickup = pickupLocalInstant(trip)
 
@@ -93,6 +93,12 @@ export function TrackPage() {
         <InfoRow label="Driver" value={trip.driverName || 'To be confirmed'} />
         <InfoRow label="Date / time" value={`${pickup.toFormat('dd/MM/yyyy')} at ${pickup.toFormat('HH:mm')} (local time)`} />
         <TravelInfoBlock travel={trip.travel} />
+        {eta && (
+          // Same green as the email's ETA box (client-eta.md).
+          <div className="-mx-2 rounded-md bg-[#eef6f0] px-2 py-1.5">
+            <InfoRow label={eta.label} value={eta.value} />
+          </div>
+        )}
         <InfoRow label="Pickup" value={trip.pickupLocation} />
         <InfoRow label="Destination" value={trip.dropoffLocation || '—'} />
         {trip.vehicleTypeName && <InfoRow label="Vehicle" value={trip.vehicleTypeName} />}

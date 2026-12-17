@@ -5,6 +5,7 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { ClientEtaEntity } from './clientEtaEntity';
 import type { ClientTrackStatus } from './clientTrackStatus';
 import type { PublicTripEntity } from './publicTripEntity';
 
@@ -17,4 +18,9 @@ export interface ClientTrackEntity {
   ref: string | null;
   /** @nullable */
   trip: PublicTripEntity | null;
+  /**
+     * Only while active, and only when the trip has an estimate.
+     * @nullable
+     */
+  eta: ClientEtaEntity | null;
 }
