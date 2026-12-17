@@ -52,7 +52,7 @@ const TRIP = {
 
 describe('TrackPage (client link)', () => {
   it('looks the trip up by the token in the link and follows its ref live', () => {
-    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP } })
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP, eta: null } })
     renderAt('/track/abcToken')
 
     expect(useClientTrack.mock.calls[0][0]).toBe('abcToken')
@@ -63,7 +63,7 @@ describe('TrackPage (client link)', () => {
 
   it('shows the flight the trip meets: arrival or departure, tail and FBO', () => {
     const travel = { label: '✈ Departure · Private jet', main: 'NCE · Tail F-HXYZ', detail: 'FBO: Signature, Nice' }
-    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: { ...TRIP, travel } } })
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: { ...TRIP, travel }, eta: null } })
     renderAt('/track/abcToken')
     const block = screen.getByRole('group', { name: '✈ Departure · Private jet' })
     expect(block).toHaveTextContent('NCE · Tail F-HXYZ')
@@ -71,9 +71,25 @@ describe('TrackPage (client link)', () => {
   })
 
   it('shows no travel block off an airport or a train', () => {
-    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP } })
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP, eta: null } })
     renderAt('/track/abcToken')
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
+  })
+
+  // docs/feature-requests/client-eta.md
+  it('gives the ETA at destination, in local time and the client’s own', () => {
+    const eta = { label: 'ETA at destination', value: '15:40 local time (09:40 New York time)' }
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP, eta } })
+    renderAt('/track/abcToken')
+    expect(screen.getByText('ETA at destination')).toBeInTheDocument()
+    expect(screen.getByText('15:40 local time (09:40 New York time)')).toBeInTheDocument()
+  })
+
+  it('shows no ETA row without an estimate', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP, eta: null } })
+    renderAt('/track/abcToken')
+    expect(screen.queryByText(/local time \(/)).not.toBeInTheDocument()
+    expect(screen.queryByText('ETA at destination')).not.toBeInTheDocument()
   })
 
   it('says the link expired, showing nothing of the trip', () => {
@@ -86,7 +102,7 @@ describe('TrackPage (client link)', () => {
   // A cancellation with a fee keeps the booking: a reassignment brings the
   // link back, so the page must still hear about that booking.
   it('keeps following the booking once it shows as cancelled', () => {
-    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP } })
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP, eta: null } })
     const { rerender } = renderAt('/track/abcToken')
     useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'CANCELLED', ref: null, trip: null } })
     rerender(

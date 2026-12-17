@@ -22,6 +22,7 @@ export * from './clientContactEntity';
 export * from './clientEntity';
 export * from './clientEntityBilling';
 export * from './clientEntityClientType';
+export * from './clientEtaEntity';
 export * from './clientListEntity';
 export * from './clientsControllerListExcludeType';
 export * from './clientsControllerListParams';

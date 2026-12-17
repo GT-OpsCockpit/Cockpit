@@ -9,6 +9,7 @@ import {
   travelInfoText,
   type TripForTravelInfo,
 } from './travel-info.util';
+import type { ClientEta } from './client-eta.util';
 
 /**
  * The client confirmation email and its tracking link — see
@@ -152,6 +153,7 @@ export function buildClientEmail(
   trip: TripForClientEmail,
   trackUrl: string | null,
   companyName: string | null,
+  eta: ClientEta | null = null,
 ): ClientEmail {
   const when = DateTime.fromJSDate(trip.pickupAt, {
     zone: trip.timezone ?? 'UTC',
@@ -175,6 +177,8 @@ export function buildClientEmail(
     : 'The dispatch team';
   const travel = travelInfo(trip);
   const withLink = kind !== ClientEmailKind.CANCELLED && trackUrl;
+  // A cancelled trip has nothing to arrive at.
+  const shownEta = kind === ClientEmailKind.CANCELLED ? null : eta;
   const validity = `This link stays active until ${CLIENT_TRACK_GRACE_HOURS} hours after the end of the service.`;
 
   const text = [
@@ -183,6 +187,7 @@ export function buildClientEmail(
     intro,
     route,
     ...travelInfoText(travel),
+    ...(shownEta ? [`${shownEta.label}: ${shownEta.value}`] : []),
     ...(withLink
       ? ['', 'You can follow the trip live here:', trackUrl, validity]
       : []),
@@ -198,6 +203,11 @@ export function buildClientEmail(
     p(escapeHtml(intro)),
     p(`<span style="color:#5f6b78">${escapeHtml(route)}</span>`),
     travelInfoHtml(travel),
+    ...(shownEta
+      ? [
+          `<p style="margin:0 0 12px;background:#eef6f0;border:1px solid #cfe6d6;border-radius:8px;padding:8px 10px">${escapeHtml(shownEta.label)}:<br><b>${escapeHtml(shownEta.value)}</b></p>`,
+        ]
+      : []),
     ...(withLink
       ? [
           p('You can follow the trip live with the link below:'),
