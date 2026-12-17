@@ -408,7 +408,12 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     const view = await request(server())
       .get(`/api/client-track/${token}`)
       .expect(200);
-    expect(view.body).toEqual({ status: 'CANCELLED', ref: null, trip: null, eta: null });
+    expect(view.body).toEqual({
+      status: 'CANCELLED',
+      ref: null,
+      trip: null,
+      eta: null,
+    });
   });
 
   it('expires the link 72 h after the drop-off', async () => {
@@ -438,7 +443,12 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     const view = await request(server())
       .get(`/api/client-track/${token}`)
       .expect(200);
-    expect(view.body).toEqual({ status: 'EXPIRED', ref: null, trip: null, eta: null });
+    expect(view.body).toEqual({
+      status: 'EXPIRED',
+      ref: null,
+      trip: null,
+      eta: null,
+    });
   });
 
   async function createDriver(): Promise<{ ref: string }> {
