@@ -69,7 +69,7 @@ export function BookingsTable({
           <col className="hidden md:table-column md:w-[6%]" />
           <col className="hidden md:table-column md:w-[10%]" />
           <col className="hidden md:table-column md:w-[6%]" />
-          <col className="w-12 md:hidden" />
+          <col className="w-12" />
         </colgroup>
         <TableHeader>
           <TableRow>
@@ -83,7 +83,7 @@ export function BookingsTable({
             <TableHead className="hidden md:table-cell">Driver</TableHead>
             <TableHead className="hidden md:table-cell">Status</TableHead>
             <TableHead className="hidden md:table-cell">Action</TableHead>
-            <TableHead className="w-12 md:hidden" aria-label="View" />
+            <TableHead className="w-12" aria-label="View" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -113,19 +113,12 @@ export function BookingsTable({
                 <TableRow key={trip.ref} className={cn(rowClass)}>
                   <TableCell className="whitespace-nowrap text-xs">
                     <PickupTime trip={trip} withEstimatedEnd />
-                    <div className="text-muted-foreground mt-0.5 text-[10px] md:hidden">{trip.ref}</div>
+                    <div className="mt-0.5 text-[10px] md:hidden">
+                      <ClientTrackLink tripRef={trip.ref} />
+                    </div>
                   </TableCell>
                   <TableCell className="hidden text-xs font-medium md:table-cell">
-                    {/* Opens the booking page in a new tab, as the eye button does on phones. */}
-                    <a
-                      href={`/bookings/${trip.ref}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={`Open ${trip.ref} in a new tab`}
-                      className="text-primary underline-offset-2 hover:underline"
-                    >
-                      {trip.ref}
-                    </a>
+                    <ClientTrackLink tripRef={trip.ref} />
                   </TableCell>
                   <TableCell className="text-xs">
                     <div className="max-w-[14rem] truncate" title={customerTitle(account)}>
@@ -180,7 +173,7 @@ export function BookingsTable({
                     onAssign={onAssign}
                     cellClassName="hidden md:table-cell"
                   />
-                  <TableCell className="px-1 text-center md:hidden">
+                  <TableCell className="px-1 text-center">
                     <a
                       href={`/bookings/${trip.ref}`}
                       target="_blank"
@@ -242,5 +235,23 @@ function AssignCell({
     >
       {children}
     </button>
+  )
+}
+
+/**
+ * The ref opens the client tracking page in a new tab (the eye button opens
+ * the booking page) — see docs/feature-requests/ref-opens-client-tracking.md.
+ */
+function ClientTrackLink({ tripRef }: { tripRef: string }) {
+  return (
+    <a
+      href={`/bookings/${tripRef}/track`}
+      target="_blank"
+      rel="noreferrer"
+      title={`Open the client tracking page of ${tripRef}`}
+      className="text-primary underline-offset-2 hover:underline"
+    >
+      {tripRef}
+    </a>
   )
 }

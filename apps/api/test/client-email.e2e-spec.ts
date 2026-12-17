@@ -257,6 +257,47 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     expect((view.body as TrackBody).eta).toBeNull();
   });
 
+  // docs/feature-requests/ref-opens-client-tracking.md: the board's ref
+  // opens the client's page, creating the link without emailing anyone.
+  it('gives the dispatcher the tracking link, created on demand and reused by the email', async () => {
+    const client = await createClient('booker@client.test');
+    const trip = await createTrip(client.ref);
+    const tokenFor = async () => {
+      const res = await request(server())
+        .post(`/api/trips/${trip.ref}/client-track-token`)
+        .set('Cookie', cookie)
+        .expect(201);
+      return (res.body as { token: string }).token;
+    };
+    const token = await tokenFor();
+    expect(token).toHaveLength(43);
+    expect(mailer.sent).toHaveLength(0);
+    expect(await tokenFor()).toBe(token);
+    const view = await request(server())
+      .get(`/api/client-track/${token}`)
+      .expect(200);
+    expect((view.body as TrackBody).trip?.ref).toBe(trip.ref);
+
+    await request(server())
+      .put(`/api/trips/${trip.ref}`)
+      .set('Cookie', cookie)
+      .send({ ...BASE_TRIP, clientRef: client.ref, emailConfirmation: true })
+      .expect(200);
+    expect(tokenOf(mailer.sent[0].text)).toBe(token);
+  });
+
+  it('keeps the tracking link to signed-in users, for a booking that exists', async () => {
+    const client = await createClient('booker@client.test');
+    const trip = await createTrip(client.ref);
+    await request(server())
+      .post(`/api/trips/${trip.ref}/client-track-token`)
+      .expect(401);
+    await request(server())
+      .post('/api/trips/R-NOPE-26-1/client-track-token')
+      .set('Cookie', cookie)
+      .expect(404);
+  });
+
   it('sends nothing when there is no address to send to', async () => {
     const client = await createClient();
     await createTrip(client.ref, { emailConfirmation: true });

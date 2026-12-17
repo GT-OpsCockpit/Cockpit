@@ -138,6 +138,7 @@ import {
 import {
   ClientTrackEntity,
   ClientTrackStatus,
+  ClientTrackTokenEntity,
 } from './dto/client-track.entity';
 import {
   buildClientEmail,
@@ -1007,13 +1008,7 @@ export class TripsService {
     try {
       let trackUrl: string | null = null;
       if (kind !== ClientEmailKind.CANCELLED) {
-        const token = trip.clientTrackToken ?? newClientTrackToken();
-        if (!trip.clientTrackToken) {
-          await this.prisma.trip.update({
-            where: { id: trip.id },
-            data: { clientTrackToken: token },
-          });
-        }
+        const token = await this.ensureClientTrackToken(trip);
         const base = this.config
           .get('PUBLIC_API_URL', { infer: true })
           .replace(/\/+$/, '');
@@ -1085,6 +1080,29 @@ export class TripsService {
       trip: this.publicTrip(trip, false),
       eta: await this.clientEta(trip),
     };
+  }
+
+  /**
+   * The client tracking link's token, created on first need: the confirmation
+   * email, or the Bookings board's ref (ref-opens-client-tracking.md), which
+   * emails nobody. Either way the same token, so one link per booking.
+   */
+  private async ensureClientTrackToken(trip: {
+    id: string;
+    clientTrackToken: string | null;
+  }): Promise<string> {
+    if (trip.clientTrackToken) return trip.clientTrackToken;
+    const token = newClientTrackToken();
+    await this.prisma.trip.update({
+      where: { id: trip.id },
+      data: { clientTrackToken: token },
+    });
+    return token;
+  }
+
+  async clientTrackToken(ref: string): Promise<ClientTrackTokenEntity> {
+    const trip = await this.findByRefOrThrow(ref);
+    return { token: await this.ensureClientTrackToken(trip) };
   }
 
   /** The ETA shown to the client — see docs/feature-requests/client-eta.md. */

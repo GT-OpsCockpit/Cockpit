@@ -51,6 +51,7 @@ import {
 import { SendSubcontractEmailDto } from './dto/send-subcontract-email.dto';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
+import { ClientTrackTokenEntity } from './dto/client-track.entity';
 
 @Controller('trips')
 export class TripsController {
@@ -148,6 +149,13 @@ export class TripsController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<CancelAssignmentResponseEntity> {
     return this.tripsService.cancelAssignment(ref, dto, user);
+  }
+
+  // The client's tracking link, for the Bookings board's ref: created on first
+  // need, without emailing anyone (ref-opens-client-tracking.md).
+  @Post(':ref/client-track-token')
+  clientTrackToken(@Param('ref') ref: string): Promise<ClientTrackTokenEntity> {
+    return this.tripsService.clientTrackToken(ref);
   }
 
   @Post(':ref/advance-step')

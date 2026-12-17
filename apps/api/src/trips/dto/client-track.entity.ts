@@ -35,3 +35,8 @@ export class ClientTrackEntity {
   @ApiProperty({ type: ClientEtaEntity, nullable: true })
   eta: ClientEtaEntity | null;
 }
+
+/** The client tracking link's token, for the Bookings board's ref (ref-opens-client-tracking.md). */
+export class ClientTrackTokenEntity {
+  token: string;
+}
