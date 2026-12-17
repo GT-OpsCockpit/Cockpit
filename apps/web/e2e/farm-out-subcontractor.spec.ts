@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { API_BASE_URL } from './config'
+import { showUpcomingBookings } from './helpers'
 
 // Farm-out / sub-contractor path — never exercised end-to-end before (the
 // main booking-lifecycle spec only covers a Local job with an own driver).
@@ -58,6 +59,7 @@ test.describe('Farm-out sub-contractor', () => {
     const assignedTrip = await createTrip(assignedPassenger, uberElite.ref)
 
     await page.goto('/bookings')
+    await showUpcomingBookings(page)
 
     // A sub-contracted job's early statuses are recorded by hand (the partner
     // is told / confirms outside the app): the Sent badge offers "Confirmed".

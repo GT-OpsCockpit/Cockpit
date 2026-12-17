@@ -16,5 +16,5 @@ export interface BookingFilters {
 }
 
 export function defaultBookingFilters(): BookingFilters {
-  return { search: '', period: 'upcoming', clientRef: '', driverRef: '', passenger: '', vehicleType: '', service: '' }
+  return { search: '', period: 'today', clientRef: '', driverRef: '', passenger: '', vehicleType: '', service: '' }
 }

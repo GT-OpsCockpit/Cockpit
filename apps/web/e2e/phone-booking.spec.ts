@@ -1,6 +1,6 @@
 import { devices, expect, test, type Locator } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { createdTripRef, dateFromToday, fillAddress, fillArea, fillCountry, fillPaxName, stubGeocoder } from './helpers'
+import { createdTripRef, dateFromToday, fillAddress, fillArea, fillCountry, fillPaxName, stubGeocoder, showUpcomingBookings } from './helpers'
 
 /**
  * What the app is used for on a phone: create a booking, find it, assign it.
@@ -85,6 +85,7 @@ test('create a booking on a phone, then open and assign it', async ({ page, requ
   const ref = await createdTripRef(page, form, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
 
   await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  await showUpcomingBookings(page)
   await search.fill(ref)
   const [details] = await Promise.all([
     page.waitForEvent('popup'),
