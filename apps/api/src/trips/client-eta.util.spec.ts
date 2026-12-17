@@ -36,13 +36,11 @@ describe('clientEta', () => {
     ).toBe('18:40 local time (02:40 19/12 Tokyo time)');
   });
 
-  it('calls a disposal’s estimate the end of service', () => {
-    expect(clientEta({ ...transfer, service: 'ASD' }, 'Europe/London')).toEqual(
-      {
-        label: 'End of service (est.)',
-        value: '15:40 local time (14:40 London time)',
-      },
-    );
+  // Transfers only: a disposal has no destination to arrive at (Julien).
+  it('gives no ETA for a disposal', () => {
+    expect(
+      clientEta({ ...transfer, service: 'ASD' }, 'Europe/London'),
+    ).toBeNull();
   });
 
   it('is null without an estimate', () => {

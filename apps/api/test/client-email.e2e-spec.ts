@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
 import { PartnerMailerService } from '../src/common/mailer/partner-mailer.service';
 import { WHATSAPP_PROVIDER } from '../src/notifications/whatsapp-provider.interface';
+import { GeoService } from '../src/geo/geo.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RealtimeService } from '../src/realtime/realtime.service';
 import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
@@ -72,6 +73,7 @@ describe('Client email confirmation & tracking link (e2e)', () => {
   });
 
   beforeEach(async () => {
+    jest.restoreAllMocks();
     await resetDatabase(prisma);
     mailer.sent = [];
     mailer.fail = false;
@@ -193,32 +195,29 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     });
   });
 
-  // docs/feature-requests/client-eta.md: a disposal's estimate is its booked
-  // hours, so no Google answer is needed. A London account with no city gets
-  // the country's zone.
-  it('gives the client the ETA in local time and in their own, in the email and on the link', async () => {
+  // docs/feature-requests/client-eta.md. Google's driving time is stubbed
+  // (30 min, + the 15 min transfer margin). A London account with no city
+  // gets the country's zone.
+  it('gives the client the ETA of a transfer, in local time and their own, in the email and on the link', async () => {
+    jest.spyOn(app.get(GeoService), 'travelMinutes').mockResolvedValue(30);
     const client = await createClient('booker@client.test', {
       countryCode: 'GB',
     });
-    const at = (pickup: Date) => {
-      const end = DateTime.fromJSDate(pickup).plus({ hours: 3 });
-      return `End of service (est.): ${end.setZone('Europe/Paris').toFormat('HH:mm')} local time (${end.setZone('Europe/London').toFormat('HH:mm')} London time)`;
+    const value = (pickup: Date) => {
+      const end = DateTime.fromJSDate(pickup).plus({ minutes: 45 });
+      return `${end.setZone('Europe/Paris').toFormat('HH:mm')} local time (${end.setZone('Europe/London').toFormat('HH:mm')} London time)`;
     };
-    const asd = {
-      emailConfirmation: true,
-      service: 'ASD',
-      hours: 3,
-      dropoffLocation: undefined,
-    };
-    const trip = await createTrip(client.ref, asd);
-    expect(mailer.sent[0].text).toContain(at(PICKUP));
+    const trip = await createTrip(client.ref, { emailConfirmation: true });
+    expect(mailer.sent[0].text).toContain(
+      `ETA at destination: ${value(PICKUP)}`,
+    );
     const token = tokenOf(mailer.sent[0].text);
     const view = await request(server())
       .get(`/api/client-track/${token}`)
       .expect(200);
     expect((view.body as TrackBody).eta).toEqual({
-      label: 'End of service (est.)',
-      value: at(PICKUP).replace('End of service (est.): ', ''),
+      label: 'ETA at destination',
+      value: value(PICKUP),
     });
 
     // The Updated email carries the new ETA, not the one before the edit.
@@ -229,13 +228,33 @@ describe('Client email confirmation & tracking link (e2e)', () => {
       .set('Cookie', cookie)
       .send({
         ...BASE_TRIP,
-        ...asd,
         clientRef: client.ref,
+        emailConfirmation: true,
         pickupAt: later.toISOString(),
       })
       .expect(200);
     expect(mailer.sent[0].subject).toContain('Updated');
-    expect(mailer.sent[0].text).toContain(at(later));
+    expect(mailer.sent[0].text).toContain(
+      `ETA at destination: ${value(later)}`,
+    );
+  });
+
+  it('gives no ETA for a disposal', async () => {
+    const client = await createClient('booker@client.test', {
+      countryCode: 'GB',
+    });
+    await createTrip(client.ref, {
+      emailConfirmation: true,
+      service: 'ASD',
+      hours: 3,
+      dropoffLocation: undefined,
+    });
+    expect(mailer.sent[0].text).not.toContain('ETA');
+    expect(mailer.sent[0].text).not.toContain('End of service');
+    const view = await request(server())
+      .get(`/api/client-track/${tokenOf(mailer.sent[0].text)}`)
+      .expect(200);
+    expect((view.body as TrackBody).eta).toBeNull();
   });
 
   it('sends nothing when there is no address to send to', async () => {

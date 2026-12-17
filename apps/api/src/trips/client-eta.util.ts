@@ -25,7 +25,8 @@ export function clientEta(
   trip: TripForClientEta,
   clientZone: string | null,
 ): ClientEta | null {
-  if (!trip.estimatedEndAt) return null;
+  // Transfers only: a disposal has no destination to arrive at (Julien).
+  if (!trip.estimatedEndAt || trip.service === 'ASD') return null;
   const local = DateTime.fromJSDate(trip.estimatedEndAt, {
     zone: trip.timezone ?? 'UTC',
   });
@@ -41,14 +42,8 @@ export function clientEta(
         : ` ${theirs.toFormat('dd/MM')}`;
     value += ` (${theirs.toFormat('HH:mm')}${day} ${zoneCity(clientZone!)} time)`;
   }
-  return {
-    // A disposal has no destination: its estimate is when the hours run out.
-    label:
-      trip.service === 'ASD' ? 'End of service (est.)' : 'ETA at destination',
-    value,
-  };
+  return { label: 'ETA at destination', value };
 }
-
 /**
  * The client's time zone, from what their account already holds: the city's
  * when it can be found (New York vs Los Angeles), else the country's default.

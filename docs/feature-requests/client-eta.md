@@ -13,9 +13,8 @@ When the client's own clock differs, their time follows in brackets.
 - **A transfer:**
   - label `ETA at destination`;
   - value `15:40 local time (09:40 New York time)`.
-- **A disposal (ASD):**
-  - label `End of service (est.)`;
-  - value `18:35 local time (17:35 London time)`.
+- **A disposal (ASD):** no ETA. Transfers only: a disposal has no
+  destination to arrive at (Julien, 2026-12-17, after the first release).
 - **Same clock:** when the client's time equals the local time, only one
   time is shown: `15:40 local time`.
 - **Different day:** when the client is on another calendar day, their time
@@ -63,5 +62,6 @@ refreshed first.
 | Where | The email and the client tracking page |
 | Client time zone | Deduced from city and country, no new field |
 | Same time as the trip | A single time, no brackets |
+| Disposals | No ETA: transfers only |
 
 Mockup: https://claude.ai/artifact/YEpLcQpxJNJ7nuieEBy29c
