@@ -5,9 +5,15 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { TravelInfoEntity } from './travelInfoEntity';
 import type { TripStepEntity } from './tripStepEntity';
 
 export interface PublicTripEntity {
+  /**
+     * Flight or train, arrival or departure — shown to every viewer.
+     * @nullable
+     */
+  travel: TravelInfoEntity | null;
   ref: string;
   tracking: boolean;
   assignmentCancelled: boolean;

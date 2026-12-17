@@ -46,6 +46,7 @@ const TRIP = {
   dropoffLocation: 'Hôtel Negresco',
   vehicleTypeName: 'First',
   instructions: null,
+  travel: null,
   steps: [{ id: 's1', step: 'ACCEPTED', occurredAt: '2026-12-11T07:12:00.000Z' }],
 }
 
@@ -58,6 +59,21 @@ describe('TrackPage (client link)', () => {
     expect(screen.getByText('Roland Degoumois')).toBeInTheDocument()
     expect(screen.getByText(/Ref R-CC1-26-31/)).toBeInTheDocument()
     expect(usePublicTripEvents.mock.calls[0][0]).toBe('R-CC1-26-31')
+  })
+
+  it('shows the flight the trip meets: arrival or departure, tail and FBO', () => {
+    const travel = { label: '✈ Departure · Private jet', main: 'Tail F-HXYZ · NCE', detail: 'FBO: Signature, Nice' }
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: { ...TRIP, travel } } })
+    renderAt('/track/abcToken')
+    const block = screen.getByRole('group', { name: '✈ Departure · Private jet' })
+    expect(block).toHaveTextContent('Tail F-HXYZ · NCE')
+    expect(block).toHaveTextContent('FBO: Signature, Nice')
+  })
+
+  it('shows no travel block off an airport or a train', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP } })
+    renderAt('/track/abcToken')
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 
   it('says the link expired, showing nothing of the trip', () => {

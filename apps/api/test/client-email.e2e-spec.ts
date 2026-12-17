@@ -36,7 +36,11 @@ class InMemoryMailer {
 interface TrackBody {
   status: string;
   ref: string | null;
-  trip: { ref: string; passengerName: string } | null;
+  trip: {
+    ref: string;
+    passengerName: string;
+    travel: { label: string; main: string; detail: string | null } | null;
+  } | null;
 }
 
 interface TripBody {
@@ -163,6 +167,24 @@ describe('Client email confirmation & tracking link (e2e)', () => {
     expect(body.trip?.passengerName).toBe('John Passenger');
     // Nothing commercial or internal through a public link.
     expect(JSON.stringify(view.body)).not.toMatch(/priceEur|180|pocPhone":"\+/);
+  });
+
+  it('tells the client which flight the trip meets: arrival, tail and FBO', async () => {
+    const client = await createClient('booker@client.test');
+    await createTrip(client.ref, {
+      emailConfirmation: true,
+      pickupIata: 'NCE',
+      tailNbr: 'F-HXYZ',
+      fboAddress: 'Signature, Nice',
+    });
+    const view = await request(server())
+      .get(`/api/client-track/${tokenOf(mailer.sent[0].text)}`)
+      .expect(200);
+    expect((view.body as TrackBody).trip?.travel).toEqual({
+      label: '✈ Arrival · Private jet',
+      main: 'Tail F-HXYZ · NCE',
+      detail: 'FBO: Signature, Nice',
+    });
   });
 
   it('sends nothing when there is no address to send to', async () => {

@@ -28,9 +28,34 @@ const BASE: TripForPublicView = {
   },
   partner: null,
   steps: [],
+  pickupIata: null,
+  dropoffIata: null,
+  flightNumber: null,
+  tailNbr: null,
+  fboAddress: null,
+  trainNumber: null,
+  trainObservation: null,
 };
 
 describe('toPublicTrip', () => {
+  // The client sees the flight too, tail and FBO included (Julien's choice,
+  // docs/feature-requests/travel-info-on-tracking-links.md).
+  it('tells the client which flight the trip meets', () => {
+    const trip = toPublicTrip(
+      { ...BASE, pickupIata: 'NCE', flightNumber: 'AF 7700' },
+      false,
+    );
+    expect(trip.travel).toEqual({
+      label: '✈ Arrival · Flight',
+      main: 'AF 7700 · NCE',
+      detail: null,
+    });
+  });
+
+  it('has no travel block off an airport or a train', () => {
+    expect(toPublicTrip(BASE, true).travel).toBeNull();
+  });
+
   it('names the assigned driver', () => {
     expect(toPublicTrip(BASE, true).driverName).toBe('Julien Petit');
   });

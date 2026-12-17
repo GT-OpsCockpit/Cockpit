@@ -1,5 +1,6 @@
 import { BRAND, brandPageHeader } from '../common/mailer/brand';
 import { escapeHtml } from './partner-link.util';
+import type { TravelInfo } from './travel-info.util';
 
 export type ChauffeurStep = 'ACCEPTED' | 'ARRIVED' | 'ONBOARD' | 'DROPPED';
 
@@ -30,6 +31,7 @@ export interface ChauffeurView {
   dropoff: string | null;
   vehicle: string | null;
   instructions: string | null;
+  travel: TravelInfo | null;
   done: string[];
 }
 
@@ -39,6 +41,9 @@ export function chauffeurPage(view: ChauffeurView, token: string): string {
     value
       ? `<p class="row"><span>${escapeHtml(label)}</span>${escapeHtml(value)}</p>`
       : '';
+  const travel = view.travel
+    ? `<div class="travel"><div class="k">${escapeHtml(view.travel.label)}</div>${view.travel.main ? `<div class="m">${escapeHtml(view.travel.main)}</div>` : ''}${view.travel.detail ? `<div class="d">${escapeHtml(view.travel.detail)}</div>` : ''}</div>`
+    : '';
   const data = JSON.stringify({
     base,
     token,
@@ -55,10 +60,12 @@ h1{font-size:18px;margin:0 0 14px}
 .btn{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:16px;border:0;border-radius:8px;font-size:17px;font-weight:bold;color:#fff;background:#16a34a;text-align:center;text-decoration:none;cursor:pointer}
 .btn.maps{background:${BRAND.grey}}.btn[disabled]{opacity:.5}
 .thanks{margin-top:24px;font-size:22px;font-weight:bold;text-align:center;color:#16a34a}
+.travel{margin:8px 0;border:1px solid #ecdcae;background:#fbf6e8;border-left:3px solid ${BRAND.gold};border-radius:8px;padding:9px 11px}
+.travel .k{font-size:11px;font-weight:bold;text-transform:uppercase;color:#7a6224}.travel .m{font-size:15px;font-weight:bold;margin-top:2px}.travel .d{font-size:13px;color:#444;margin-top:2px}
 .note{margin-top:16px;font-size:12px;color:#777;line-height:1.4}
 #err{color:#b91c1c;font-size:13px;margin-top:10px}
 </style></head><body>${brandPageHeader()}<div class="card"><h1>Booking ${escapeHtml(view.ref)}</h1>
-${row('Pickup time', view.pickupTime)}${row('Passenger', view.passenger + (view.paxCount ? ` · ${view.paxCount} pax` : ''))}${row('Pickup', view.pickup)}${row('Drop-off', view.dropoff)}${row('Vehicle', view.vehicle)}${row('Info', view.instructions)}
+${row('Pickup time', view.pickupTime)}${travel}${row('Passenger', view.passenger + (view.paxCount ? ` · ${view.paxCount} pax` : ''))}${row('Pickup', view.pickup)}${row('Drop-off', view.dropoff)}${row('Vehicle', view.vehicle)}${row('Info', view.instructions)}
 <div id="actions"></div><div id="err"></div>
 <p class="note">While this page stays open, your position is shared with the dispatch team from the first button until the job is completed. Please allow location access when your browser asks.</p>
 </div><script>

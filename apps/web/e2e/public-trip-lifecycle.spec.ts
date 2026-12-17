@@ -46,6 +46,8 @@ test.describe('Public driver/track pages', () => {
         countryCode: 'FR',
         pickupAt: '2027-03-01T14:30:00.000Z',
         pickupLocation: 'Nice Airport',
+        pickupIata: 'NCE',
+        flightNumber: 'AF 7700',
         dropoffLocation: 'Cannes',
         service: 'TSF',
         clientRef: trackClient.ref,
@@ -95,6 +97,8 @@ test.describe('Public driver/track pages', () => {
     await expect(brand).toHaveCSS('background-color', 'rgb(77, 77, 88)')
 
     await expect(page.getByRole('heading', { name: 'Hello Julien Petit' })).toBeVisible()
+    // The flight under the pickup time (travel-info-on-tracking-links.md).
+    await expect(page.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('AF 7700 · NCE')
     await expect(page.getByText('Sent to driver')).toBeVisible()
     await expect(page.getByText('Received by driver')).toBeVisible()
 
@@ -117,6 +121,7 @@ test.describe('Public driver/track pages', () => {
     expect(trackView.trip.instructions).toBeNull()
 
     await expect(trackPage.getByText(`Public Page E2E ${stamp}`)).toBeVisible()
+    await expect(trackPage.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('AF 7700 · NCE')
     await expect(trackPage.getByText('Trip accepted')).toBeVisible()
     await expect(trackPage.getByText('In position').first()).toBeVisible()
 
