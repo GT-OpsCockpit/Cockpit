@@ -28,6 +28,7 @@ import type {
   AssignTripDto,
   CancelAssignmentDto,
   CancelAssignmentResponseEntity,
+  ClientTrackTokenEntity,
   CompleteSubcontractDto,
   CreateTripDto,
   CreatedTripEntity,
@@ -1017,6 +1018,71 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getTripsControllerCancelAssignmentMutationOptions(options), queryClient);
+    }
+    export const getTripsControllerClientTrackTokenUrl = (ref: string,) => {
+
+
+
+
+  return `/api/trips/${ref}/client-track-token`
+}
+
+export const tripsControllerClientTrackToken = async (ref: string, options?: Parameters<typeof fetcher>[1]): Promise<ClientTrackTokenEntity> => {
+
+  return fetcher<ClientTrackTokenEntity>(getTripsControllerClientTrackTokenUrl(ref),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTripsControllerClientTrackTokenMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerClientTrackToken>>, TError,TripsControllerClientTrackTokenMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof tripsControllerClientTrackToken>>, TError,TripsControllerClientTrackTokenMutationVariables, TContext> => {
+
+const mutationKey = ['tripsControllerClientTrackToken'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tripsControllerClientTrackToken>>, TripsControllerClientTrackTokenMutationVariables> = (props) => {
+          const {ref} = props ?? {};
+
+          return  tripsControllerClientTrackToken(ref,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TripsControllerClientTrackTokenMutationResult = NonNullable<Awaited<ReturnType<typeof tripsControllerClientTrackToken>>>
+
+    export type TripsControllerClientTrackTokenMutationError = unknown
+    export type TripsControllerClientTrackTokenMutationVariables = {ref: string}
+
+    export const useTripsControllerClientTrackToken = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerClientTrackToken>>, TError,TripsControllerClientTrackTokenMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tripsControllerClientTrackToken>>,
+        TError,
+        TripsControllerClientTrackTokenMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTripsControllerClientTrackTokenMutationOptions(options), queryClient);
     }
     export const getTripsControllerAdvanceStepUrl = (ref: string,) => {
 

@@ -29,6 +29,7 @@ export * from './clientsControllerListParams';
 export * from './clientsControllerListType';
 export * from './clientTrackEntity';
 export * from './clientTrackStatus';
+export * from './clientTrackTokenEntity';
 export * from './companyInfoEntity';
 export * from './completeSubcontractDto';
 export * from './correctInvoiceDto';
