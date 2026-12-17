@@ -10,8 +10,10 @@ import { billingView, boardView, partnerLogView, planningListView, planningTimel
 // four places, and got it wrong twice.
 
 describe('boardView', () => {
-  it('asks for the live board and the selected period, and nothing else, when the bar is untouched', () => {
-    expect(boardView(defaultBookingFilters())).toEqual({ period: 'upcoming', category: 'daily', board: true })
+  // Today by default, so a trip of the day stays in view once its pickup time
+  // has passed (Julien, 2026-12-17); Upcoming is one choice away.
+  it('asks for the live board and today, and nothing else, when the bar is untouched', () => {
+    expect(boardView(defaultBookingFilters())).toEqual({ period: 'today', category: 'daily', board: true })
   })
 
   it('sends each filled field, trimming the two free-text ones', () => {
@@ -41,7 +43,7 @@ describe('boardView', () => {
 
   it('drops a free-text field that holds nothing but whitespace', () => {
     expect(boardView({ ...defaultBookingFilters(), search: '   ', passenger: '  ' })).toEqual({
-      period: 'upcoming',
+      period: 'today',
       category: 'daily',
       board: true,
     })
