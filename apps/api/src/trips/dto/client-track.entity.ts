@@ -9,7 +9,7 @@ export enum ClientTrackStatus {
 
 /** The ETA at the destination — see client-eta.util.ts. */
 export class ClientEtaEntity {
-  /** "ETA at destination", or "End of service (est.)" for a disposal. */
+  /** "ETA at destination" (transfers only, never a disposal). */
   label: string;
   /** e.g. "15:40 local time (09:40 New York time)". */
   value: string;
