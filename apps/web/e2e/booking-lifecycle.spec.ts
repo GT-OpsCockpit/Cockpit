@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName, stubGeocoder } from './helpers'
+import { createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, fillPocName, stubGeocoder, showUpcomingBookings } from './helpers'
 
 /**
  * Transcribes the manual browser walkthrough for the full booking lifecycle:
@@ -56,6 +56,7 @@ test.describe('Booking lifecycle', () => {
 
   test('create & dispatch, advance every status to Completed, upload a nameboard; no cancelling it then', async ({ page }) => {
     await page.goto('/bookings')
+    await showUpcomingBookings(page)
 
     // Since the UI refresh the creation bar is a dialog (BookingCreateDialog),
     // so the form only exists while it is open.
