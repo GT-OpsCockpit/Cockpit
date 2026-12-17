@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { showUpcomingBookings } from './helpers'
 
 /**
  * The Passenger and Ref/PO filter boxes suggest what earlier bookings already
@@ -48,7 +47,6 @@ test('Passenger and Ref/PO filters suggest values from earlier bookings', async 
   const row = (ref: string) => page.getByRole('row').filter({ hasText: ref })
 
   await page.goto('/bookings')
-  await showUpcomingBookings(page)
   await pick(page, 'Passenger', 'Search passenger…', `pax ${stamp}`, passenger)
   await expect(row(upcoming)).toBeVisible()
 

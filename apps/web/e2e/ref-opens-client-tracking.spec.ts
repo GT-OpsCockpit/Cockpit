@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { showUpcomingBookings } from './helpers'
 
 /**
  * On the Bookings board, the ref opens the client tracking page — created on
@@ -31,7 +30,6 @@ test('the ref opens the client tracking page, the eye the booking page', async (
   const ref = ((await created.json()) as { ref: string }).ref
 
   await page.goto('/bookings')
-  await showUpcomingBookings(page)
   const row = page.getByRole('row').filter({ hasText: ref })
 
   const [track] = await Promise.all([

@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import { API_BASE_URL, dispatcherAuthFile } from './config'
-import { showUpcomingBookings } from './helpers'
 
 // See docs/agents/permissions.md — trip:cancel is Admin-only, unconditionally,
 // on both layers (TripsController.cancelAssignment's @RequirePermission guard,
@@ -45,7 +44,6 @@ test.describe('Trip cancel — RBAC (DISPATCHER)', () => {
     const trip = (await createTripResponse.json()) as { ref: string }
 
     await page.goto('/bookings')
-    await showUpcomingBookings(page)
     await page.getByPlaceholder('Search by ref., account, passenger or driver…').fill(passengerName)
     const row = page.getByRole('row', { name: passengerName })
     await row.getByRole('button', { name: 'Cancel' }).click()
