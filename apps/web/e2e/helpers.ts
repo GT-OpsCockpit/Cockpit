@@ -214,13 +214,3 @@ export async function createdTripRef(page: Page, form: Locator, pattern: RegExp)
   if (!ref) throw new Error('Could not read the created trip ref off the toast.')
   return ref
 }
-
-/**
- * The Bookings board opens on Today. A spec that books days ahead switches
- * to Upcoming first. The filter bar must already be showing: on a phone, it
- * sits behind the Filters button.
- */
-export async function showUpcomingBookings(page: Page) {
-  await page.getByLabel('Period', { exact: true }).click()
-  await page.getByRole('option', { name: 'Upcoming', exact: true }).click()
-}

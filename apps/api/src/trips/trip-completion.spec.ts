@@ -54,48 +54,32 @@ describe('subcontractCompletionBlocker', () => {
 });
 
 describe('isTripCompleted', () => {
-  const NOW = new Date('2026-10-26T12:00:00Z');
-  const base = {
-    invoiced: false,
-    steps: [{ step: 'TRANSMITTED' }],
-    directPartnerId: null,
-    partnerDeclinedAt: null,
-    pickupAt: new Date('2026-10-27T12:00:00Z'),
-  };
+  const base = { invoiced: false, steps: [{ step: 'TRANSMITTED' }] };
 
   it('is true once the trip is Done', () => {
     const steps = [{ step: 'TRANSMITTED' }, { step: 'DROPPED' }];
-    expect(isTripCompleted({ ...base, steps }, NOW)).toBe(true);
+    expect(isTripCompleted({ ...base, steps })).toBe(true);
   });
 
   it('is true once the trip is invoiced', () => {
-    expect(isTripCompleted({ ...base, invoiced: true }, NOW)).toBe(true);
+    expect(isTripCompleted({ ...base, invoiced: true })).toBe(true);
   });
 
   it('is false while the trip is still to be done', () => {
-    expect(isTripCompleted(base, NOW)).toBe(false);
+    expect(isTripCompleted(base)).toBe(false);
   });
 
-  it('is true for a partner-company job a minute past its pickup — it is billable by then', () => {
+  // R-CC1-26-29: a partner company's job "In position" past its pickup time
+  // went to Invoicing. It is done when Completed, like any other.
+  it('is false for a partner-company job in progress, past its pickup', () => {
     const job = {
       ...base,
+      steps: [{ step: 'TRANSMITTED' }, { step: 'ARRIVED' }],
       directPartnerId: 'p1',
-      pickupAt: new Date('2026-10-26T11:58:00Z'),
+      partnerDeclinedAt: null,
+      pickupAt: new Date(Date.now() - 3_600_000),
     };
-    expect(isTripCompleted(job, NOW)).toBe(true);
-  });
-
-  it('is false for a partner-company job not yet past its pickup, or one the partner declined', () => {
-    expect(isTripCompleted({ ...base, directPartnerId: 'p1' }, NOW)).toBe(
-      false,
-    );
-    const declined = {
-      ...base,
-      directPartnerId: 'p1',
-      partnerDeclinedAt: new Date('2026-10-25T10:00:00Z'),
-      pickupAt: new Date('2026-10-26T11:00:00Z'),
-    };
-    expect(isTripCompleted(declined, NOW)).toBe(false);
+    expect(isTripCompleted(job)).toBe(false);
   });
 });
 

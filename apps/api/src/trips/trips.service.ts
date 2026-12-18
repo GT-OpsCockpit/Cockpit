@@ -442,7 +442,7 @@ export class TripsService {
     // Once a trip is finished or invoiced, changing a price is also behind the
     // admin's password, on top of the role. Before that it is a plain edit.
     if (
-      isTripCompleted(trip, now) &&
+      isTripCompleted(trip) &&
       isPriceChange(toBeforeEdit(trip), {
         priceEur: dto.priceEur ?? null,
         partnerRateEur: dto.partnerRateEur ?? null,
@@ -936,7 +936,7 @@ export class TripsService {
     const trip = await this.findByRefOrThrow(ref);
     // A completed trip is in the invoicing: cancelling it is behind the
     // admin's password, on top of the role.
-    if (isTripCompleted(trip, new Date())) {
+    if (isTripCompleted(trip)) {
       await this.requireAdminPassword(user, dto.adminPassword);
     }
 

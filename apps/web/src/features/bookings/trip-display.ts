@@ -103,6 +103,19 @@ export function pickupParisInstant(trip: TripEntity): DateTime {
   return DateTime.fromISO(trip.pickupAt).setZone(PARIS_ZONE)
 }
 
+/**
+ * The gold line between two days on the Bookings board: the next trip's day
+ * (Paris, as Today and Upcoming cut them), e.g. "Friday 18 December" — or null
+ * when it is the same day, or there is no trip before it
+ * (docs/feature-requests/upcoming-day-separators.md).
+ */
+export function dayBreakLabel(previous: TripEntity | undefined, trip: TripEntity): string | null {
+  if (!previous) return null
+  const day = pickupParisInstant(trip)
+  if (day.hasSame(pickupParisInstant(previous), 'day')) return null
+  return day.setLocale('en-GB').toFormat('cccc d LLLL')
+}
+
 export function displayPickup(trip: TripEntity): { local: string; paris: string } {
   const local = pickupLocalInstant(trip)
   const paris = pickupParisInstant(trip)

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Calendar, Check, Eye } from 'lucide-react'
 import type { TripEntity } from '@cockpit/shared/api'
 import { cn } from '@/lib/utils'
@@ -17,6 +17,7 @@ import {
   tripDriverName,
   urgencyRowClass,
   customerTitle,
+  dayBreakLabel,
 } from './trip-display'
 import { Itinerary } from './itinerary'
 import { PickupTime } from './pickup-time'
@@ -102,7 +103,8 @@ export function BookingsTable({
               </TableCell>
             </TableRow>
           ) : (
-            trips.map((trip) => {
+            trips.map((trip, i) => {
+              const dayBreak = dayBreakLabel(trips[i - 1], trip)
               const account = clientAccountLabel(trip)
               const driverName = tripDriverName(trip)
               const rowClass =
@@ -110,7 +112,9 @@ export function BookingsTable({
                   ? 'bg-destructive/10'
                   : urgencyRowClass(trip)
               return (
-                <TableRow key={trip.ref} className={cn(rowClass)}>
+                <Fragment key={trip.ref}>
+                  {dayBreak && <DayBreakRow label={dayBreak} colSpan={colSpan} />}
+                <TableRow className={cn(rowClass)}>
                   <TableCell className="whitespace-nowrap text-xs">
                     <PickupTime trip={trip} withEstimatedEnd />
                     <div className="mt-0.5 text-[10px] md:hidden">
@@ -186,6 +190,7 @@ export function BookingsTable({
                     </a>
                   </TableCell>
                 </TableRow>
+                </Fragment>
               )
             })
           )}
@@ -253,5 +258,25 @@ function ClientTrackLink({ tripRef }: { tripRef: string }) {
     >
       {tripRef}
     </a>
+  )
+}
+
+/**
+ * Between two days: a gold line carrying the next day's date in its centre
+ * (docs/feature-requests/upcoming-day-separators.md).
+ */
+function DayBreakRow({ label, colSpan }: { label: string; colSpan: number }) {
+  return (
+    <TableRow className="hover:bg-transparent">
+      <TableCell colSpan={colSpan} className="p-0">
+        <div
+          role="separator"
+          aria-label={label}
+          className="flex items-center gap-3 px-2.5 py-2 before:h-0.5 before:flex-1 before:rounded-full before:bg-[#dfbd69] after:h-0.5 after:flex-1 after:rounded-full after:bg-[#dfbd69]"
+        >
+          <span className="text-xs font-bold tracking-wide whitespace-nowrap text-[#7a6224] uppercase">{label}</span>
+        </div>
+      </TableCell>
+    </TableRow>
   )
 }

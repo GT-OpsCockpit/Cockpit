@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cancellationFeeLabel, fleetVehicleLabel, itineraryLabel, pocTooltipLabel, shortPlaceLabel } from './trip-display'
+import { cancellationFeeLabel, dayBreakLabel, fleetVehicleLabel, itineraryLabel, pocTooltipLabel, shortPlaceLabel } from './trip-display'
 import { baseTrip } from './test-fixtures'
 import { TripEntityCancellationFee, TripEntityService } from '@cockpit/shared/api'
 
@@ -125,5 +125,28 @@ describe('pocTooltipLabel', () => {
 
   it('says nothing when no POC is named', () => {
     expect(pocTooltipLabel(baseTrip({ passengerName: 'Jane Doe', pocName: null }))).toBeNull()
+  })
+})
+
+// docs/feature-requests/upcoming-day-separators.md
+describe('dayBreakLabel', () => {
+  const at = (pickupAt: string) => baseTrip({ pickupAt })
+
+  it('names the new day when the next trip falls on another Paris day', () => {
+    expect(dayBreakLabel(at('2026-12-17T19:40:00.000Z'), at('2026-12-18T08:00:00.000Z'))).toBe('Friday 18 December')
+  })
+
+  it('is null between two trips of the same Paris day', () => {
+    expect(dayBreakLabel(at('2026-12-17T08:00:00.000Z'), at('2026-12-17T19:40:00.000Z'))).toBeNull()
+  })
+
+  it('cuts days at midnight in Paris, not UTC', () => {
+    // 23:01 and 23:30 UTC on the 17th are both already the 18th in Paris (UTC+1).
+    expect(dayBreakLabel(at('2026-12-17T23:01:00.000Z'), at('2026-12-17T23:30:00.000Z'))).toBeNull()
+    expect(dayBreakLabel(at('2026-12-17T22:59:00.000Z'), at('2026-12-17T23:01:00.000Z'))).toBe('Friday 18 December')
+  })
+
+  it('is null before the first trip: the line sits between two days', () => {
+    expect(dayBreakLabel(undefined, at('2026-12-18T08:00:00.000Z'))).toBeNull()
   })
 })

@@ -87,17 +87,13 @@ export function isStatusCompletable(trip: TripEntity): boolean {
 }
 
 /**
- * Done, already invoiced, or given to a partner company and a minute past its
- * pickup (billable by then): it can no longer be cancelled, so it stays in the
- * invoicing. Mirrors the API's isTripCompleted.
+ * Done (Completed) or already invoiced: it can no longer be cancelled, so it
+ * stays in the invoicing. A partner company's job too, once Completed — no
+ * longer a minute past its pickup (upcoming-day-separators.md). Mirrors the
+ * API's isTripCompleted.
  */
-export function isTripCompleted(trip: TripEntity, now: Date = new Date()): boolean {
-  if (trip.invoiced || trip.steps.some((s) => s.step === TripStepEntityStep.DROPPED)) return true
-  return (
-    !!trip.directPartnerId &&
-    !trip.partnerDeclinedAt &&
-    new Date(trip.pickupAt).getTime() < now.getTime() - 60_000
-  )
+export function isTripCompleted(trip: TripEntity): boolean {
+  return trip.invoiced || trip.steps.some((s) => s.step === TripStepEntityStep.DROPPED)
 }
 
 export function statusLabel(status: TripStatus): string {
