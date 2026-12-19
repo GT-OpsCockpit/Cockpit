@@ -1,6 +1,8 @@
 # Bookings board opens on Today
 
-Status: validated by Julien (2026-12-17).
+Status: validated by Julien (2026-12-17), then superseded the same day by
+`upcoming-day-separators.md`: Upcoming now covers the whole of today and is
+the default again.
 
 ## Goal
 

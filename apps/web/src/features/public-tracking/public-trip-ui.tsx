@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { STEP_ICONS } from '@/features/bookings/trip-step-icons'
 import type { TravelInfoEntity } from '@cockpit/shared/api'
+import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
+import cockpitLogoGold from '@cockpit/shared/brand/cockpit-logo-gold.png'
 
 /** Shared mobile-card shell for /driver/:ref and /track/:token — no auth, no app nav. */
 export function PublicPageShell({ children }: { children: ReactNode }) {
@@ -11,6 +13,23 @@ export function PublicPageShell({ children }: { children: ReactNode }) {
     <div className="bg-muted flex min-h-svh justify-center px-4 py-6">
       <Card className="w-full max-w-md gap-0 overflow-hidden py-0">{children}</Card>
     </div>
+  )
+}
+
+/**
+ * Cockpit's grey band — the wheel photo in its gold frame and the logo — atop
+ * the driver's and the client's link pages, as on every email
+ * (docs/feature-requests/branded-emails.md).
+ */
+export function CockpitBand({ children }: { children: ReactNode }) {
+  return (
+    <header className="bg-[#4d4d58] px-6 py-5 text-white">
+      <div className="flex items-center gap-3">
+        <img src={cockpitPhoto} alt="" className="size-[46px] rounded-md border border-[#dfbd69] object-cover" />
+        <img src={cockpitLogoGold} alt="Cockpit" className="h-[46px] w-auto" />
+      </div>
+      {children}
+    </header>
   )
 }
 

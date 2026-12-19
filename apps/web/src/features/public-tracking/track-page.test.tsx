@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
 const useClientTrack = vi.fn()
@@ -59,6 +59,19 @@ describe('TrackPage (client link)', () => {
     expect(screen.getByText('Roland Degoumois')).toBeInTheDocument()
     expect(screen.getByText(/Ref R-CC1-26-31/)).toBeInTheDocument()
     expect(usePublicTripEvents.mock.calls[0][0]).toBe('R-CC1-26-31')
+  })
+
+  // Cockpit's grey band with the wheel photo and the logo, as on the driver's
+  // link and every email (branded-emails.md) — no longer the green one.
+  it('opens on Cockpit’s grey band, with its logo', () => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: TRIP, eta: null } })
+    renderAt('/track/abcToken')
+
+    const band = screen.getByRole('banner')
+    expect(band).toHaveClass('bg-[#4d4d58]')
+    expect(within(band).getByRole('img', { name: 'Cockpit' })).toBeInTheDocument()
+    expect(within(band).getByText(/Ref R-CC1-26-31 — live tracking/)).toBeInTheDocument()
+    expect(within(band).getByRole('heading', { name: 'Roland Degoumois' })).toBeInTheDocument()
   })
 
   it('shows the flight the trip meets: arrival or departure, tail and FBO', () => {

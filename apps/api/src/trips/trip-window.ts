@@ -67,8 +67,10 @@ function periodDateRange(
       const start = nowParis.startOf('week');
       return { gte: start.toJSDate(), lt: start.plus({ weeks: 1 }).toJSDate() };
     }
+    // The whole of today, completed trips included, then everything to come
+    // (upcoming-day-separators.md).
     case 'upcoming':
-      return { gte: nowParis.toJSDate() };
+      return { gte: nowParis.startOf('day').toJSDate() };
     case 'past':
       return { lt: nowParis.toJSDate() };
   }
@@ -195,20 +197,15 @@ export function tripWindow(
   if (query.hasPartner) where.partnerId = { not: null };
   if (query.unbilled) {
     where.invoiced = false;
-    // Billable only once the job is finished: marked Done (by the driver or, for
-    // a sub-contracted job, by an admin), or cancelled with a fee. A job given to
-    // a partner company has no driver steps to mark it Done, so it is billable
-    // one minute after its pickup time. One the partner declined never is.
+    // Billable only once the job is finished: marked Completed (by the driver,
+    // the partner on their tracking page, or an admin closing a sub-contracted
+    // job by hand), or cancelled with a fee. One the partner declined never is.
     const billable: Prisma.TripWhereInput[] = [
       { partnerDeclinedAt: null },
       {
         OR: [
           { steps: { some: { step: TripStepKind.DROPPED } } },
           { assignmentCancelled: true },
-          {
-            directPartnerId: { not: null },
-            pickupAt: { lt: now.minus({ minutes: 1 }).toJSDate() },
-          },
         ],
       },
     ];

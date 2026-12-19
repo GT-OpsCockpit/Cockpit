@@ -15,8 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { BookingFilters, TripPeriod } from './booking-filters'
 
 const PERIOD_OPTIONS: { value: TripPeriod; label: string }[] = [
-  { value: 'today', label: 'Today' },
   { value: 'upcoming', label: 'Upcoming' },
+  { value: 'today', label: 'Today' },
   { value: 'week', label: 'This week' },
   { value: 'past', label: 'Past' },
   { value: 'all', label: 'All' },

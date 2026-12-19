@@ -15,6 +15,8 @@ export interface BookingFilters {
   service: string
 }
 
+// Upcoming by default: the whole of today, completed trips included, then
+// everything to come (docs/feature-requests/upcoming-day-separators.md).
 export function defaultBookingFilters(): BookingFilters {
-  return { search: '', period: 'today', clientRef: '', driverRef: '', passenger: '', vehicleType: '', service: '' }
+  return { search: '', period: 'upcoming', clientRef: '', driverRef: '', passenger: '', vehicleType: '', service: '' }
 }

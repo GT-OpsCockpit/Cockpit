@@ -295,6 +295,55 @@ describe('Invoices (e2e)', () => {
     expect(refs).not.toContain(unfinished.ref);
   });
 
+  // R-CC1-26-29: a partner company's job "In position" past its pickup went
+  // to Invoicing. Billable once Completed, like any other
+  // (upcoming-day-separators.md).
+  it('bills a partner company job only once it is completed, not when its pickup time passes', async () => {
+    const client = await createClient();
+    const partner = await prisma.partner.create({
+      data: {
+        ref: 'P-E2E-1',
+        companyName: 'Elite Cars',
+        contactName: 'Dispatch',
+        email: 'dispatch@elite.test',
+      },
+    });
+    const res = await request(server())
+      .post('/api/trips')
+      .set('Cookie', cookie)
+      .send({
+        ...BASE_TRIP,
+        clientRef: client.ref,
+        priceEur: 90,
+        subContractor: true,
+        directPartnerRef: partner.ref,
+      })
+      .expect(201);
+    const job = res.body as TripBody;
+    const unbilled = async () =>
+      (
+        (
+          await request(server())
+            .get('/api/trips?period=all&unbilled=true')
+            .set('Cookie', cookie)
+            .expect(200)
+        ).body as TripBody[]
+      ).map((t) => t.ref);
+
+    // Its pickup (BASE_TRIP) is long past, and it is in progress.
+    await request(server())
+      .post(`/api/trips/${job.ref}/notify`)
+      .send({ step: 'ARRIVED' })
+      .expect(201);
+    expect(await unbilled()).not.toContain(job.ref);
+
+    await request(server())
+      .post(`/api/trips/${job.ref}/notify`)
+      .send({ step: 'DROPPED' })
+      .expect(201);
+    expect(await unbilled()).toContain(job.ref);
+  });
+
   it('lists created invoices', async () => {
     const client = await createClient();
     const t1 = await createTrip(client, 100);

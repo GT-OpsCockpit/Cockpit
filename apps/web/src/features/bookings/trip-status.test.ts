@@ -208,20 +208,14 @@ describe('isTripCompleted', () => {
     expect(isTripCompleted(baseTrip({ steps: [step(TripStepEntityStep.ACCEPTED)] }))).toBe(false)
   })
 
-  it('is true for a partner-company job a minute past its pickup — it is billable by then', () => {
-    const now = new Date('2026-10-26T12:00:00Z')
-    const job = baseTrip({ directPartnerId: 'p1', pickupAt: '2026-10-26T11:58:00.000Z' })
-    expect(isTripCompleted(job, now)).toBe(true)
-  })
-
-  it('is false for a partner-company job still ahead of its pickup, or one the partner declined', () => {
-    const now = new Date('2026-10-26T12:00:00Z')
-    expect(isTripCompleted(baseTrip({ directPartnerId: 'p1', pickupAt: '2026-10-27T12:00:00.000Z' }), now)).toBe(false)
-    const declined = baseTrip({
+  // R-CC1-26-29: a partner company's job "In position" past its pickup is not
+  // finished — it is done when Completed (upcoming-day-separators.md).
+  it('is false for a partner-company job in progress, past its pickup', () => {
+    const job = baseTrip({
       directPartnerId: 'p1',
       pickupAt: '2026-10-26T11:00:00.000Z',
-      partnerDeclinedAt: '2026-10-25T10:00:00.000Z',
+      steps: [step(TripStepEntityStep.TRANSMITTED), step(TripStepEntityStep.ARRIVED)],
     })
-    expect(isTripCompleted(declined, now)).toBe(false)
+    expect(isTripCompleted(job)).toBe(false)
   })
 })

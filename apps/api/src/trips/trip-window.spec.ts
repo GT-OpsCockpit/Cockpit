@@ -13,8 +13,10 @@ const NOW = DateTime.fromISO('2026-06-15T10:00:00.000Z', { zone: 'utc' });
 const PARIS_MIDNIGHT = new Date('2026-06-14T22:00:00.000Z');
 
 describe('tripWindow — the named periods', () => {
-  it('defaults to upcoming: everything from this instant on', () => {
-    expect(tripWindow({}, NOW).pickupAt).toEqual({ gte: NOW.toJSDate() });
+  // The whole of today (Paris), completed trips included, then everything to
+  // come (upcoming-day-separators.md).
+  it('defaults to upcoming: everything from midnight today (Paris) on', () => {
+    expect(tripWindow({}, NOW).pickupAt).toEqual({ gte: PARIS_MIDNIGHT });
   });
 
   it("bounds 'today' to the Paris day, not the UTC one", () => {
@@ -259,7 +261,7 @@ describe('tripWindow — the five Trip list views', () => {
     ]);
     expect(where.client).toEqual({ clientType: { not: ClientType.EVENT } });
     expect(where.AND).toHaveLength(1);
-    expect(where.pickupAt).toEqual({ gte: NOW.toJSDate() });
+    expect(where.pickupAt).toEqual({ gte: PARIS_MIDNIGHT });
   });
 
   it('the Invoicing Customer tab: a billing month of unbilled bookings', () => {
@@ -279,18 +281,15 @@ describe('tripWindow — the five Trip list views', () => {
         lt: new Date('2026-06-01T00:00:00.000Z'),
       },
       invoiced: false,
-      // Billable rule: never once the partner declined; only a finished job — Done,
-      // cancelled with a fee, or given to a partner company a minute past its pickup.
+      // Billable rule: never once the partner declined; only a finished job —
+      // Completed, or cancelled with a fee. A partner company's job too: it is
+      // no longer billable a minute past its pickup (upcoming-day-separators.md).
       AND: [
         { partnerDeclinedAt: null },
         {
           OR: [
             { steps: { some: { step: TripStepKind.DROPPED } } },
             { assignmentCancelled: true },
-            {
-              directPartnerId: { not: null },
-              pickupAt: { lt: new Date('2026-06-15T09:59:00.000Z') },
-            },
           ],
         },
       ],
