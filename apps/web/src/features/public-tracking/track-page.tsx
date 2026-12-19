@@ -4,7 +4,7 @@ import { DateTime } from 'luxon'
 import { useClientTrackControllerGet, ClientTrackStatus, NotifyStepDtoStep, type PublicTripEntity } from '@cockpit/shared/api'
 import { pickupLocalInstant } from '@/features/bookings/trip-display'
 import { usePublicTripEvents } from './use-public-trip-events'
-import { PublicPageShell, PublicPageEmpty, InfoRow, StepIcon, TravelInfoBlock } from './public-trip-ui'
+import { CockpitBand, PublicPageShell, PublicPageEmpty, InfoRow, StepIcon, TravelInfoBlock } from './public-trip-ui'
 import { retryPublicQuery } from './retry-public-query'
 
 // Fewer steps than the driver page: no "enroute" — matches the legacy
@@ -80,13 +80,13 @@ export function TrackPage() {
 
   return (
     <PublicPageShell>
-      <div className="bg-primary text-primary-foreground px-6 py-5">
-        <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide uppercase opacity-80">
+      <CockpitBand>
+        <p className="mt-4 flex items-center gap-1.5 text-xs font-medium tracking-wide uppercase opacity-80">
           <span className="bg-success size-2 animate-pulse rounded-full" aria-hidden />
           Ref {trip.ref} — live tracking
         </p>
         <h1 className="mt-1 text-lg font-semibold">{trip.passengerName || trip.clientName}</h1>
-      </div>
+      </CockpitBand>
 
       <div className="space-y-2.5 border-b px-6 py-4 text-sm">
         <InfoRow label="Account" value={`${trip.clientName} (${trip.clientRef})`} />
