@@ -106,7 +106,7 @@ export class CreateVipProviderDto {
   @IsPhone()
   phone: string;
 
-  /** Rates are quoted incl. VAT (TTC) rather than excl. VAT (HT) — only meaningful for a provider in France. */
+  /** Rates are quoted incl. VAT rather than excl. VAT — only meaningful for a provider in France. */
   @IsBoolean()
   pricesIncludeVat: boolean;
 

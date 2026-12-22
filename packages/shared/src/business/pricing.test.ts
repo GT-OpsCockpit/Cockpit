@@ -74,7 +74,7 @@ describe('marginPercent, between net amounts', () => {
 
 describe('NO_VAT_MENTION', () => {
   it('is the legal mention printed on a recap', () => {
-    expect(NO_VAT_MENTION).toBe('TVA non applicable – article 259 A, 4° du CGI')
+    expect(NO_VAT_MENTION).toBe('VAT not applicable – Article 259 A, 4° of the French General Tax Code (CGI)')
   })
 })
 

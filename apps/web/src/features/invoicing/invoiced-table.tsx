@@ -96,8 +96,8 @@ export function InvoicedTable({
                   </TableCell>
                   <TableCell className="text-xs whitespace-nowrap">{invoice.createdAt.slice(0, 10)}</TableCell>
                   <TableCell className="text-xs whitespace-nowrap">
-                    <div>{Number(invoice.totalTTC).toFixed(2)} € TTC</div>
-                    <div className="text-muted-foreground text-[10px]">{Number(invoice.totalHT).toFixed(2)} € HT</div>
+                    <div>{Number(invoice.totalTTC).toFixed(2)} € gross</div>
+                    <div className="text-muted-foreground text-[10px]">{Number(invoice.totalHT).toFixed(2)} € net</div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <div className="flex gap-1">

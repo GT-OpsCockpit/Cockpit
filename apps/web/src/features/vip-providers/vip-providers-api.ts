@@ -31,7 +31,7 @@ export interface VipProviderDto {
   countryCode: string
   email: string
   phone: string
-  /** Rates quoted incl. VAT (TTC) — only for a provider in France. */
+  /** Rates quoted incl. VAT — only for a provider in France. */
   pricesIncludeVat: boolean
   rates: VipProviderRateDto[]
 }

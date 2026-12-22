@@ -133,8 +133,8 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
     await expect(page.getByText('No results for these filters')).toBeVisible()
     const invoiceRow = page.getByRole('row').filter({ hasText: clientName })
     await expect(invoiceRow.getByRole('cell', { name: '1', exact: true })).toBeVisible() // booking nbr
-    await expect(invoiceRow.getByText('110.00 € TTC')).toBeVisible() // 100 net + 10% VAT
-    await expect(invoiceRow.getByText('100.00 € HT')).toBeVisible()
+    await expect(invoiceRow.getByText('110.00 € gross')).toBeVisible() // 100 net + 10% VAT
+    await expect(invoiceRow.getByText('100.00 € net')).toBeVisible()
 
     // --- PDF / Excel downloads on the invoice row ---
     const pdfPromise = page.waitForEvent('download')
@@ -250,7 +250,7 @@ test.describe('Invoicing — Events mode', () => {
     await expect(invoiceToast).toBeVisible()
 
     const invoiceRow = page.getByRole('row').filter({ hasText: eventName })
-    await expect(invoiceRow.getByText('275.00 € TTC')).toBeVisible() // 250 net + 10% VAT
-    await expect(invoiceRow.getByText('250.00 € HT')).toBeVisible()
+    await expect(invoiceRow.getByText('275.00 € gross')).toBeVisible() // 250 net + 10% VAT
+    await expect(invoiceRow.getByText('250.00 € net')).toBeVisible()
   })
 })

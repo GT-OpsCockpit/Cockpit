@@ -1543,8 +1543,8 @@ export function TripFormFields({
                 <span className="text-sm font-medium">No VAT</span>
                 <span className="text-muted-foreground text-xs">
                   {isOutsideFrance(countryCode)
-                    ? 'Automatic outside France — art. 259 A, 4° CGI'
-                    : 'Art. 259 A, 4° CGI — the price is final, no VAT is added'}
+                    ? 'Automatic outside France — Article 259 A, 4° of the French General Tax Code'
+                    : 'Article 259 A, 4° of the French General Tax Code — the price is final, no VAT is added'}
                 </span>
               </FormItem>
             )}

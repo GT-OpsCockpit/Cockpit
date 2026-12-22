@@ -184,4 +184,4 @@ export function sameExtras(a, b) {
 }
 
 /** The legal mention printed on a recap that carries a "No VAT" amount. */
-export const NO_VAT_MENTION = 'TVA non applicable – article 259 A, 4° du CGI';
+export const NO_VAT_MENTION = 'VAT not applicable – Article 259 A, 4° of the French General Tax Code (CGI)';
