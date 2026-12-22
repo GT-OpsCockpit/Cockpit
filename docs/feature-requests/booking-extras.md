@@ -21,6 +21,15 @@ booking, and record what the partner is paid for each one.
 - A line left open blocks the save: validate it or remove it.
 - VAT starts at 10 %, or 0 % when the booking itself carries no VAT.
 
+## Currency (validated by Julien, 2026-12-22)
+
+- An extra is typed in the currency chosen for the booking's own price, and its
+  payout in the one chosen for the Partner rate: in Japan, USD and JPY. The
+  line shows its euro equivalent, at the rate of the day.
+- As for the booking's price, only euros are stored: the invoice and the
+  Partner log export stay in euros, and a reopened booking shows euros.
+- No mockup: the line keeps its layout.
+
 ## Where the amounts go
 
 | | Extra | Partner payout |
