@@ -108,7 +108,12 @@ describe('Client email confirmation & tracking link (e2e)', () => {
   }
 
   // A week ahead: the link of a past booking would already have expired.
-  const PICKUP = new Date(Date.now() + 7 * 24 * 3_600_000);
+  // Mid-morning: a pickup at the hour of the run crossed midnight in the evening, and the ETA then names the day.
+  const PICKUP = DateTime.utc()
+    .plus({ days: 7 })
+    .set({ hour: 10 })
+    .startOf('hour')
+    .toJSDate();
   PICKUP.setUTCMinutes(30, 0, 0);
   const BASE_TRIP = {
     countryCode: 'FR',
