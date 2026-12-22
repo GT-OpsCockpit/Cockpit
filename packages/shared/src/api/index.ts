@@ -15,6 +15,7 @@ export * from './endpoints/drivers/drivers';
 export * from './endpoints/fleet-vehicles/fleet-vehicles';
 export * from './endpoints/geo/geo';
 export * from './endpoints/invoices/invoices';
+export * from './endpoints/quotes/quotes';
 export * from './endpoints/meta/meta';
 export * from './endpoints/partners/partners';
 export * from './endpoints/passengers/passengers';

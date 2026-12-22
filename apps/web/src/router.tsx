@@ -12,6 +12,7 @@ import { VehiclesPage } from '@/features/fleet/vehicles-page'
 import { PlanningPage } from '@/features/planning/planning-page'
 import { EventsPage } from '@/features/events/events-page'
 import { InvoicingPage } from '@/features/invoicing/invoicing-page'
+import { QuotesPage } from '@/features/quotes/quotes-page'
 import { FinancePage } from '@/features/finance/finance-page'
 import { PriceListsPage } from '@/features/price-lists/price-lists-page'
 import { VipProvidersPage } from '@/features/vip-providers/vip-providers-page'
@@ -67,6 +68,7 @@ export const router = createBrowserRouter([
       { path: 'vehicles', element: <VehiclesPage /> },
       { path: 'planning', element: <PlanningPage /> },
       { path: 'events', element: <EventsPage /> },
+      { path: 'quotes', element: <QuotesPage /> },
       { path: 'invoicing', element: <InvoicingPage /> },
       { path: 'price-lists', element: <PriceListsPage /> },
       { path: 'vip-mg', element: <VipProvidersPage /> },

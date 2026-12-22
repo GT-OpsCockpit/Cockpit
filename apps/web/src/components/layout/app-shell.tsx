@@ -85,12 +85,6 @@ export function AppShell() {
   return (
     <div className="min-h-screen bg-muted/20">
       <header className="border-border bg-card sticky top-0 z-10 border-b">
-        {/* Full-bleed bar; only the clock still lives out in the margin
-            (hidden below 2xl, see live-clock.tsx) since it's a nice-to-have,
-            not the identity mark — the logo has to actually be visible, so
-            it's a normal first item in the centred block below rather than
-            something that only appears once there's enough spare margin to
-            hold it. */}
         <div className="flex h-14 items-center md:h-20">
           <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-2 px-2 md:gap-4 md:px-4">
             <div className="flex min-w-0 items-center gap-2 md:gap-6">
@@ -121,7 +115,7 @@ export function AppShell() {
               >
                 {NAV_ITEMS.map((item, index) => (
                   <Fragment key={item.to}>
-                    {index > 0 && <Separator orientation="vertical" className="mx-2 shrink-0 data-[orientation=vertical]:h-4" />}
+                    {index > 0 && <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />}
                     <NavLink
                       to={item.to}
                       className={({ isActive }) =>
@@ -140,13 +134,11 @@ export function AppShell() {
               </nav>
             </div>
 
-            <div className="flex items-center gap-4">
-              <LiveClock />
-
+            <div className="flex shrink-0 flex-col items-end">
               {me && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="gap-2 px-2">
+                    <Button variant="ghost" className="-mr-2 gap-2 px-2 max-md:h-7">
                       <Avatar className="size-7">
                         <AvatarFallback className="text-xs">
                           {initials(me.firstName, me.lastName)}
@@ -172,6 +164,7 @@ export function AppShell() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
+              <LiveClock />
             </div>
           </div>
         </div>

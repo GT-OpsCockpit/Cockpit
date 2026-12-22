@@ -49,6 +49,7 @@ export interface TripWindowQuery {
   service?: Service;
   hasPartner?: boolean;
   unbilled?: boolean;
+  quotable?: boolean;
 }
 
 /** Date range for the user-facing period filter — `null` means "no bound" (period 'all'). */
@@ -215,6 +216,10 @@ export function tripWindow(
         : [where.AND]
       : [];
     where.AND = [...existing, ...billable];
+  }
+  if (query.quotable) {
+    where.invoiced = false;
+    where.assignmentCancelled = false;
   }
 
   return where;

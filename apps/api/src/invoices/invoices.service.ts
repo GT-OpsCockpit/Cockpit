@@ -12,17 +12,10 @@ import { InvoiceEntity } from './dto/invoice.entity';
 import { InvoicingPeriodEntity } from './dto/invoicing-period.entity';
 import { invoicingDefaultPeriod } from './invoicing-period';
 import { DateTime } from 'luxon';
-import {
-  billedAmount,
-  extrasTotal,
-  invoiceAmounts,
-  isVatExempt,
-} from '@cockpit/shared';
+import { billingTotals } from './billing-totals';
 import { requireAdminPassword } from '../common/auth/admin-password';
 import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // The vehicle type comes along with each billed trip: an invoice is immutable,
 // so the "Category" column has to name the type it was billed with. Resolving
@@ -131,44 +124,7 @@ export class InvoicesService {
         where: { id: { in: claimedIds } },
         include: { extras: true },
       });
-      const amountOf = (t: (typeof claimed)[number]) =>
-        billedAmount({
-          rate: t.priceEur ? Number(t.priceEur) : null,
-          hours: t.hours,
-          service: t.service,
-        }) ?? 0;
-      // Net is the booking's amount (priced excluding VAT) or, for a booking
-      // from before that switch, the VAT-included amount without its VAT. A
-      // "No VAT" booking is billed as it is: the same in net and gross.
-      let totalHTRaw = 0;
-      let totalTTCRaw = 0;
-      for (const t of claimed) {
-        // No VAT when ticked, or when the booking is outside France.
-        const exempt = isVatExempt(t);
-        const { net } = invoiceAmounts(
-          amountOf(t),
-          { noVat: exempt, priceExVat: t.priceExVat },
-          vatRate,
-        );
-        totalHTRaw += net;
-        totalTTCRaw += exempt ? net : net * (1 + vatRate);
-        // The VIP Meet & Greet is its own line, with its own VAT.
-        if (t.vipPriceEur) {
-          const vip = invoiceAmounts(
-            Number(t.vipPriceEur),
-            { noVat: !Number(t.vipVatRate), priceExVat: !t.vipPriceIncVat },
-            Number(t.vipVatRate ?? 0),
-          );
-          totalHTRaw += vip.net;
-          totalTTCRaw += vip.gross;
-        }
-        // So is each extra.
-        const extras = extrasTotal(t.extras);
-        totalHTRaw += extras.net;
-        totalTTCRaw += extras.gross;
-      }
-      const totalHT = round2(totalHTRaw);
-      const totalTTC = round2(totalTTCRaw);
+      const { totalHT, totalTTC } = billingTotals(claimed, vatRate);
       return tx.invoice.create({
         data: {
           ref,
