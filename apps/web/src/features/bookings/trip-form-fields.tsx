@@ -5,7 +5,6 @@ import { useFormState, type UseFormReturn } from 'react-hook-form'
 import {
   getBaseUrl,
   geoControllerFlightCheck,
-  geoControllerFxRate,
   geoControllerGeocodeTz,
   TripEntityService,
   useClientsControllerList,
@@ -63,7 +62,8 @@ import { FormSection } from '@/components/form-section'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
 import { STICKER_MAX_LENGTH, clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
 import { partnerCarFits, partnerServesBooking, type BookingEnd } from './partner-zone'
-import { entryCurrencies, eurFromForeign, foreignFromEur } from './price-currency'
+import { ForeignAmountInput } from './foreign-amount-input'
+import { useEntryCurrency, type EntryCurrency } from './use-entry-currency'
 import { driverOptionLabel } from '@/features/drivers/driver-status'
 
 /**
@@ -654,6 +654,12 @@ export function TripFormFields({
   const partnerGross = !!form.watch('partnerRateIncVat')
   const hours = form.watch('hours')
   const extras = validatedExtras(form.watch('extras'))
+  // What we charge is quoted in one of four currencies whatever the country's
+  // own (bookingCurrency, common.js:1193-1201) — unlike the Partner rate, quoted
+  // in the currency of the country the job runs in. A booking in Japan is
+  // charged in USD and its partner paid in JPY. The extras follow the first, their payouts the second.
+  const retailEntry = useEntryCurrency(retailCurrency(selectedCountry?.currency) ?? undefined)
+  const partnerEntry = useEntryCurrency(selectedCountry?.currency)
 
   // What the form derives from what has been typed so far — see
   // trip-form-rules.ts. Fed the watched fields explicitly rather than
@@ -1503,12 +1509,7 @@ export function TripFormFields({
             form={form}
             name="priceEur"
             label={retailLabel(service === TripEntityService.ASD, priceExVat !== false)}
-            // What we charge is quoted in one of four currencies whatever the
-            // country's own (bookingCurrency, common.js:1193-1201) — unlike the
-            // Partner rate below, quoted in the currency of the country the job
-            // runs in. A booking in Japan is charged in USD and its partner
-            // paid in JPY.
-            currency={retailCurrency(selectedCountry?.currency) ?? undefined}
+            currency={retailEntry}
             disabled={priceDisabled}
             disabledReason={priceDisabledReason}
             totalHint={rules.retailAsdTotal}
@@ -1556,7 +1557,7 @@ export function TripFormFields({
               form={form}
               name="partnerRateEur"
               label={`${service === TripEntityService.ASD ? 'Partner rate / hour' : 'Partner rate'} ${partnerGross ? 'gross' : 'net'}`}
-              currency={selectedCountry?.currency}
+              currency={partnerEntry}
               disabled={priceDisabled}
               disabledReason={priceDisabledReason}
               totalHint={[rules.partnerAsdTotal, rules.partnerPayoutTotal].filter(Boolean).join(' · ') || undefined}
@@ -1577,7 +1578,7 @@ export function TripFormFields({
           )}
           {/* Not in the Events bulk creation: an extra belongs to one booking. */}
           {!hideVatMode && (
-            <TripExtrasField form={form} disabled={priceDisabled} noVat={isVatExempt({ noVat, countryCode })} />
+            <TripExtrasField form={form} disabled={priceDisabled} noVat={isVatExempt({ noVat, countryCode })} currency={retailEntry} payoutCurrency={partnerEntry} />
           )}
         </FormSection>
       </div>
@@ -1984,8 +1985,8 @@ function PriceField({
   form: UseFormReturn<TripFormValues>
   name: 'priceEur' | 'partnerRateEur'
   label: string
-  /** The foreign currency this price may be typed in (the euro is always possible). */
-  currency?: string
+  /** The currency this price is typed in. */
+  currency: EntryCurrency
   disabled?: boolean
   disabledReason?: string
   /** Marks the price as one that must be filled before the booking can be saved. */
@@ -1997,30 +1998,7 @@ function PriceField({
   /** Booking margin, shown under the Partner rate the legacy computed it beside. */
   marginHint?: string
 }) {
-  const currencies = entryCurrencies(currency)
-  const [chosen, setChosen] = useState('EUR')
-  // A country change can take the chosen currency away: back to the euro.
-  const entryCurrency = currencies.includes(chosen) ? chosen : 'EUR'
-  const foreign = entryCurrency !== 'EUR'
-
-  // Today's rate (euros per one unit), fetched when a foreign currency is chosen.
-  const [rate, setRate] = useState<number | null>(null)
-  const [rateFailed, setRateFailed] = useState(false)
-  useEffect(() => {
-    if (!foreign) return
-    let cancelled = false
-    setRate(null)
-    setRateFailed(false)
-    geoControllerFxRate({ currency: entryCurrency })
-      .then((r) => !cancelled && setRate(Number(r.eurPerUnit)))
-      .catch(() => !cancelled && setRateFailed(true))
-    return () => {
-      cancelled = true
-    }
-  }, [foreign, entryCurrency])
-
-  // What is being typed in the foreign currency, kept as text while the field has focus.
-  const [draft, setDraft] = useState<string | null>(null)
+  const { currencies, code: entryCurrency, choose, foreign, rate, rateFailed } = currency
 
   return (
     <FormField
@@ -2028,31 +2006,22 @@ function PriceField({
       name={name}
       render={({ field, fieldState }) => {
         const eur = field.value as number | undefined
-        const shown =
-          draft ?? (eur !== undefined && rate ? String(foreignFromEur(eur, rate)) : '')
         return (
           <FormItem className={className}>
             <FormLabel className={required ? REQUIRED_MARK : undefined}>{label}</FormLabel>
             <div className="flex items-center gap-1">
               <FormControl>
                 {foreign ? (
-                  <Input
-                    type="number"
+                  <ForeignAmountInput
+                    eur={eur}
+                    rate={rate}
+                    onEurChange={field.onChange}
+                    onBlur={field.onBlur}
                     step="0.01"
                     placeholder="150"
-                    disabled={disabled || !rate}
+                    disabled={disabled}
                     aria-invalid={fieldState.error ? true : undefined}
                     title={disabled ? disabledReason : undefined}
-                    value={shown}
-                    onChange={(e) => {
-                      setDraft(e.target.value)
-                      const typed = e.target.valueAsNumber
-                      field.onChange(Number.isNaN(typed) || !rate ? undefined : eurFromForeign(typed, rate))
-                    }}
-                    onBlur={() => {
-                      field.onBlur()
-                      setDraft(null)
-                    }}
                   />
                 ) : (
                   <Input
@@ -2075,7 +2044,7 @@ function PriceField({
                 )}
               </FormControl>
               {currencies.length > 1 ? (
-                <Select value={entryCurrency} onValueChange={setChosen} disabled={disabled}>
+                <Select value={entryCurrency} onValueChange={choose} disabled={disabled}>
                   <SelectTrigger className="w-24" aria-label={`${label} currency`}>
                     <SelectValue />
                   </SelectTrigger>
