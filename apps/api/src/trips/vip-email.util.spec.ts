@@ -16,6 +16,7 @@ const TRIP: TripForVipEmail = {
   dropoffIata: null,
   passengerName: 'Alice Martin',
   paxCount: 3,
+  vehicleType: { name: 'Van' },
   luggageCount: 5,
   flightNumber: 'AF1234',
   nameboard: 'ALICE MARTIN',
@@ -46,6 +47,7 @@ describe('buildVipEmail', () => {
     expect(draft.body).toContain('Lead passenger: Alice Martin');
     expect(draft.body).toContain('Number of passengers: 3');
     expect(draft.body).toContain('Number of bags: 5');
+    expect(draft.body).toContain('Vehicle type: Van');
   });
 
   it('asks for the validation, and for the meeting point only on a departure', () => {

@@ -18,6 +18,11 @@ email with the right car.
   change of passenger.
 - On the invoice (PDF and Excel detail), next to the passenger (added by Julien during the build).
 
+## Vehicle type
+Asked by Julien in the same change, for every booking: the vehicle type booked is
+shown wherever the booking is. It was missing from the client's emails, the VIP
+Meet & Greet email and the bookings list on a phone.
+
 ## Decisions
 - No warning on a sticker used twice: one car can do several jobs.
 - The client sees it: first planned as internal, changed at Julien's request.

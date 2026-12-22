@@ -140,6 +140,7 @@ interface TripForClientEmail extends TripForTravelInfo {
   timezone: string | null;
   passengerName: string;
   sticker?: string | null;
+  vehicleType: { name: string } | null;
   pickupLocation: string;
   dropoffLocation: string | null;
 }
@@ -192,6 +193,7 @@ export function buildClientEmail(
     '',
     intro,
     ...(trip.sticker ? [`Sticker: ${trip.sticker}`] : []),
+    ...(trip.vehicleType ? [`Vehicle type: ${trip.vehicleType.name}`] : []),
     route,
     ...travelInfoText(travel),
     ...(shownEta ? [`${shownEta.label}: ${shownEta.value}`] : []),
@@ -209,6 +211,9 @@ export function buildClientEmail(
     p('Hello,'),
     p(escapeHtml(intro)),
     ...(trip.sticker ? [p(`Sticker: <b>${escapeHtml(trip.sticker)}</b>`)] : []),
+    ...(trip.vehicleType
+      ? [p(`Vehicle type: <b>${escapeHtml(trip.vehicleType.name)}</b>`)]
+      : []),
     p(`<span style="color:#5f6b78">${escapeHtml(route)}</span>`),
     travelInfoHtml(travel),
     ...(shownEta

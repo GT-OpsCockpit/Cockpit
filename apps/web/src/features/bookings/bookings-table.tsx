@@ -135,6 +135,7 @@ export function BookingsTable({
                     <PassengerLine trip={trip} />
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs whitespace-normal"><Itinerary trip={trip} />
+                    <div className="text-[10px] md:hidden">{`${trip.vehicleType?.name ?? '—'} · ${trip.paxCount ?? '?'} pax`}</div>
                     <div className="mt-1 md:hidden">
                       <StatusBadge trip={trip} onAdvance={onAdvance} />
                     </div>

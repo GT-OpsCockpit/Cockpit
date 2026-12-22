@@ -135,6 +135,7 @@ describe('buildClientEmail', () => {
     pickupAt: new Date('2026-12-11T10:52:00Z'),
     timezone: 'Europe/Paris',
     passengerName: 'Roland <Degoumois>',
+    vehicleType: null,
     pickupLocation: 'Nice Airport T2',
     dropoffLocation: 'Hôtel Negresco',
     pickupIata: null,
@@ -146,6 +147,21 @@ describe('buildClientEmail', () => {
     trainObservation: null,
   };
   const url = 'https://cockpit.example/track/abc';
+
+  it('tells the vehicle type booked, when one was', () => {
+    const email = (vehicleType: { name: string } | null) =>
+      buildClientEmail(
+        ClientEmailKind.CONFIRMED,
+        { ...trip, vehicleType },
+        url,
+        null,
+      );
+    expect(email({ name: 'V<Class' }).text).toContain('Vehicle type: V<Class');
+    expect(email({ name: 'V<Class' }).html).toContain(
+      'Vehicle type: <b>V&lt;Class</b>',
+    );
+    expect(email(null).text).not.toContain('Vehicle type');
+  });
 
   // docs/feature-requests/event-sticker.md
   it('names the sticker in the subject and in the message', () => {

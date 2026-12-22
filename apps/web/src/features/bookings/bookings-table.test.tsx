@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { toast } from 'sonner'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { BookingsTable } from './bookings-table'
 import { DispatchButton } from './trip-actions-cell'
 import { baseTrip } from './test-fixtures'
 
@@ -79,4 +83,20 @@ describe('DispatchButton', () => {
     expect(onDispatch).not.toHaveBeenCalled()
     expect(onEdit).not.toHaveBeenCalled()
   })
+})
+
+// The Vehicle column is hidden on a phone.
+it('tells the vehicle type and the pax under the itinerary on a phone', () => {
+  const trip = baseTrip({ vehicleType: { id: 'v1', name: 'Van', maxPax: 7 } as never, paxCount: 5 })
+  const noop = vi.fn()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <TooltipProvider>
+          <BookingsTable trips={[trip]} variant="local" onEdit={noop} onCancel={noop} onDispatch={noop} onAdvance={noop} onNameboard={noop} />
+        </TooltipProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  expect(screen.getByText('Van · 5 pax')).toHaveClass('md:hidden')
 })
