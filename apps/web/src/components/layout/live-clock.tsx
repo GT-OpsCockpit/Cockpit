@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { DateTime } from 'luxon'
-import { Clock } from 'lucide-react'
 
 /**
  * Ticks on its own `setInterval` so a re-render every second never touches
  * the rest of the topbar (and vice versa — nav/menu state changes don't
  * restart this timer).
  *
- * Always shows Paris time first — the ops team runs on it regardless of
+ * Under the user's name, with the date (docs/feature-requests/quote-page.md).
+ *
+ * Always shows Paris time — the ops team runs on it regardless of
  * where an individual viewer happens to be — and, only when the browser's
  * own time zone shows a different time than Paris (someone travelling, or a
- * subcontractor abroad), a second line with their local time underneath.
+ * subcontractor abroad), a line with their local time above it.
  *
  * The zone abbreviation is pinned to en-GB rather than the browser locale:
  * `offsetNameShort` is locale-derived, and a French browser renders Paris as
@@ -37,24 +38,21 @@ export function LiveClock() {
   const localCity = localZone.split('/').at(-1)?.replace(/_/g, ' ') ?? localZone
 
   return (
-    <div className="text-muted-foreground -ml-[15px] flex flex-col items-start gap-0.5 text-xs whitespace-nowrap tabular-nums">
-      {isParisZone ? (
-        <span className="flex items-center gap-1.5">
-          <Clock className="size-3.5" />
-          {paris.toFormat('HH:mm')} {paris.offsetNameShort} · Paris
-        </span>
-      ) : (
-        <>
-          <span className="flex items-center gap-1.5">
-            <Clock className="size-3.5" />
-            {local.toFormat('HH:mm')} {local.offsetNameShort} · {localCity}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock className="size-3.5" />
-            {paris.toFormat('HH:mm')} {paris.offsetNameShort} · Paris
-          </span>
-        </>
-      )}
+    <div className="text-muted-foreground flex flex-col items-end text-[9.5px] leading-tight whitespace-nowrap tabular-nums max-md:leading-none">
+      {!isParisZone && <ClockLine at={local} city={localCity} />}
+      <ClockLine at={paris} city="Paris" cityOnPhone={!isParisZone} />
     </div>
+  )
+}
+
+/** "Tue 22 Dec 2026 · 23:05 CET · Paris" — a phone drops the year and the zone, and the city when there is a single line. */
+function ClockLine({ at, city, cityOnPhone = true }: { at: DateTime; city: string; cityOnPhone?: boolean }) {
+  return (
+    <span data-testid="clock-line">
+      {at.toFormat('ccc d LLL')}
+      <span className="max-md:hidden"> {at.toFormat('yyyy')}</span> · {at.toFormat('HH:mm')}
+      <span className="max-md:hidden"> {at.offsetNameShort}</span>
+      <span className={cityOnPhone ? undefined : 'max-md:hidden'}> · {city}</span>
+    </span>
   )
 }

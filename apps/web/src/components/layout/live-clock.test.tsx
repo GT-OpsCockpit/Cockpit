@@ -26,32 +26,32 @@ function browserZone(timeZone: string) {
   })
 }
 
+const lines = () => screen.getAllByTestId('clock-line').map((line) => line.textContent)
+
 describe('LiveClock', () => {
-  it('shows Paris time with its zone label', () => {
+  it('shows the date and Paris time with its zone label', () => {
     render(<LiveClock />)
-    expect(screen.getByText(/^14:32 CEST · Paris$/)).toBeInTheDocument()
+    expect(lines().at(-1)).toBe('Fri 28 Aug 2026 · 14:32 CEST · Paris')
   })
 
   it('moves to the next minute as time passes', () => {
     render(<LiveClock />)
     act(() => void vi.advanceTimersByTime(53_000))
-    expect(screen.getByText(/^14:33 CEST · Paris$/)).toBeInTheDocument()
+    expect(lines().at(-1)).toBe('Fri 28 Aug 2026 · 14:33 CEST · Paris')
   })
 
   it('shows Paris only, on one line, when the browser is in Paris', () => {
     browserZone('Europe/Paris')
     render(<LiveClock />)
-    expect(screen.getAllByText(/ · /)).toHaveLength(1)
-    expect(screen.getByText(/ · Paris$/)).toBeInTheDocument()
+    expect(lines()).toEqual(['Fri 28 Aug 2026 · 14:32 CEST · Paris'])
   })
 
   it('adds the browser’s own city above Paris when its zone differs', () => {
     browserZone('America/New_York')
     render(<LiveClock />)
-    const lines = screen.getAllByText(/ · /)
-    expect(lines).toHaveLength(2)
-    expect(lines[0]).toHaveTextContent(/ · New York$/)
-    expect(lines[1]).toHaveTextContent(/^14:32 CEST · Paris$/)
+    expect(lines()).toHaveLength(2)
+    expect(lines()[0]).toMatch(/^Fri 28 Aug 2026 · 08:32 .* · New York$/)
+    expect(lines()[1]).toBe('Fri 28 Aug 2026 · 14:32 CEST · Paris')
   })
 
   it('clears its interval on unmount, so no timer outlives the component', () => {
