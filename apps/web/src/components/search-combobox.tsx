@@ -252,7 +252,10 @@ export function SearchCombobox({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-0"
+        // No fade-out: a list still on screen while closing takes the focus back
+        // when its results change (cmdk focuses its search box each time the
+        // highlighted row changes), which closed the next field just opened.
+        className="w-[--radix-popover-trigger-width] p-0 data-[state=closed]:animate-none!"
         align="start"
         // Radix hands focus back to the trigger a tick after the list closes.
         // If something else already has it (the next field, opened in the
