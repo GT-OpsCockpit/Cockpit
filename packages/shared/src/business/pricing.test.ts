@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billedAmount, invoiceAmounts, isOutsideFrance, isVatExempt, marginPercent, retailNet, NO_VAT_MENTION } from './pricing.js'
+import { billedAmount, extraAmounts, extrasTotal, invoiceAmounts, isOutsideFrance, isVatExempt, marginPercent, partnerTotal, retailNet, sameExtras, NO_VAT_MENTION } from './pricing.js'
 
 describe('billedAmount', () => {
   it('multiplies the hourly rate by the hours for an ASD booking', () => {
@@ -92,3 +92,49 @@ describe('which bookings carry VAT', () => {
     expect(isVatExempt({ noVat: true, countryCode: 'FR' })).toBe(true);
   });
 });
+
+// docs/feature-requests/booking-extras.md
+describe('extras', () => {
+  const line = { description: 'Waiting time', quantity: 2, unitPriceEur: 50, incVat: false, vatRate: 0.1 }
+  const seat = { ...line, description: 'Child seat', unitPriceEur: 12, incVat: true, vatRate: 0.2 }
+
+  it('bills quantity × unit price, with the line’s own VAT', () => {
+    expect(extraAmounts(line)).toEqual({ unitNet: 50, net: 100, vat: 10, gross: 110 })
+    expect(extraAmounts(seat)).toEqual({ unitNet: 10, net: 20, vat: 4, gross: 24 })
+    expect(extraAmounts({ ...line, vatRate: 0 })).toEqual({ unitNet: 50, net: 100, vat: 0, gross: 100 })
+  })
+
+  it('reads the decimals the API sends as text', () => {
+    expect(extraAmounts({ ...line, quantity: '1.5', unitPriceEur: '40', vatRate: '0.1' }).gross).toBe(66)
+  })
+
+  it('sums the lines, and is zero without any', () => {
+    expect(extrasTotal([line, seat])).toEqual({ net: 120, vat: 14, gross: 134 })
+    expect(extrasTotal(undefined)).toEqual({ net: 0, vat: 0, gross: 0 })
+  })
+
+  it('adds the payouts to the partner rate, net or gross as it is quoted', () => {
+    const extras = [{ ...line, payout: { ...line, unitPriceEur: 30 } }, { ...seat, payout: null }]
+    expect(partnerTotal({ rate: 100, service: 'TSF', extras })).toBe(160)
+    expect(partnerTotal({ rate: 100, service: 'TSF', incVat: true, extras })).toBe(166)
+    expect(partnerTotal({ rate: 40, hours: 3, service: 'ASD', extras })).toBe(180)
+    expect(partnerTotal({ rate: null, service: 'TSF', extras })).toBe(60)
+    expect(partnerTotal({ rate: null, service: 'TSF', extras: [] })).toBeNull()
+  })
+
+  it('counts extras and payouts in the margin, on the whole ASD amount', () => {
+    const extras = [{ ...line, payout: { ...line, unitPriceEur: 30 } }]
+    // (150 + 100 − 100 − 60) / 250
+    expect(marginPercent({ priceEur: 150, partnerRateEur: 100, extras })).toBeCloseTo(36)
+    // (3 × 50 + 100 − 3 × 30 − 60) / 250
+    expect(marginPercent({ priceEur: 50, partnerRateEur: 30, hours: 3, service: 'ASD', extras })).toBeCloseTo(40)
+  })
+
+  it('tells an unchanged set of extras from a changed one', () => {
+    const stored = [{ ...line, id: 'x', quantity: '2', unitPriceEur: '50', vatRate: '0.1', payout: null }]
+    expect(sameExtras(stored, [line])).toBe(true)
+    expect(sameExtras(stored, [{ ...line, incVat: true }])).toBe(false)
+    expect(sameExtras(stored, [{ ...line, payout: line }])).toBe(false)
+    expect(sameExtras(stored, [])).toBe(false)
+  })
+})

@@ -46,6 +46,25 @@ export class TripFleetVehicleEntity {
   updatedAt: Date;
 }
 
+/** One extra billed on a booking — without its partner payout, which an invoice never carries. */
+export class TripExtraLineEntity {
+  description: string;
+  @ApiProperty({ type: 'string' })
+  quantity: Prisma.Decimal;
+  @ApiProperty({ type: 'string' })
+  unitPriceEur: Prisma.Decimal;
+  /** The unit price is gross (incl. VAT) rather than net. */
+  incVat: boolean;
+  /** 0.1, 0.2, or 0 for no VAT. */
+  @ApiProperty({ type: 'string' })
+  vatRate: Prisma.Decimal;
+}
+
+export class TripExtraEntity extends TripExtraLineEntity {
+  /** What the sub-contracted partner is paid for it. */
+  payout: TripExtraLineEntity | null;
+}
+
 /** Raw Trip record fields (no relations). */
 export class TripBaseEntity {
   id: string;
@@ -136,6 +155,7 @@ export class TripEntity extends TripBaseEntity {
   vehicleType: VehicleTypeEntity | null;
   fleetVehicle: TripFleetVehicleEntity | null;
   steps: TripStepEntity[];
+  extras: TripExtraEntity[];
 }
 
 /** create(): the booking, plus what could not be sent about it. */

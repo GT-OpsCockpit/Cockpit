@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TripEntityService } from '@cockpit/shared/api'
-import { baseTrip } from '../bookings/test-fixtures'
+import { baseExtra, baseTrip } from '../bookings/test-fixtures'
 import { baseInvoice } from './test-fixtures'
 import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
 
@@ -153,5 +153,22 @@ describe('invoiceLineRows — VIP Meet & Greet line', () => {
   it('has no VAT outside France', () => {
     const rows = withVip({ vipPriceEur: '125', vipVatRate: '0' })
     expect(rows[1]).toMatchObject({ net: 125, vat: 0, gross: 125, noVat: true })
+  })
+})
+
+// docs/feature-requests/booking-extras.md
+describe('invoiceLineRows — extras', () => {
+  const rowsOf = (over: Parameters<typeof baseTrip>[0]) =>
+    invoiceLineRows(baseInvoice({ trips: [{ invoiceId: 'invoice-1', tripId: 'trip-1', trip: baseTrip({ priceEur: '150', ...over }) }] }))
+
+  it('gives each extra its own line under the booking, named by its description', () => {
+    const rows = rowsOf({ ref: 'R1', extras: [baseExtra(), baseExtra({ description: 'Child seat', quantity: '1', unitPriceEur: '24', incVat: true, vatRate: '0.2' })] })
+    expect(rows).toHaveLength(3)
+    expect(rows[1]).toMatchObject({ ref: 'R1', category: 'Waiting time', unitPrice: 50, quantity: 2, net: 100, vat: 10, gross: 110, noVat: false })
+    expect(rows[2]).toMatchObject({ category: 'Child seat', unitPrice: 20, quantity: 1, net: 20, vat: 4, gross: 24 })
+  })
+
+  it('bills an extra without VAT as it is, at its price per unit', () => {
+    expect(rowsOf({ extras: [baseExtra({ vatRate: '0' })] })[1]).toMatchObject({ unitPrice: 50, quantity: 2, vat: 0, gross: 100, noVat: true })
   })
 })

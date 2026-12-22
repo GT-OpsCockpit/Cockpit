@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { sameExtras } from '@cockpit/shared'
 import type { TripEntity, UpdateTripResponseEntity } from '@cockpit/shared/api'
 import { getTripsControllerListQueryKey, useTripsControllerUpdate } from '@cockpit/shared/api'
 import { Copy } from 'lucide-react'
@@ -16,6 +17,7 @@ import { TripFormFields } from './trip-form-fields'
 import { isTripCompleted } from './trip-status'
 import { tripFormDefaults, tripFormSchema, type TripFormValues } from './trip-form-schema'
 import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
+import { validatedExtras } from './trip-extras'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
 import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
 
@@ -115,13 +117,15 @@ export function BookingEditDialog({
   const partnerRateEur = record.form.watch('partnerRateEur')
   const noVat = record.form.watch('noVat')
   const priceExVat = record.form.watch('priceExVat')
+  const extras = record.form.watch('extras')
   const priceChanged =
     !!trip &&
     isTripCompleted(trip) &&
     (Number(priceEur ?? 0) !== Number(trip.priceEur ?? 0) ||
       Number(partnerRateEur ?? 0) !== Number(trip.partnerRateEur ?? 0) ||
       !!noVat !== !!trip.noVat ||
-      (priceExVat ?? true) !== trip.priceExVat)
+      (priceExVat ?? true) !== trip.priceExVat ||
+      !sameExtras(validatedExtras(extras), trip.extras))
 
   return (
     <>

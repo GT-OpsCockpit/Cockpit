@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { asdTotal, isLocalTrip, marginPercent } from '@cockpit/shared'
+import { asdTotal, isLocalTrip, marginPercent, partnerTotal, payoutsOf, type ExtraInput } from '@cockpit/shared'
 import { nameboardApplies, nameboardRequired } from './nameboard-rules'
 import { TripEntityService } from '@cockpit/shared/api'
 import type { TripEntity } from '@cockpit/shared/api'
@@ -42,6 +42,8 @@ export interface TripFormRulesInput {
   partnerRateEur?: number | null
   partnerRateIncVat?: boolean | null
   hours?: number | null
+  /** The validated extras, with their partner payouts. */
+  extras?: ExtraInput[]
 }
 
 export interface TripFormRules {
@@ -73,6 +75,8 @@ export interface TripFormRules {
   /** Grand total under an ASD hourly rate — undefined when not computable. */
   retailAsdTotal?: string
   partnerAsdTotal?: string
+  /** The partner's rate plus the payouts of the extras — undefined without any. */
+  partnerPayoutTotal?: string
   /** Booking margin, shown beside the Partner rate as in the legacy. */
   marginHint?: string
 }
@@ -122,14 +126,16 @@ function carriesTrainInfo(trip?: TripEntity | null): boolean {
 }
 
 export function tripFormRules(values: TripFormRulesInput, trip?: TripEntity | null): TripFormRules {
-  const { service, countryCode, priceEur, priceExVat, noVat, partnerRateEur, partnerRateIncVat, hours } = values
+  const { service, countryCode, priceEur, priceExVat, noVat, partnerRateEur, partnerRateIncVat, hours, extras } = values
 
   // The margin and the ASD totals are restored from the legacy
   // (updateMarginHint / updateAsdTotalHints); the formulas live in
   // @cockpit/shared rather than behind an endpoint because both are live hints
   // recomputed as the dispatcher types — a round trip per keystroke would be
   // the wrong trade.
-  const margin = marginPercent({ priceEur, partnerRateEur, noVat, priceExVat, partnerRateIncVat })
+  const margin = marginPercent({ priceEur, partnerRateEur, noVat, priceExVat, partnerRateIncVat, hours, service, extras })
+  const payouts = payoutsOf(extras).length
+  const partnerWithPayouts = partnerTotal({ rate: partnerRateEur, hours, service, incVat: partnerRateIncVat, extras })
 
   return {
     regNbrApplies: isLocalTrip({
@@ -178,6 +184,10 @@ export function tripFormRules(values: TripFormRulesInput, trip?: TripEntity | nu
     tailNbrIncomplete: (values.tailNbr?.trim().length ?? 0) > 0 && values.tailNbr!.trim().length < 5,
     retailAsdTotal: formatTotal(priceEur, hours, asdTotal({ rate: priceEur, hours, service })),
     partnerAsdTotal: formatTotal(partnerRateEur, hours, asdTotal({ rate: partnerRateEur, hours, service })),
+    partnerPayoutTotal:
+      payouts && partnerWithPayouts != null
+        ? `Partner total: ${partnerWithPayouts.toFixed(2)} € ${partnerRateIncVat ? 'gross' : 'net'}, incl. ${payouts} payout${payouts === 1 ? '' : 's'}`
+        : undefined,
     marginHint: margin === null ? undefined : `% Margin: ${margin.toFixed(1)} %`,
   }
 }

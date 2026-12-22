@@ -8,6 +8,7 @@
 import type { InvoiceTripRecordEntityBilling } from './invoiceTripRecordEntityBilling';
 import type { InvoiceTripRecordEntityCancellationFee } from './invoiceTripRecordEntityCancellationFee';
 import type { InvoiceTripRecordEntityService } from './invoiceTripRecordEntityService';
+import type { TripExtraLineEntity } from './tripExtraLineEntity';
 import type { VehicleTypeEntity } from './vehicleTypeEntity';
 
 export interface InvoiceTripRecordEntity {
@@ -21,6 +22,8 @@ export interface InvoiceTripRecordEntity {
   vipVatRate: string | null;
   /** @nullable */
   vehicleType: VehicleTypeEntity | null;
+  /** Billed as lines of their own, under the booking's. */
+  extras: TripExtraLineEntity[];
   id: string;
   ref: string;
   /** @nullable */

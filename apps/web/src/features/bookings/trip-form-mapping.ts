@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { type CreateTripDto, type TripEntity, type UpdateTripDto } from '@cockpit/shared/api'
 import { pickupLocalInstant } from './trip-display'
 import type { TripFormValues } from './trip-form-schema'
+import { extrasFromTrip, validatedExtras } from './trip-extras'
 
 /** Combines the form's date/time/timezone fields into the ISO instant the API's `pickupAt` expects. */
 export function toPickupAt(values: TripFormValues): string {
@@ -50,6 +51,7 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
     priceExVat: trip.priceExVat,
     partnerRateEur: trip.partnerRateEur != null ? Number(trip.partnerRateEur) : undefined,
     partnerRateIncVat: trip.partnerRateIncVat,
+    extras: extrasFromTrip(trip.extras),
     tracking: trip.tracking,
     emailConfirmation: trip.emailConfirmation,
     flightNumber: trip.flightNumber ?? '',
@@ -106,6 +108,7 @@ function toTripDto(values: TripFormValues): CreateTripDto {
     priceEur: values.priceEur,
     noVat: !!values.noVat,
     priceExVat: values.priceExVat ?? true,
+    extras: validatedExtras(values.extras),
     billing: values.billing,
     flightNumber: values.flightNumber || undefined,
     bufferTime: values.bufferTime,

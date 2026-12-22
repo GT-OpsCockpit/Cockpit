@@ -11,6 +11,7 @@ import type { PartnerBaseEntity } from './partnerBaseEntity';
 import type { TripEntityBilling } from './tripEntityBilling';
 import type { TripEntityCancellationFee } from './tripEntityCancellationFee';
 import type { TripEntityService } from './tripEntityService';
+import type { TripExtraEntity } from './tripExtraEntity';
 import type { TripFleetVehicleEntity } from './tripFleetVehicleEntity';
 import type { TripStepEntity } from './tripStepEntity';
 import type { VehicleTypeEntity } from './vehicleTypeEntity';
@@ -39,6 +40,7 @@ export interface TripEntity {
   /** @nullable */
   fleetVehicle: TripFleetVehicleEntity | null;
   steps: TripStepEntity[];
+  extras: TripExtraEntity[];
   id: string;
   ref: string;
   /** @nullable */

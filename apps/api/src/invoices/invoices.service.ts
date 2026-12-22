@@ -12,7 +12,12 @@ import { InvoiceEntity } from './dto/invoice.entity';
 import { InvoicingPeriodEntity } from './dto/invoicing-period.entity';
 import { invoicingDefaultPeriod } from './invoicing-period';
 import { DateTime } from 'luxon';
-import { billedAmount, invoiceAmounts, isVatExempt } from '@cockpit/shared';
+import {
+  billedAmount,
+  extrasTotal,
+  invoiceAmounts,
+  isVatExempt,
+} from '@cockpit/shared';
 import { requireAdminPassword } from '../common/auth/admin-password';
 import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
@@ -25,7 +30,16 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 // since (GET /meta lists active types only).
 const INVOICE_INCLUDE = {
   client: true,
-  trips: { include: { trip: { include: { vehicleType: true } } } },
+  trips: {
+    include: {
+      trip: {
+        include: {
+          vehicleType: true,
+          extras: { orderBy: { position: 'asc' } },
+        },
+      },
+    },
+  },
 } as const;
 
 @Injectable()
@@ -115,6 +129,7 @@ export class InvoicesService {
       }
       const claimed = await tx.trip.findMany({
         where: { id: { in: claimedIds } },
+        include: { extras: true },
       });
       const amountOf = (t: (typeof claimed)[number]) =>
         billedAmount({
@@ -147,6 +162,10 @@ export class InvoicesService {
           totalHTRaw += vip.net;
           totalTTCRaw += vip.gross;
         }
+        // So is each extra.
+        const extras = extrasTotal(t.extras);
+        totalHTRaw += extras.net;
+        totalTTCRaw += extras.gross;
       }
       const totalHT = round2(totalHTRaw);
       const totalTTC = round2(totalTTCRaw);

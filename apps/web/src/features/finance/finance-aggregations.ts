@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { billedAmount, clientDisplayName } from '@cockpit/shared'
+import { billedAmount, clientDisplayName, extrasTotal } from '@cockpit/shared'
 import type { TripEntity } from '@cockpit/shared/api'
 import type { FinanceBreakdownDimension, FinanceFilters, FinanceScope } from './finance-filters'
 
@@ -73,11 +73,12 @@ function matchesGeography(trip: TripEntity, countryCode: string | null): boolean
 }
 
 /** The figure this whole page reports on: what the booking actually billed
- * at, in EUR. A farmed-out trip's cost to the partner (`partnerRateEur`) is
+ * at, extras included, in EUR. A farmed-out trip's cost to the partner (`partnerRateEur`) is
  * margin/cost analysis, a different question than "how much revenue did this
  * period generate" — deliberately not netted out here. */
 function revenueOf(trip: TripEntity): number {
-  return billedAmount({ rate: trip.priceEur != null ? Number(trip.priceEur) : null, hours: trip.hours, service: trip.service }) ?? 0
+  const price = billedAmount({ rate: trip.priceEur != null ? Number(trip.priceEur) : null, hours: trip.hours, service: trip.service })
+  return (price ?? 0) + extrasTotal(trip.extras).net
 }
 
 function filterTrips(trips: TripEntity[], filters: FinanceFilters): TripEntity[] {

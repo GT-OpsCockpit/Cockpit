@@ -22,6 +22,7 @@ function validBase(overrides: Partial<TripFormValues> = {}): TripFormValues {
     pocPhone: '',
     driverRef: '',
     fleetRegNbr: '',
+    extras: [],
     subContractor: false,
     partnerRef: '',
     priceEur: 150,
@@ -320,5 +321,16 @@ describe('tripFormSchema — a VIP M&G service', () => {
     }
     expect(issuePathsOf(vip({ ...departure, flightNumber: '' }))).toContain('flightNumber')
     expect(issuePathsOf(vip({ ...departure, flightNumber: 'AF1234' }))).toEqual([])
+  })
+})
+
+// docs/feature-requests/booking-extras.md
+describe('extras', () => {
+  const line = { description: 'Waiting time', quantity: 1, unitPriceEur: 40, incVat: false, vatRate: 0.1, done: true }
+
+  it('refuses to save while a line awaits its ✓, and accepts it validated', () => {
+    const open = tripFormSchema.safeParse(validBase({ extras: [{ ...line, done: false, payout: null }] }))
+    expect(open.error?.issues.map((i) => i.path[0])).toEqual(['extras'])
+    expect(tripFormSchema.safeParse(validBase({ extras: [{ ...line, payout: null }] })).success).toBe(true)
   })
 })

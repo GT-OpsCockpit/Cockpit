@@ -76,3 +76,11 @@ describe('canReturn', () => {
     expect(canReturn({ service: 'ASD', dropoffLocation: 'Nice' })).toBe(false)
   })
 })
+
+// docs/feature-requests/booking-extras.md
+it('leaves the extras of the first job out of a duplicate and of a return', () => {
+  const extra = { description: 'Waiting time', quantity: 2, unitPriceEur: 50, incVat: false, vatRate: 0.1, done: true, payout: null }
+  const withExtras = { ...original, extras: [extra] }
+  expect(copyValues(withExtras, { kind: 'duplicate', ...options }).extras).toEqual([])
+  expect(copyValues(withExtras, { kind: 'return', ...options }).extras).toEqual([])
+})

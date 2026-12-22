@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseClient, baseDriver, baseTrip } from '../bookings/test-fixtures'
+import { baseClient, baseDriver, baseExtra, baseTrip } from '../bookings/test-fixtures'
 import { baseInvoice } from './test-fixtures'
 import { invoicesExcelRows, partnerTripsExcelRows, tripsExcelRows } from './invoice-excel'
 
@@ -56,5 +56,23 @@ describe('invoicesExcelRows', () => {
     const rows = invoicesExcelRows([older, newer])
     expect(rows.map((r) => r['Invoice Ref'])).toEqual(['INV2', 'INV1'])
     expect(rows[0]['VAT (€)']).toBe(20)
+  })
+})
+
+describe('extras (booking-extras.md)', () => {
+  const trip = baseTrip({
+    priceEur: '150',
+    partnerRateEur: '100',
+    subContractor: true,
+    extras: [baseExtra({ payout: { ...baseExtra(), unitPriceEur: '30' } })],
+  })
+
+  it('are added to the retail net of the Customer export', () => {
+    expect(tripsExcelRows([trip])[0]['Retail net (€)']).toBe(250)
+  })
+
+  it('add their payouts to the partner rate of the Partner log, gross when that rate is', () => {
+    expect(partnerTripsExcelRows([trip])[0]['Partner rate (€)']).toBe(160)
+    expect(partnerTripsExcelRows([{ ...trip, partnerRateIncVat: true }])[0]['Partner rate (€)']).toBe(166)
   })
 })

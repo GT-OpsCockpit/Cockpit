@@ -27,6 +27,7 @@ function baseFormValues(overrides: Partial<TripFormValues> = {}): TripFormValues
     partnerRef: 'D-2',
     priceEur: 150,
     partnerRateEur: 90,
+    extras: [],
     tracking: true,
     emailConfirmation: false,
     flightNumber: '',

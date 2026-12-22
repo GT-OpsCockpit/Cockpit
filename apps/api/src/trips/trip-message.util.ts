@@ -1,5 +1,11 @@
 import { DateTime } from 'luxon';
-import { isVatExempt } from '@cockpit/shared';
+import {
+  billedAmount,
+  extrasTotal,
+  invoiceAmounts,
+  isVatExempt,
+  sameExtras,
+} from '@cockpit/shared';
 import { TripMessageContext } from '../common/constants/messages';
 
 import { driverLabel } from '@cockpit/shared';
@@ -31,6 +37,12 @@ export interface TripForMessage {
   // so this util doesn't need to import the Prisma runtime type just to
   // widen it; `Number(...)` on any of the three does the right thing.
   priceEur: unknown;
+  /** False: an older price that already includes VAT. */
+  priceExVat?: boolean | null;
+  hours?: number | null;
+  /** Billed on top, so collected too when the client pays cash. */
+  extras?: Parameters<typeof sameExtras>[0];
+  subContractor?: boolean;
   /** No VAT is added on top of the price when the driver collects cash. */
   noVat?: boolean | null;
   countryCode?: string | null;
@@ -87,15 +99,25 @@ export function buildTripMessageContext(
     paxCount: trip.paxCount,
     regNbr: trip.fleetVehicle?.regNbr ?? null,
     billing: trip.billing,
-    // The legacy's cash-collection convention: the driver collects retail
-    // net plus a flat 10% (card/account bookings settle separately, so this
-    // only ever applies — and only ever gets read by the template — when
-    // billing is CASH).
-    cashAmount:
-      trip.billing === 'CASH' && trip.priceEur != null
-        ? Number(trip.priceEur) * (isVatExempt(trip) ? 1 : 1.1)
-        : null,
+    // Card/account bookings settle separately, so this only ever applies —
+    // and only ever gets read by the template — when billing is CASH.
+    cashAmount: trip.billing === 'CASH' ? cashToCollect(trip) : null,
   };
+}
+
+/** What the customer owes the driver: the gross the invoice would show, extras included. */
+function cashToCollect(trip: TripForMessage): number | null {
+  const amount = billedAmount({
+    rate: trip.priceEur != null ? Number(trip.priceEur) : null,
+    hours: trip.hours,
+    service: trip.service,
+  });
+  if (amount == null) return null;
+  const { gross } = invoiceAmounts(amount, {
+    noVat: isVatExempt(trip),
+    priceExVat: trip.priceExVat !== false,
+  });
+  return gross + extrasTotal(trip.extras).gross;
 }
 
 /**
@@ -148,6 +170,8 @@ export function driverRelevantChange(
     | 'passengerName'
     | 'billing'
     | 'priceEur'
+    | 'extras'
+    | 'subContractor'
   >,
   after: typeof before,
 ): boolean {
@@ -155,9 +179,12 @@ export function driverRelevantChange(
   if ((before.instructions ?? '') !== (after.instructions ?? '')) return true;
   if (before.passengerName !== after.passengerName) return true;
   if (before.billing !== after.billing) return true;
+  if (after.billing !== 'CASH') return false;
   return (
-    after.billing === 'CASH' &&
-    Number(before.priceEur) !== Number(after.priceEur)
+    Number(before.priceEur) !== Number(after.priceEur) ||
+    // A partner is not told about extras (booking-extras.md): only our own
+    // driver's message carries the cash to collect.
+    (!after.subContractor && !sameExtras(before.extras, after.extras))
   );
 }
 

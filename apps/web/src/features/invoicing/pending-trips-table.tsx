@@ -1,5 +1,5 @@
 import { Check, Pencil, ReceiptText, X } from 'lucide-react'
-import { billedAmount, invoiceAmounts, isOutsideFrance, isVatExempt } from '@cockpit/shared'
+import { billedAmount, extrasTotal, invoiceAmounts, isOutsideFrance, isVatExempt } from '@cockpit/shared'
 import type { TripEntity } from '@cockpit/shared/api'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -29,15 +29,17 @@ function amountInfo(trip: TripEntity): { main: string; rule: string } {
     ? invoiceAmounts(Number(trip.vipPriceEur), { noVat: vipRate === 0, priceExVat: !trip.vipPriceIncVat }, vipRate)
     : null
   const vipNote = vip ? ` · + VIP M&G ${vip.gross.toFixed(2)} € gross (own line)` : ''
+  const count = trip.extras.length
+  const extrasNote = count ? ` · + ${count} extra${count === 1 ? '' : 's'} ${extrasTotal(trip.extras).gross.toFixed(2)} € gross (own line${count === 1 ? '' : 's'})` : ''
   if (exempt) {
     return {
       main: `${gross.toFixed(2)} €`,
-      rule: `${isOutsideFrance(trip.countryCode) ? 'No VAT (outside France)' : 'No VAT'}${vipNote}`,
+      rule: `${isOutsideFrance(trip.countryCode) ? 'No VAT (outside France)' : 'No VAT'}${vipNote}${extrasNote}`,
     }
   }
   return {
     main: `${net.toFixed(2)} € net`,
-    rule: `${gross.toFixed(2)} € gross · ${trip.priceExVat ? 'entered excl. VAT' : 'entered incl. VAT'}${vipNote}`,
+    rule: `${gross.toFixed(2)} € gross · ${trip.priceExVat ? 'entered excl. VAT' : 'entered incl. VAT'}${vipNote}${extrasNote}`,
   }
 }
 

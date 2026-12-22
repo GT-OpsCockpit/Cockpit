@@ -1,4 +1,4 @@
-import { asdTotal, billedAmount, invoiceAmounts, isVatExempt } from '@cockpit/shared'
+import { asdTotal, billedAmount, extraAmounts, invoiceAmounts, isVatExempt } from '@cockpit/shared'
 import type { InvoiceEntity } from '@cockpit/shared/api'
 import { pickupLocalInstant } from '../bookings/trip-display'
 
@@ -79,7 +79,19 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
       }
       // A VIP Meet & Greet is its own line, with its own VAT (20 % in France, none elsewhere).
       const vip = vipLineRow(trip, row)
-      return vip ? [row, vip] : [row]
+      // So is each extra, named by its description (docs/feature-requests/booking-extras.md).
+      const extras = trip.extras.map((extra): InvoiceLineRow => {
+        const { unitNet, ...amounts } = extraAmounts(extra)
+        return {
+          ...row,
+          ...amounts,
+          category: extra.description,
+          unitPrice: unitNet,
+          quantity: Number(extra.quantity),
+          noVat: Number(extra.vatRate) === 0,
+        }
+      })
+      return [row, ...(vip ? [vip] : []), ...extras]
     })
 }
 

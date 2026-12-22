@@ -5,6 +5,7 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { TripExtraDto } from './tripExtraDto';
 import type { UpdateTripDtoBilling } from './updateTripDtoBilling';
 import type { UpdateTripDtoService } from './updateTripDtoService';
 
@@ -38,6 +39,11 @@ export interface UpdateTripDto {
   /** priceEur is entered excluding VAT. Omitted on create = true; on update the stored value is kept. */
   priceExVat?: boolean;
   partnerRateEur?: number;
+  /**
+     * The whole set of extras, in order. Left out on an update = unchanged; [] = none.
+     * @maxItems 30
+     */
+  extras?: TripExtraDto[];
   /** The partner rate is gross (incl. VAT) rather than net. */
   partnerRateIncVat?: boolean;
   driverRef?: string;
