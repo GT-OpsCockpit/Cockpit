@@ -174,7 +174,7 @@ export class FleetVehiclesService {
     ref: string,
     dto: CreateFleetVehicleDto,
   ): Promise<FleetVehicleEntity> {
-    await this.findByRefOrThrow(ref);
+    const current = await this.findByRefOrThrow(ref);
     const { categoryId, isLocal, eventClientId } = await this.assertValid(dto);
 
     const existing = await this.prisma.fleetVehicle.findFirst({
@@ -201,7 +201,15 @@ export class FleetVehiclesService {
     } else {
       driverId = null;
     }
-    const partnerId = await this.resolvePartnerId(isLocal, dto.partnerRef, ref);
+    // The Fleet "Edit" popup sends no partnerRef: the vehicle stays with its
+    // partner as long as it is under the same company name.
+    const samePartner =
+      !isLocal &&
+      dto.partnerRef === undefined &&
+      dto.partnerCompany?.trim() === current.partnerCompany;
+    const partnerId = samePartner
+      ? current.partnerId
+      : await this.resolvePartnerId(isLocal, dto.partnerRef, ref);
 
     const vehicle = await this.prisma.fleetVehicle.update({
       where: { ref },
