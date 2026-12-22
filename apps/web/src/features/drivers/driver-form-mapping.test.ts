@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { toUpdateDriverDto } from './driver-form-mapping'
+import { driverToFormValues, toUpdateDriverDto } from './driver-form-mapping'
 import { driverFormDefaults, type DriverFormValues } from './driver-form-schema'
+import { baseDriver } from './test-fixtures'
 
 const values = (overrides: Partial<DriverFormValues> = {}): DriverFormValues => ({
   ...driverFormDefaults(),
@@ -39,5 +40,19 @@ describe('toUpdateDriverDto', () => {
 
   it('still sends a filled-in phone through unchanged', () => {
     expect(toUpdateDriverDto(values()).phone).toBe('+33612345678')
+  })
+})
+
+// docs/feature-requests/driver-company-picker.md
+describe('the partner company of a driver', () => {
+  it('goes to the API by ref, and as an empty string once cleared', () => {
+    expect(toUpdateDriverDto(values({ partnerRef: 'P3' })).partnerRef).toBe('P3')
+    expect(toUpdateDriverDto(values({ partnerRef: '' })).partnerRef).toBe('')
+  })
+
+  it('comes back from the driver, under the name the partner has today', () => {
+    const partner = { ref: 'P3', companyName: 'Riviera Cars', individual: false } as never
+    expect(driverToFormValues(baseDriver({ company: 'Old name', partner }))).toMatchObject({ company: 'Riviera Cars', partnerRef: 'P3' })
+    expect(driverToFormValues(baseDriver({ company: 'Typed once' }))).toMatchObject({ company: 'Typed once', partnerRef: '' })
   })
 })

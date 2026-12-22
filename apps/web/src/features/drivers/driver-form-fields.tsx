@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
-import { ClientsControllerListType, useClientsControllerList } from '@cockpit/shared/api'
+import { ClientsControllerListType, useClientsControllerList, usePartnersControllerList } from '@cockpit/shared/api'
 import type { DriverEntity } from '@cockpit/shared/api'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
@@ -64,6 +64,11 @@ export function DriverFormFields({
 
   const countryOptions = useCountryOptions()
 
+  // Companies only: an individual partner is their own driver, created with them
+  // (docs/feature-requests/driver-company-picker.md).
+  const partners = usePartnersControllerList()
+  const companies = (partners.data ?? []).filter((p) => !p.individual)
+
   const eventOptions = (eventClients.data?.data ?? []).map((c) => ({ value: c.ref, label: `${c.name} (${c.ref})` }))
   const eventSelectedLabel = driver?.eventClient ? `${driver.eventClient.company} (${driver.eventClient.ref})` : undefined
 
@@ -107,9 +112,20 @@ export function DriverFormFields({
               <FormItem>
                 <FormLabel>Company</FormLabel>
                 <FormControl>
-                  <Input
+                  <SearchCombobox
+                    // An old free-text company has no partner behind it: its name stands in.
+                    value={form.watch('partnerRef') || field.value || ''}
+                    onChange={(ref) => {
+                      form.setValue('partnerRef', ref)
+                      field.onChange(companies.find((p) => p.ref === ref)?.companyName ?? '')
+                    }}
+                    options={companies.map((p) => ({ value: p.ref, label: `${p.companyName} (${p.ref})` }))}
+                    selectedLabel={field.value || undefined}
+                    disabled={driver?.partner?.individual}
+                    loading={partners.isFetching}
                     placeholder="Leave empty for an internal driver"
-                    {...field}
+                    searchPlaceholder="Search a partner company…"
+                    emptyText="Not on file: create it first with “New partner”."
                   />
                 </FormControl>
                 <FormMessage />

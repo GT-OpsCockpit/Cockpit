@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL, dispatcherAuthFile } from './config'
 import { fillArea, fillCountry } from './helpers'
 
@@ -80,6 +80,20 @@ function showDeactivatedDrivers(page: Page) {
   return page.locator('#dr-show-inactive')
 }
 
+/** A partner company on file: the driver form takes no other. Created before the page loads its list. */
+async function createCompany(request: APIRequestContext, companyName: string) {
+  const res = await request.post(`${API_BASE_URL}/api/partners`, {
+    data: { companyName, contactName: 'Dispatch', email: 'dispatch@example.test', phone: '+33611111111', countryCode: 'FR', area: 'Nice' },
+  })
+  expect(res.ok(), await res.text()).toBe(true)
+}
+
+async function pickCompany(page: Page, dialog: Locator, companyName: string) {
+  await dialog.getByLabel('Company', { exact: true }).click()
+  await page.getByPlaceholder('Search a partner company…').fill(companyName)
+  await page.getByRole('option', { name: companyName }).click()
+}
+
 async function createDriverAndReadRef(page: Page, fill: () => Promise<void>): Promise<string> {
   await page.getByRole('button', { name: 'New driver' }).click()
   await fill()
@@ -98,6 +112,8 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
     // longer than the default 30 s.
     test.slow()
     const stamp = Date.now()
+    await createCompany(request, `E2E Partner Co ${stamp}`)
+    await createCompany(request, `E2E Partner Named ${stamp}`)
     await page.goto('/drivers')
     const dialog = page.getByRole('dialog')
 
@@ -124,7 +140,7 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
 
     // --- Partner company, no contact name: email only required ---
     const companyOnlyRef = await createDriverAndReadRef(page, async () => {
-      await dialog.getByLabel('Company', { exact: true }).fill(`E2E Partner Co ${stamp}`)
+      await pickCompany(page, dialog, `E2E Partner Co ${stamp}`)
       await fillCountry(page, dialog, 'France', 'FR')
       await dialog.getByRole('button', { name: 'Create' }).click()
       await expect(dialog.getByText('Email is required for a partner company.')).toBeVisible()
@@ -132,11 +148,13 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
     })
     await showOnly(page, companyOnlyRef)
     await expect(row(page, companyOnlyRef)).toBeVisible()
+    const roster = await request.get(`${API_BASE_URL}/api/drivers?search=${companyOnlyRef}`)
+    expect(((await roster.json()) as { data: { partner: { companyName: string } | null }[] }).data[0].partner?.companyName).toBe(`E2E Partner Co ${stamp}`)
 
     // --- Named partner chauffeur (company + a name): email AND phone required ---
     const namedPartnerRef = await createDriverAndReadRef(page, async () => {
       await dialog.getByLabel('First name', { exact: true }).fill(`E2E${stamp}`)
-      await dialog.getByLabel('Company', { exact: true }).fill(`E2E Partner Named ${stamp}`)
+      await pickCompany(page, dialog, `E2E Partner Named ${stamp}`)
       await dialog.getByLabel('Email', { exact: true }).fill(`named${stamp}@example.test`)
       await dialog.getByLabel('Phone', { exact: true }).fill(mobile(stamp, 2))
       await fillCountry(page, dialog, 'France', 'FR')
@@ -252,6 +270,7 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
       },
     })
     expect(eventClientResponse.ok()).toBe(true)
+    await createCompany(request, `E2E Events Crew ${stamp}`)
     const eventClientRef = ((await eventClientResponse.json()) as { ref: string }).ref
 
     await page.goto('/drivers')
@@ -261,7 +280,7 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
       await page.getByRole('button', { name: 'New driver' }).click()
       await dialog.getByLabel('First name', { exact: true }).fill(`E2E${stamp}`)
       await dialog.getByLabel('Last name', { exact: true }).fill('Events')
-      await dialog.getByLabel('Company', { exact: true }).fill(`E2E Events Crew ${stamp}`)
+      await pickCompany(page, dialog, `E2E Events Crew ${stamp}`)
       await dialog.getByLabel('Phone', { exact: true }).fill(`09${stamp}`.slice(0, 10))
       await dialog.getByLabel('Email', { exact: true }).fill(`events${stamp}@example.test`)
       // A driver can only be linked to an Event happening where it is, so its
@@ -312,11 +331,12 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
   }) => {
     const stamp = Date.now()
     const company = `E2E Ind Partner ${stamp}`
+    await createCompany(request, company)
     await page.goto('/drivers')
     const dialog = page.getByRole('dialog')
 
     await page.getByRole('button', { name: 'New driver' }).click()
-    await dialog.getByLabel('Company', { exact: true }).fill(company)
+    await pickCompany(page, dialog, company)
     await dialog.getByLabel('Email', { exact: true }).fill(`ind${stamp}@example.test`)
     await fillCountry(page, dialog, 'France', 'FR')
     const indCheckbox = dialog.getByLabel('Link a vehicle to this partner once created')

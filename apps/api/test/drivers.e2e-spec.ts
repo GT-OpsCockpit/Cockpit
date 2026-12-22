@@ -13,6 +13,7 @@ interface DriverBody {
   active: boolean;
   unavailability: { type: string } | null;
   fleetReserved: { ref: string; regNbr: string } | null;
+  partner: { ref: string } | null;
 }
 
 interface FleetVehicleBody {
@@ -234,6 +235,55 @@ describe('Drivers (e2e)', () => {
       .send({ countryCode: 'FR', company: 'Lyft', email: 'ops@lyft.test' })
       .expect(201);
     expect((second.body as DriverBody).ref).toBeDefined();
+  });
+
+  // docs/feature-requests/driver-company-picker.md
+  it('attaches a driver to a partner company by ref, and detaches it when cleared', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    const partner = await request(server)
+      .post('/api/partners')
+      .set('Cookie', cookie)
+      .send({
+        companyName: 'Riviera Cars',
+        contactName: 'Dispatch',
+        email: 'dispatch@riviera.test',
+        phone: '+33611111112',
+        countryCode: 'FR',
+        area: 'Nice',
+      })
+      .expect(201);
+    const partnerRef = (partner.body as { ref: string; id: string }).ref;
+    const partnerId = (partner.body as { ref: string; id: string }).id;
+    const driver = {
+      firstName: 'John',
+      lastName: 'Doe',
+      phone: '+33611111113',
+      email: 'john@riviera.test',
+      countryCode: 'FR',
+    };
+    const created = await request(server)
+      .post('/api/drivers')
+      .set('Cookie', cookie)
+      .send({ ...driver, company: 'Riviera Cars', partnerRef })
+      .expect(201);
+    const { ref, partner: attached } = created.body as DriverBody;
+    expect(attached?.ref).toBe(partnerRef);
+
+    // What the booking form asks for under "Assign to a specific driver".
+    const roster = await request(server)
+      .get(`/api/drivers?partnerId=${partnerId}`)
+      .set('Cookie', cookie)
+      .expect(200);
+    expect((roster.body as DriverListBody).data.map((d) => d.ref)).toEqual([
+      ref,
+    ]);
+
+    const cleared = await request(server)
+      .put(`/api/drivers/${ref}`)
+      .set('Cookie', cookie)
+      .send({ ...driver, company: '', partnerRef: '' })
+      .expect(200);
+    expect((cleared.body as DriverBody).partner).toBeNull();
   });
 
   it('requires email AND phone for a named partner chauffeur', async () => {

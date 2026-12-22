@@ -9,7 +9,8 @@ export function driverToFormValues(driver: DriverEntity): DriverFormValues {
     firstName: driver.firstName ?? '',
     lastName: driver.lastName ?? '',
     phone: driver.phone ?? '',
-    company: driver.company ?? '',
+    company: driver.partner?.companyName || driver.company || '',
+    partnerRef: driver.partner?.ref ?? '',
     email: driver.email ?? '',
     eventsOnly: driver.eventsOnly,
     eventCountry: driver.eventCountry ?? '',
@@ -22,7 +23,7 @@ export function driverToFormValues(driver: DriverEntity): DriverFormValues {
  * Shared by create and update — DriversController.update accepts the same
  * CreateDriverDto shape as create.
  *
- * firstName/lastName/phone/company/area/email are sent as-is, blank or not:
+ * firstName/lastName/phone/company/partnerRef/area/email are sent as-is, blank or not:
  * update() only writes a field when it's present at all
  * (`dto.field !== undefined`), so this form — which always submits the whole
  * record — has to send a deliberately emptied field as `''`, not omit it as
@@ -39,6 +40,7 @@ function toDriverDto(values: DriverFormValues): CreateDriverDto {
     lastName: values.lastName,
     phone: values.phone,
     company: values.company,
+    partnerRef: values.partnerRef,
     area: values.area,
     email: values.email,
     eventsOnly: values.eventsOnly,

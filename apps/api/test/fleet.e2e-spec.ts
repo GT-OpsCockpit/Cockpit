@@ -365,6 +365,50 @@ describe('Fleet (e2e)', () => {
       );
     });
 
+    // The Vehicles page's Edit form sends no partnerRef.
+    it('keeps a vehicle attached to its partner on an edit, until its company changes', async () => {
+      const partner = await request(server())
+        .post('/api/partners')
+        .set('Cookie', cookie)
+        .send({
+          companyName: 'Riviera Cars',
+          contactName: 'Dispatch',
+          email: 'dispatch@riviera.test',
+          phone: '+33611111112',
+          countryCode: 'FR',
+          area: 'Nice',
+        })
+        .expect(201);
+      const { ref: partnerRef, id } = partner.body as {
+        ref: string;
+        id: string;
+      };
+      const external = {
+        ...BASE_VEHICLE,
+        isLocal: false,
+        countryCode: 'FR',
+        area: 'Nice',
+        partnerCompany: 'Riviera Cars',
+      };
+      const created = await request(server())
+        .post('/api/fleet-vehicles')
+        .set('Cookie', cookie)
+        .send({ ...external, partnerRef })
+        .expect(201);
+      const { ref } = created.body as FleetVehicleBody;
+      const edit = async (changes: object) => {
+        await request(server())
+          .put(`/api/fleet-vehicles/${ref}`)
+          .set('Cookie', cookie)
+          .send({ ...external, ...changes })
+          .expect(200);
+        const row = await prisma.fleetVehicle.findUnique({ where: { ref } });
+        return row?.partnerId;
+      };
+      expect(await edit({ color: 'Obsidian Black' })).toBe(id);
+      expect(await edit({ partnerCompany: 'Another One' })).toBeNull();
+    });
+
     it('nulls out countryCode/area (like partnerCompany/driverRef) for a local vehicle', async () => {
       const res = await request(server())
         .post('/api/fleet-vehicles')
