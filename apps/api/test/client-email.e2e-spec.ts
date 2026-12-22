@@ -13,6 +13,7 @@ import { RealtimeService } from '../src/realtime/realtime.service';
 import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
+import { listenForTests } from './utils/test-app';
 
 /** Records what would have been emailed; `fail` makes the next sends throw, like an SMTP outage, `failFor` one address only. */
 class InMemoryMailer {
@@ -68,7 +69,7 @@ describe('Client email confirmation & tracking link (e2e)', () => {
       .compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await listenForTests(app);
     prisma = app.get(PrismaService);
   });
 

@@ -11,7 +11,17 @@ export interface TestApp {
 }
 
 /**
- * Boots a real Nest app (same wiring as main.ts minus the HTTP listener) against the test database, with Twilio replaced by an in-memory double.
+ * One port for the whole suite, on 127.0.0.1 only. Left to itself, supertest
+ * opens a new one per request on every interface, and macOS lets it take a
+ * number another app already listens to on 127.0.0.1: that app then answered
+ * in our place, now and then (a 404 on a create).
+ */
+export async function listenForTests(app: INestApplication): Promise<void> {
+  await app.listen(0, '127.0.0.1');
+}
+
+/**
+ * Boots a real Nest app (same wiring as main.ts) against the test database, with Twilio replaced by an in-memory double.
  * `whatsappOff`: no provider at all, as with WHATSAPP_ENABLED=false.
  */
 export async function createTestApp({
@@ -27,6 +37,6 @@ export async function createTestApp({
 
   const app = moduleRef.createNestApplication();
   configureApp(app);
-  await app.init();
+  await listenForTests(app);
   return { app, whatsapp };
 }
