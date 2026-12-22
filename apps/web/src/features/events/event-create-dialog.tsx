@@ -138,6 +138,7 @@ export function EventCreateDialog({
           form={form}
           clientFieldDisabled={!!confirmedEvent}
           hideVatMode
+          eventClientRef={confirmedEvent?.ref}
           clientSeedOption={confirmedEvent ? { value: confirmedEvent.ref, label: confirmedEvent.name, email: confirmedEvent.email } : null}
         />
       </RecordFormDialog>

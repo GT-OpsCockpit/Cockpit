@@ -66,7 +66,8 @@ export function invoiceLineRows(invoice: InvoiceEntity): InvoiceLineRow[] {
         ref: trip.ref,
         date: local.toISODate() ?? '',
         time: local.toFormat('HH:mm'),
-        passenger: trip.passengerName,
+        // An agency matches the line with the car (docs/feature-requests/event-sticker.md).
+        passenger: trip.sticker ? `${trip.passengerName} – Sticker ${trip.sticker}` : trip.passengerName,
         pickup: trip.pickupLocation,
         dropoff: trip.dropoffLocation ?? '',
         category: trip.vehicleType?.name || '—',

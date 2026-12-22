@@ -177,3 +177,11 @@ describe('POC messages', () => {
     expect(MESSAGES.dropped(t)).not.toContain('null');
   });
 });
+
+// docs/feature-requests/event-sticker.md
+it('gives the driver the sticker after the passengers, when there is one', () => {
+  const body = (sticker: string | null) =>
+    MESSAGES.driverDispatch({ ...BASE, sticker }, { name: 'Julien Petit' });
+  expect(body('A12')).toContain('Pax nbr: 2\nSticker: A12\nVehicle type');
+  expect(body(null)).not.toContain('Sticker');
+});

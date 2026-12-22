@@ -9,4 +9,5 @@ export * from './business/effective-activity.js';
 export * from './business/local-trip.js';
 export * from './business/pricing.js';
 export * from './business/record-requirements.js';
+export * from './business/sticker.js';
 export * from './business/trip-progress.js';

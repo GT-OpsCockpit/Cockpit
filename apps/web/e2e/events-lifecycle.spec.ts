@@ -108,15 +108,20 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
 
     // --- Plain "Create": a single booking tied to the confirmed event ---
     await fillBookingForm(page, bookingDialog, 'E2E Playwright Passenger')
+    // Which car the agency is looking at (docs/feature-requests/event-sticker.md): 12 characters at most.
+    await bookingDialog.getByLabel('Sticker', { exact: true }).fill('A12')
+    await expect(bookingDialog.getByLabel('Sticker', { exact: true })).toHaveAttribute('maxlength', '12')
     await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
     const singleRef = await createdTripRef(page, bookingDialog, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
-    await expect(page.getByRole('row').filter({ hasText: singleRef })).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: singleRef }).getByLabel('Sticker A12')).toBeVisible()
 
     // --- "Create bulk": reopen the dialog, refill it, then a 3-day chained range ---
     await page.getByRole('button', { name: 'New booking' }).click()
     // The form resets after Create, but the Customer lock survives (re-set from confirmedEvent).
     await expect(customerField).toHaveText(eventName)
     await fillBookingForm(page, bookingDialog, 'E2E Bulk Passenger')
+    await expect(bookingDialog.getByLabel('Sticker', { exact: true })).toHaveValue('')
+    await bookingDialog.getByLabel('Sticker', { exact: true }).fill('B7')
 
     const bulkButton = bookingDialog.getByRole('button', { name: 'Create bulk' })
     await expect(bulkButton).toBeEnabled()
@@ -145,15 +150,26 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     await expect(page.getByText(/Hotel Negresco → .*Hotel Negresco/)).toBeVisible() // bulk day 2
     await expect(page.getByText(/Hotel Negresco → ASD \(4h\)/)).toBeVisible() // bulk day 3 (last)
 
+    // Every bulk leg carries the same sticker.
+    await expect(page.getByLabel('Sticker B7')).toHaveCount(3)
+
     // One of the bulk legs carries the reference in its Info field — spot-check via the edit dialog.
     const bulkDay2Row = page.getByRole('row').filter({ hasText: /Hotel Negresco → .*Hotel Negresco/ })
     await bulkDay2Row.getByRole('button', { name: 'Edit' }).click()
     const editDialog = page.getByRole('dialog', { name: /^Edit booking/ })
     await expect(editDialog.getByLabel('Info', { exact: true })).toHaveValue('Ref: PO-E2E-001')
+    await expect(editDialog.getByLabel('Sticker', { exact: true })).toHaveValue('B7')
     await editDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 
     // --- A non-matching event name filters everything out ---
     await page.getByPlaceholder('Search event name…').fill('definitely not a real event name')
     await expect(page.getByText('No results for these filters')).toBeVisible()
+
+    // --- No sticker outside Events ---
+    await page.goto('/bookings')
+    await page.getByRole('button', { name: 'New booking' }).click()
+    const plain = page.getByRole('dialog', { name: 'New booking' })
+    await expect(plain.getByLabel('Pax nb', { exact: true })).toBeVisible()
+    await expect(plain.getByLabel('Sticker', { exact: true })).toHaveCount(0)
   })
 })

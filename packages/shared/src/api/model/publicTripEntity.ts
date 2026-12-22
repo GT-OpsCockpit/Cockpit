@@ -22,6 +22,11 @@ export interface PublicTripEntity {
   /** @nullable */
   driverName: string | null;
   passengerName: string;
+  /**
+     * Event bookings only: how the agency tells the cars apart.
+     * @nullable
+     */
+  sticker: string | null;
   /** @nullable */
   paxCount: number | null;
   /** @nullable */

@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TableCard } from '@/components/table-card'
 import { TableSkeletonRows } from '@/components/table-skeleton-rows'
 import { EmptyState } from '@/components/empty-state'
+import { StickerBadge } from '@/components/sticker-badge'
 import { StatusBadge } from './status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -134,6 +135,7 @@ export function BookingsTable({
                     <PassengerLine trip={trip} />
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs whitespace-normal"><Itinerary trip={trip} />
+                    <div className="text-[10px] md:hidden">{`${trip.vehicleType?.name ?? '—'} · ${trip.paxCount ?? '?'} pax`}</div>
                     <div className="mt-1 md:hidden">
                       <StatusBadge trip={trip} onAdvance={onAdvance} />
                     </div>
@@ -209,7 +211,12 @@ export function BookingsTable({
  */
 function PassengerLine({ trip }: { trip: TripEntity }) {
   const poc = pocTooltipLabel(trip)
-  const name = <div className="text-muted-foreground max-w-[14rem] truncate text-[10px]">{trip.passengerName}</div>
+  const name = (
+    <div className="text-muted-foreground flex max-w-[14rem] items-center gap-1 text-[10px]">
+      <span className="truncate">{trip.passengerName}</span>
+      {trip.sticker && <StickerBadge sticker={trip.sticker} />}
+    </div>
+  )
   if (!poc) return name
 
   return (

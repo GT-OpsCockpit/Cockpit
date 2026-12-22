@@ -7,6 +7,7 @@ describe('chauffeurPage', () => {
     pickupTime: '17/12/2026 10:30',
     passenger: 'Olivia Smith',
     paxCount: 2,
+    sticker: null,
     pickup: 'Nice Airport T2',
     dropoff: 'Cannes',
     vehicle: 'V-Class',
@@ -20,6 +21,13 @@ describe('chauffeurPage', () => {
     expect(html).toContain(brandPageHeader());
     expect(html).toContain(`.btn.maps{background:${BRAND.grey}}`);
     expect(html).toContain('background:#16a34a');
+  });
+
+  // docs/feature-requests/event-sticker.md
+  it('shows the sticker of an Event booking, escaped', () => {
+    const page = chauffeurPage({ ...view, sticker: '<A12>' }, 'token');
+    expect(page).toContain('<span>Sticker</span>&lt;A12&gt;');
+    expect(html).not.toContain('Sticker');
   });
 
   it('shows the flight under the pickup time, escaped', () => {

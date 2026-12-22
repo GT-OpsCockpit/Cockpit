@@ -16,6 +16,7 @@ export interface TripForSubcontractEmail extends TripForTravelInfo {
   service: string;
   hours: number | null;
   passengerName: string;
+  sticker?: string | null;
   paxCount: number | null;
   instructions: string | null;
   partnerRateEur: { toNumber(): number } | null;
@@ -116,6 +117,7 @@ export function buildSubcontractEmail(
     `Ref: ${trip.ref}`,
     `Vehicle type: ${vehicleLine(trip)}`,
     `Pax Name: ${trip.passengerName || DASH} (${trip.paxCount ?? '?'} pax)`,
+    ...(trip.sticker ? [`Sticker: ${trip.sticker}`] : []),
     ...nameboardLine(trip),
     `Pickup Date: ${date}`,
     `Pickup time: ${time}`,
@@ -157,6 +159,7 @@ export function buildCanceledSubcontractEmail(
     `Ref: ${trip.ref}`,
     `Vehicle type: ${vehicleLine(trip)}`,
     `Pax Name: ${trip.passengerName || DASH} (${trip.paxCount ?? '?'} pax)`,
+    ...(trip.sticker ? [`Sticker: ${trip.sticker}`] : []),
     `Pickup Date: ${date}`,
     `Pickup time: ${time}`,
     `Pickup location: ${trip.pickupLocation || DASH}`,

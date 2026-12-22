@@ -61,6 +61,8 @@ export interface TripEntity {
   clientId: string;
   passengerName: string;
   /** @nullable */
+  sticker: string | null;
+  /** @nullable */
   pocName: string | null;
   /** @nullable */
   pocPhone: string | null;

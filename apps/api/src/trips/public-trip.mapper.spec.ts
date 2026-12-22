@@ -5,6 +5,7 @@ const BASE: TripForPublicView = {
   tracking: true,
   assignmentCancelled: false,
   passengerName: 'Sophie Durand',
+  sticker: null,
   paxCount: 2,
   pocName: 'Marc Dubois',
   pocPhone: '+33612345678',
@@ -115,4 +116,11 @@ describe('toPublicTrip', () => {
     expect(driverView.pocName).toBe('Marc Dubois');
     expect(driverView.instructions).toBe('Ring twice');
   });
+});
+
+// docs/feature-requests/event-sticker.md
+it('shows the sticker to the driver and to the client', () => {
+  const trip = { ...BASE, sticker: 'A12' };
+  expect(toPublicTrip(trip, true).sticker).toBe('A12');
+  expect(toPublicTrip(trip, false).sticker).toBe('A12');
 });

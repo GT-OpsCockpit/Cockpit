@@ -11,6 +11,7 @@ export interface TripForVipEmail {
   dropoffIata: string | null;
   passengerName: string;
   paxCount: number | null;
+  vehicleType: { name: string } | null;
   luggageCount: number | null;
   flightNumber: string | null;
   /** Text typed into the Nameboard field. */
@@ -80,6 +81,7 @@ export function buildVipEmail(
     `Lead passenger: ${trip.passengerName || DASH}`,
     `Number of passengers: ${trip.paxCount ?? DASH}`,
     `Number of bags: ${trip.luggageCount ?? DASH}`,
+    `Vehicle type: ${trip.vehicleType?.name ?? DASH}`,
     `Pickup time: ${local.toFormat('HH:mm')} (${local.toFormat('hh:mm a')})`,
     `Pickup location: ${trip.pickupLocation || DASH}`,
     `Drop-off: ${trip.dropoffLocation || DASH}`,

@@ -75,6 +75,20 @@ describe('clientRelevantChange', () => {
   });
 });
 
+it('counts a new sticker as a change the client is told', () => {
+  const base = {
+    pickupAt: new Date('2026-12-11T10:00:00Z'),
+    pickupLocation: 'A',
+    dropoffLocation: 'B',
+    service: 'TSF',
+    paxCount: 2,
+    passengerName: 'P',
+    vehicleType: null,
+  };
+  expect(clientRelevantChange(base, { ...base, sticker: 'A12' })).toBe(true);
+  expect(clientRelevantChange(base, { ...base, sticker: null })).toBe(false);
+});
+
 describe('clientEmailAfterEdit', () => {
   const sent = {
     pickupAt: new Date('2026-12-11T10:00:00Z'),
@@ -121,6 +135,7 @@ describe('buildClientEmail', () => {
     pickupAt: new Date('2026-12-11T10:52:00Z'),
     timezone: 'Europe/Paris',
     passengerName: 'Roland <Degoumois>',
+    vehicleType: null,
     pickupLocation: 'Nice Airport T2',
     dropoffLocation: 'Hôtel Negresco',
     pickupIata: null,
@@ -132,6 +147,34 @@ describe('buildClientEmail', () => {
     trainObservation: null,
   };
   const url = 'https://cockpit.example/track/abc';
+
+  it('tells the vehicle type booked, when one was', () => {
+    const email = (vehicleType: { name: string } | null) =>
+      buildClientEmail(
+        ClientEmailKind.CONFIRMED,
+        { ...trip, vehicleType },
+        url,
+        null,
+      );
+    expect(email({ name: 'V<Class' }).text).toContain('Vehicle type: V<Class');
+    expect(email({ name: 'V<Class' }).html).toContain(
+      'Vehicle type: <b>V&lt;Class</b>',
+    );
+    expect(email(null).text).not.toContain('Vehicle type');
+  });
+
+  // docs/feature-requests/event-sticker.md
+  it('names the sticker in the subject and in the message', () => {
+    const email = (kind: ClientEmailKind) =>
+      buildClientEmail(kind, { ...trip, sticker: '<A12>' }, url, null);
+    const confirmed = email(ClientEmailKind.CONFIRMED);
+    expect(confirmed.subject).toBe('R-CC1-26-31 – Sticker <A12>');
+    expect(confirmed.text).toContain('Sticker: <A12>');
+    expect(confirmed.html).toContain('Sticker: <b>&lt;A12&gt;</b>');
+    expect(email(ClientEmailKind.UPDATED).subject).toBe(
+      'R-CC1-26-31 – Sticker <A12> – Updated',
+    );
+  });
 
   // Same block as the tracking page (travel-info-on-tracking-links.md).
   it('tells the client which flight the trip meets, under the route', () => {

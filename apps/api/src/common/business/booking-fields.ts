@@ -1,4 +1,4 @@
-import { Billing, Service } from '../../../generated/prisma/enums';
+import { Billing, ClientType, Service } from '../../../generated/prisma/enums';
 import { compatibleFleetCategories } from '../constants/vehicle-compatibility';
 import { normalizePhone } from '../utils/normalize-phone';
 
@@ -44,6 +44,7 @@ export interface BookingFieldsDto {
   hours?: number;
   instructions?: string;
   passengerName: string;
+  sticker?: string;
   pocName?: string;
   pocPhone?: string;
   pocEmail?: string;
@@ -75,6 +76,7 @@ export interface BookingFieldsDto {
 /** The account the booking is for, as far as these rules are concerned. */
 export interface BookingClient {
   id: string;
+  clientType: ClientType;
   pocName: string | null;
   pocPhone: string | null;
   billing: Billing | null;
@@ -118,6 +120,7 @@ export interface BookingColumns {
   instructions: string | null;
   clientId: string;
   passengerName: string;
+  sticker: string | null;
   pocName: string;
   pocPhone: string | null;
   pocEmail: string | null;
@@ -305,6 +308,11 @@ export function resolveBookingFields<TClient extends BookingClient>(
       instructions: resolvedInstructions,
       clientId: client.id,
       passengerName: dto.passengerName,
+      // An Event client only: moved to another one, the booking loses it.
+      sticker:
+        client.clientType === ClientType.EVENT
+          ? dto.sticker?.trim() || null
+          : null,
       pocName: dto.pocName?.trim() || client.pocName || dto.passengerName,
       pocPhone: resolvedPocPhone,
       // No fallback, unlike the name and number: they only get the client

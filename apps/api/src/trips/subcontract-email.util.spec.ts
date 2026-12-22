@@ -236,3 +236,14 @@ describe('changedEmailLines', () => {
     expect(changedEmailLines(before, before)).toEqual([]);
   });
 });
+
+// docs/feature-requests/event-sticker.md
+it('gives the partner the sticker, on the job and on its cancellation', () => {
+  const line = 'Pax Name: John Passenger (2 pax)\nSticker: A12';
+  const sticker = trip({ sticker: 'A12' });
+  expect(buildSubcontractEmail(sticker, null).body).toContain(line);
+  expect(buildCanceledSubcontractEmail(sticker, null, null).body).toContain(
+    line,
+  );
+  expect(buildSubcontractEmail(trip(), null).body).not.toContain('Sticker');
+});

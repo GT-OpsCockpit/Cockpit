@@ -61,7 +61,7 @@ const NAMEBOARD_LOCKED_HINT = 'The nameboard applies to a pickup at an airport o
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog'
 import { FormSection } from '@/components/form-section'
 import { applyBookingEdit, type BookingChange, type BookingMeta, type LocatedAddress } from './booking-draft'
-import { clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
+import { STICKER_MAX_LENGTH, clientDisplayName, isLocalTrip, partnerLabel } from '@cockpit/shared'
 import { partnerCarFits, partnerServesBooking, type BookingEnd } from './partner-zone'
 import { entryCurrencies, eurFromForeign, foreignFromEur } from './price-currency'
 import { driverOptionLabel } from '@/features/drivers/driver-status'
@@ -99,6 +99,7 @@ export function TripFormFields({
   clientFieldDisabled = false,
   hideVatMode = false,
   clientSeedOption = null,
+  eventClientRef = null,
   driverSeedOption = null,
   partnerSeedOption = null,
   regNbrSeedOption = null,
@@ -130,6 +131,8 @@ export function TripFormFields({
    * `trip` is set (the edit dialog's own seed takes priority).
    */
   clientSeedOption?: { value: string; label: string; email?: string | null } | null
+  /** The Events page's confirmed event: its bookings carry a sticker. Ignored once `trip` is set. */
+  eventClientRef?: string | null
   /** Seeds the Driver/Partner/Reg Nbr comboboxes the same way — used by BookingCreateDialog's row-level prefill (Drivers/Vehicles pages). Ignored once `trip` is set. */
   driverSeedOption?: { value: string; label: string } | null
   partnerSeedOption?: { value: string; label: string } | null
@@ -178,6 +181,8 @@ export function TripFormFields({
   const countryCode = form.watch('countryCode')
   const vehicleType = form.watch('vehicleType')
   const clientRef = form.watch('clientRef')
+  // Only an Event client has stickers (docs/feature-requests/event-sticker.md).
+  const isEventBooking = !!clientRef && clientRef === (trip ? (trip.client.clientType === 'EVENT' ? trip.client.ref : null) : eventClientRef)
   // Where the client confirmation email goes: the account's main email (the
   // customer just picked, else the one the booking already has, else the
   // prefilled one), and the POC picked below, if any.
@@ -705,6 +710,7 @@ export function TripFormFields({
                       // effect below.
                       form.setValue('passengerName', '')
                       form.setValue('passengerRef', '')
+                      form.setValue('sticker', '')
                       form.setValue('pocName', '')
                       form.setValue('pocPhone', '')
                       form.setValue('pocEmail', '')
@@ -803,11 +809,26 @@ export function TripFormFields({
               </FormItem>
             )}
           />
+          {isEventBooking && (
+            <FormField
+              control={form.control}
+              name="sticker"
+              render={({ field }) => (
+                <FormItem className="col-span-3 lg:col-span-5">
+                  <FormLabel>Sticker</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Free text" maxLength={STICKER_MAX_LENGTH} {...field} value={field.value ?? ''} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name="pocName"
             render={({ field }) => (
-              <FormItem className="col-span-3 lg:col-span-6">
+              <FormItem className={cn('col-span-3 lg:col-span-6', isEventBooking && 'max-sm:col-span-6')}>
                 <FormLabel>POC Name</FormLabel>
                 <FormControl>
                   <SearchCombobox

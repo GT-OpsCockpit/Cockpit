@@ -89,6 +89,8 @@ export function TrackPage() {
       </CockpitBand>
 
       <div className="space-y-2.5 border-b px-6 py-4 text-sm">
+        {/* First: an agency follows many cars, and the sticker says which one this is. */}
+        {trip.sticker && <InfoRow label="Sticker" value={trip.sticker} />}
         <InfoRow label="Account" value={`${trip.clientName} (${trip.clientRef})`} />
         <InfoRow label="Driver" value={trip.driverName || 'To be confirmed'} />
         <InfoRow label="Date / time" value={`${pickup.toFormat('dd/MM/yyyy')} at ${pickup.toFormat('HH:mm')} (local time)`} />
