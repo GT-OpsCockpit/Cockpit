@@ -10,6 +10,7 @@ interface QuoteBody {
   totalHT: string;
   totalTTC: string;
   refPo: string | null;
+  netOnly: boolean;
   validUntil: string;
   client: { ref: string };
   lines: { ref: string; category: string; net: number; gross: number }[];
@@ -93,7 +94,8 @@ describe('Quotes (e2e)', () => {
     const body = res.body as QuoteBody;
     // 100 + 50 at 10 %, and an extra of 20 at 20 %.
     expect(body).toMatchObject({
-      ref: 'Q1',
+      ref: `Q-${client}-Q001`,
+      netOnly: false,
       totalHT: '170',
       totalTTC: '189',
       refPo: 'PO-7',
@@ -149,18 +151,32 @@ describe('Quotes (e2e)', () => {
     expect((await get('/api/quotes').expect(200)).body).toEqual([]);
   });
 
-  it('deletes a quote without giving its number again', async () => {
+  it('numbers the quotes of each account on their own, never giving a number twice', async () => {
+    const client = await createClient();
+    const other = await createClient('Roe');
+    const mine = await createTrip(client);
+    const theirs = await createTrip(other);
+    const number = async (tripRef: string) =>
+      ((await quote([tripRef]).expect(201)).body as QuoteBody).ref;
+    const remove = (ref: string) =>
+      request(server()).delete(`/api/quotes/${ref}`).set('Cookie', cookie);
+
+    expect(await number(mine)).toBe(`Q-${client}-Q001`);
+    expect(await number(theirs)).toBe(`Q-${other}-Q001`);
+    expect(await number(mine)).toBe(`Q-${client}-Q002`);
+    await remove(`Q-${client}-Q002`).expect(200);
+    await remove(`Q-${client}-Q002`).expect(404);
+    expect(await number(mine)).toBe(`Q-${client}-Q003`);
+  });
+
+  it('remembers that a quote is in net prices, with the same totals', async () => {
     const ref = await createTrip(await createClient());
-    await quote([ref]).expect(201);
-    await request(server())
-      .delete('/api/quotes/Q1')
-      .set('Cookie', cookie)
-      .expect(200);
-    await request(server())
-      .delete('/api/quotes/Q1')
-      .set('Cookie', cookie)
-      .expect(404);
-    expect(((await quote([ref]).expect(201)).body as QuoteBody).ref).toBe('Q2');
+    const res = await quote([ref], { netOnly: true }).expect(201);
+    expect(res.body).toMatchObject({
+      netOnly: true,
+      totalHT: '100',
+      totalTTC: '110',
+    });
   });
 
   it('keeps an account that has a quote on file', async () => {

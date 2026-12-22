@@ -27,6 +27,8 @@ export class QuoteEntity {
   clientId: string;
   client: ClientBaseEntity;
   refPo: string | null;
+  /** Printed in net prices only. */
+  netOnly: boolean;
   /** A day, at midnight UTC. */
   validUntil: Date;
 

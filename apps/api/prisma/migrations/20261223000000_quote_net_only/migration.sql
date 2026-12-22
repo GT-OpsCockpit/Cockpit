@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Quote" ADD COLUMN "netOnly" BOOLEAN NOT NULL DEFAULT false;

@@ -20,6 +20,7 @@ const quote = (overrides: Partial<QuoteEntity> = {}): QuoteEntity => ({
   clientId: 'client-1',
   client: baseClient({ pocEmail: 'desk@example.test' }),
   refPo: null,
+  netOnly: false,
   validUntil: '2027-01-21T00:00:00.000Z',
   totalHT: '100',
   totalTTC: '110',
@@ -61,6 +62,15 @@ describe('buildQuoteMailto', () => {
     expect(mail).toMatch(/^mailto:desk@example\.test\?subject=Quote Q1&body=/)
     expect(mail).toContain('valid until 21 Jan 2027.')
     expect(mail).toContain('Total Net: 100.00 €\nVAT: 10.00 €\nTotal Gross: 110.00 €')
+  })
+
+  it('gives net amounts only for a quote in net prices, and says so', () => {
+    const lines = billingLines([baseTrip({ priceEur: '100', extras: [] }), baseTrip({ priceEur: '50', noVat: true, extras: [] })])
+    const mail = decodeURIComponent(buildQuoteMailto(quote({ lines, netOnly: true, totalHT: '150', totalTTC: '160' })))
+    expect(mail).toContain('Total Net: 150.00 €')
+    expect(mail).not.toContain('Total Gross')
+    expect(mail).toContain('Prices excluding VAT.')
+    expect(mail).toContain(`Lines without VAT: ${NO_VAT_MENTION}`)
   })
 
   it('mentions no net or VAT when no line has any', () => {

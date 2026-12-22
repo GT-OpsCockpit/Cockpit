@@ -64,7 +64,7 @@ export function QuotesTable({
                   <TableCell className="text-sm whitespace-normal">
                     <div>{clientDisplayName(quote.client)}</div>
                     <div className="text-muted-foreground text-xs md:hidden">
-                      <div>{euros(quote.totalTTC)} gross</div>
+                      <div>{quote.netOnly ? `${euros(quote.totalHT)} net` : `${euros(quote.totalTTC)} gross`}</div>
                       <div>Until {validity}</div>
                     </div>
                   </TableCell>

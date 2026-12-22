@@ -62,6 +62,7 @@ export class QuotesService {
     const trips = await this.prisma.trip.findMany({
       where: { ref: { in: refs } },
       include: {
+        client: { select: { ref: true } },
         vehicleType: true,
         extras: { orderBy: { position: 'asc' } },
       },
@@ -93,16 +94,23 @@ export class QuotesService {
       this.config.get('DEFAULT_VAT_RATE_PERCENT', { infer: true }) / 100;
     const quote = await this.prisma.quote.create({
       data: {
-        ref: `Q${await this.refCounter.next('quote')}`,
+        ref: await this.nextRef(trips[0].client.ref),
         clientId,
         refPo: dto.refPo?.trim() || null,
         validUntil: new Date(dto.validUntil),
+        netOnly: !!dto.netOnly,
         ...billingTotals(trips, vatRate),
         lines: billingLines(trips, vatRate) as unknown as Prisma.InputJsonArray,
       },
       include: INCLUDE,
     });
     return toEntity(quote);
+  }
+
+  /** `Q-CC11-Q001`: each account counts its own quotes. */
+  private async nextRef(clientRef: string): Promise<string> {
+    const seq = await this.refCounter.next(`quote:${clientRef}`);
+    return `Q-${clientRef}-Q${String(seq).padStart(3, '0')}`;
   }
 
   /** The number is not given again: the counter keeps going. */

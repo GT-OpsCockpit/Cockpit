@@ -17,6 +17,8 @@ export interface QuoteEntity {
   client: ClientBaseEntity;
   /** @nullable */
   refPo: string | null;
+  /** Printed in net prices only. */
+  netOnly: boolean;
   /** A day, at midnight UTC. */
   validUntil: string;
   lines: QuoteLineEntity[];
