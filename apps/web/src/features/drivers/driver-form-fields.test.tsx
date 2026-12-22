@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useForm, type UseFormReturn } from 'react-hook-form'
 import { Form } from '@/components/ui/form'
 
@@ -7,6 +7,13 @@ const useClients = vi.fn(() => ({ data: { data: [] }, isFetching: false }))
 vi.mock('@cockpit/shared/api', () => ({
   ClientsControllerListType: { EVENT: 'EVENT' },
   useClientsControllerList: (...args: unknown[]) => useClients(...(args as [])) as unknown,
+  usePartnersControllerList: () => ({
+    data: [
+      { ref: 'P1', companyName: 'Riviera Cars', contactName: 'Dispatch', individual: false },
+      { ref: 'P2', companyName: null, contactName: 'Ahmed Ben Salah', individual: true },
+    ],
+    isFetching: false,
+  }),
   useMetaControllerGetMeta: () => ({
     data: {
       countries: [
@@ -19,7 +26,9 @@ vi.mock('@cockpit/shared/api', () => ({
 }))
 
 const { DriverFormFields } = await import('./driver-form-fields')
+import type { DriverEntity } from '@cockpit/shared/api'
 import type { DriverFormValues } from './driver-form-schema'
+import { baseDriver } from './test-fixtures'
 
 afterEach(() => {
   cleanup()
@@ -29,10 +38,12 @@ afterEach(() => {
 function Harness({
   onValues,
   defaults,
+  driver,
   onForm,
 }: {
   onValues: (values: DriverFormValues) => void
   defaults?: Partial<DriverFormValues>
+  driver?: DriverEntity
   /** Hands the caller the form instance, to drive validation state directly. */
   onForm?: (form: UseFormReturn<DriverFormValues>) => void
 }) {
@@ -43,7 +54,7 @@ function Harness({
   onForm?.(form)
   return (
     <Form {...form}>
-      <DriverFormFields form={form} />
+      <DriverFormFields form={form} driver={driver} />
     </Form>
   )
 }
@@ -138,8 +149,41 @@ describe('DriverFormFields — the email', () => {
       />,
     )
 
-    fireEvent.change(screen.getByLabelText('Company'), { target: { value: '' } })
+    fireEvent.click(within(screen.getByLabelText('Company')).getByLabelText('Clear'))
+
+    expect(latest?.company).toBe('')
 
     expect(latest?.email).toBe('a@b.test')
+  })
+})
+
+// docs/feature-requests/driver-company-picker.md
+describe('DriverFormFields — the Company', () => {
+  it('attaches the driver to the partner company picked, and lists no individual', () => {
+    let latest: DriverFormValues | undefined
+    render(<Harness onValues={(values) => (latest = values)} />)
+
+    fireEvent.click(screen.getByLabelText('Company'))
+    expect(screen.queryByRole('option', { name: /Ahmed/ })).toBeNull()
+    fireEvent.click(screen.getByRole('option', { name: 'Riviera Cars (P1)' }))
+    expect(latest).toMatchObject({ company: 'Riviera Cars', partnerRef: 'P1' })
+
+    fireEvent.click(within(screen.getByLabelText('Company')).getByLabelText('Clear'))
+    expect(latest).toMatchObject({ company: '', partnerRef: '' })
+  })
+
+  it('takes no name that is not on file, and says what to do', () => {
+    render(<Harness onValues={vi.fn()} />)
+    fireEvent.click(screen.getByLabelText('Company'))
+    fireEvent.change(screen.getByPlaceholderText('Search a partner company…'), { target: { value: 'Unknown Cars' } })
+    expect(screen.queryByRole('option')).toBeNull()
+    expect(screen.getByText(/create it first with “New partner”/)).toBeInTheDocument()
+  })
+
+  it('is read-only for the driver of an individual partner', () => {
+    const partner = { ref: 'P2', companyName: null, contactName: 'Ahmed Ben Salah', individual: true } as never
+    render(<Harness onValues={vi.fn()} driver={baseDriver({ partner })} defaults={{ company: 'Ahmed Ben Salah', partnerRef: 'P2' }} />)
+    expect(screen.getByLabelText('Company')).toBeDisabled()
+    expect(screen.getByLabelText('Company')).toHaveTextContent('Ahmed Ben Salah')
   })
 })

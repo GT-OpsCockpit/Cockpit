@@ -16,6 +16,8 @@ export const driverFormSchema = z
     lastName: z.string().optional(),
     phone: optionalPhone(),
     company: z.string().optional(),
+    /** The partner company behind `company`; empty for an in-house driver. */
+    partnerRef: z.string().optional(),
     email: optionalEmail(),
     eventsOnly: z.boolean(),
     eventCountry: z.string().optional(),
@@ -34,6 +36,7 @@ export function driverFormDefaults(): DriverFormValues {
     lastName: '',
     phone: '',
     company: '',
+    partnerRef: '',
     email: '',
     eventsOnly: false,
     eventCountry: '',
