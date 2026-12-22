@@ -259,6 +259,63 @@ describe('Client email confirmation & tracking link (e2e)', () => {
 
   // docs/feature-requests/ref-opens-client-tracking.md: the board's ref
   // opens the client's page, creating the link without emailing anyone.
+  // docs/feature-requests/event-sticker.md
+  describe('the sticker of an Event booking', () => {
+    const day = (n: number) =>
+      new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const eventClient = () =>
+      createClient('agency@example.com', {
+        clientType: 'EVENT',
+        company: 'Grand Prix',
+        eventCountry: 'MC',
+        eventArea: 'Monaco',
+        eventStartDate: day(1),
+        eventEndDate: day(20),
+      });
+    const put = (ref: string, clientRef: string, extra: object) =>
+      request(server())
+        .put(`/api/trips/${ref}`)
+        .set('Cookie', cookie)
+        .send({ ...BASE_TRIP, clientRef, emailConfirmation: true, ...extra })
+        .expect(200);
+
+    it('reaches the agency: email subject, tracking page, and an update when it changes', async () => {
+      const client = await eventClient();
+      const trip = await createTrip(client.ref, {
+        emailConfirmation: true,
+        sticker: ' A12 ',
+      });
+      expect(mailer.sent[0].subject).toBe(`${trip.ref} – Sticker A12`);
+
+      const page = await request(server())
+        .get(`/api/client-track/${tokenOf(mailer.sent[0].text)}`)
+        .expect(200);
+      expect((page.body as TrackBody).trip).toMatchObject({ sticker: 'A12' });
+
+      await put(trip.ref, client.ref, { sticker: 'A12' });
+      expect(mailer.sent).toHaveLength(1);
+      await put(trip.ref, client.ref, { sticker: 'B7' });
+      expect(mailer.sent[1].subject).toBe(`${trip.ref} – Sticker B7 – Updated`);
+    });
+
+    it('is refused past 12 characters, and dropped for any other client', async () => {
+      const event = await eventClient();
+      await request(server())
+        .post('/api/trips')
+        .set('Cookie', cookie)
+        .send({
+          ...BASE_TRIP,
+          clientRef: event.ref,
+          sticker: '1234567890123',
+        })
+        .expect(400);
+      const other = await createClient();
+      expect(await createTrip(other.ref, { sticker: 'A12' })).toMatchObject({
+        sticker: null,
+      });
+    });
+  });
+
   it('gives the dispatcher the tracking link, created on demand and reused by the email', async () => {
     const client = await createClient('booker@client.test');
     const trip = await createTrip(client.ref);

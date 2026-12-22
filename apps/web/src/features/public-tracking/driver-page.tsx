@@ -102,6 +102,7 @@ export function DriverPage() {
           label="Passenger"
           value={`${trip.passengerName}${trip.paxCount ? ` · ${trip.paxCount} pax` : ''}`}
         />
+        {trip.sticker && <InfoRow label="Sticker" value={trip.sticker} />}
         {trip.tracking && <InfoRow label="POC WhatsApp" value={`${trip.pocName ?? ''} (${formatPhoneDisplay(trip.pocPhone) || '—'})`} />}
         <InfoRow label="Date / time" value={`${pickup.toFormat('dd/MM/yyyy')} at ${pickup.toFormat('HH:mm')} (local time)`} />
         <TravelInfoBlock travel={trip.travel} />

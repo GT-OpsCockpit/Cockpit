@@ -21,6 +21,11 @@ export interface UpdateTripDto {
   clientRef: string;
   /** @minLength 1 */
   passengerName: string;
+  /**
+     * What is stuck on the car, for the agency following it. Kept for an Event client only.
+     * @maxLength 12
+     */
+  sticker?: string;
   pocName?: string;
   pocPhone?: string;
   /** Email of the contact picked as POC: they get the client emails too. */

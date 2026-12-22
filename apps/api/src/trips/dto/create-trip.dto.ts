@@ -9,10 +9,12 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { STICKER_MAX_LENGTH } from '@cockpit/shared';
 import { Service, Billing } from '../../../generated/prisma/enums';
 import {
   IsCountryCode,
@@ -57,6 +59,12 @@ export class CreateTripDto {
   @IsString()
   @MinLength(1)
   passengerName: string;
+
+  /** What is stuck on the car, for the agency following it. Kept for an Event client only. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(STICKER_MAX_LENGTH)
+  sticker?: string;
 
   @IsOptional()
   @IsString()

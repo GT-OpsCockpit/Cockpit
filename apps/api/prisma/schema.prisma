@@ -383,6 +383,8 @@ model Trip {
   clientId              String
   client                Client           @relation(fields: [clientId], references: [id])
   passengerName         String
+  /// What is stuck on the car, for the agency behind an Event client; null for any other client.
+  sticker               String?
   pocName               String?
   pocPhone              String?
   /// Email of the contact picked as POC: also gets the client emails. Null when none was picked.

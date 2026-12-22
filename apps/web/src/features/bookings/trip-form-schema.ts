@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { STICKER_MAX_LENGTH } from '@cockpit/shared'
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
 import { optionalPhone } from '@/lib/contact-fields'
 import { nameboardRequired } from './nameboard-rules'
@@ -27,6 +28,8 @@ export const tripFormSchema = z
     // booking keeps its own.
     billing: z.enum([TripEntityBilling.ACCOUNT, TripEntityBilling.CASH, TripEntityBilling.CARD]).optional(),
     passengerName: z.string().min(1, 'Passenger name is required.'),
+    /** Event clients only — the API drops it for any other. */
+    sticker: z.string().max(STICKER_MAX_LENGTH, `${STICKER_MAX_LENGTH} characters at most.`).optional(),
     pickupLocation: z.string().min(1, 'Pickup location is required.'),
     dropoffLocation: z.string().optional(),
     instructions: z.string().optional(),
@@ -222,6 +225,7 @@ export function tripFormDefaults(): TripFormValues {
     clientRef: '',
     billing: undefined,
     passengerName: '',
+    sticker: '',
     pickupLocation: '',
     dropoffLocation: '',
     instructions: '',

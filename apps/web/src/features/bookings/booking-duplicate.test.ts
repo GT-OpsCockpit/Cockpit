@@ -84,3 +84,10 @@ it('leaves the extras of the first job out of a duplicate and of a return', () =
   expect(copyValues(withExtras, { kind: 'duplicate', ...options }).extras).toEqual([])
   expect(copyValues(withExtras, { kind: 'return', ...options }).extras).toEqual([])
 })
+
+// docs/feature-requests/event-sticker.md
+it('keeps the sticker on a duplicate and on a return', () => {
+  const event = { ...original, sticker: 'A12' }
+  expect(copyValues(event, { kind: 'duplicate', ...options }).sticker).toBe('A12')
+  expect(copyValues(event, { kind: 'return', ...options }).sticker).toBe('A12')
+})

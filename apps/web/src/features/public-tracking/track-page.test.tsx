@@ -37,6 +37,7 @@ const TRIP = {
   clientRef: 'CC1',
   driverName: 'Julien Petit',
   passengerName: 'Roland Degoumois',
+  sticker: null as string | null,
   paxCount: 2,
   pocName: null,
   pocPhone: null,
@@ -140,4 +141,19 @@ describe('TrackPage (client link)', () => {
     renderAt('/track/nope')
     expect(screen.getByText('This tracking link is not valid.')).toBeInTheDocument()
   })
+})
+
+// docs/feature-requests/event-sticker.md
+it('opens with the sticker of an Event booking, and shows none otherwise', () => {
+  const show = (sticker: string | null) => {
+    useClientTrack.mockReturnValue({ isLoading: false, isError: false, data: { status: 'ACTIVE', ref: TRIP.ref, trip: { ...TRIP, sticker }, eta: null } })
+    renderAt('/track/abcToken')
+  }
+  show('A12')
+  const sticker = screen.getByText('Sticker')
+  expect(screen.getByText('A12')).toBeInTheDocument()
+  expect(sticker.compareDocumentPosition(screen.getByText('Account'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  cleanup()
+  show(null)
+  expect(screen.queryByText('Sticker')).not.toBeInTheDocument()
 })

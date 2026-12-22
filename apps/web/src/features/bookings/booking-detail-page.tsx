@@ -167,6 +167,7 @@ function Detail({
           {account.secondary ? ` (${account.secondary})` : ''}
         </Row>
         <Row label="Passenger">{trip.passengerName}</Row>
+        {trip.sticker && <Row label="Sticker">{trip.sticker}</Row>}
         {trip.pocName && (
           <Row label="Contact">
             {trip.pocName}

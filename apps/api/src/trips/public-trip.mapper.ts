@@ -15,6 +15,7 @@ export interface TripForPublicView extends TripForTravelInfo {
   tracking: boolean;
   assignmentCancelled: boolean;
   passengerName: string;
+  sticker: string | null;
   paxCount: number | null;
   pocName: string | null;
   pocPhone: string | null;
@@ -55,6 +56,7 @@ export function toPublicTrip(
         ? driverLabel((trip.driver ?? trip.partner)!)
         : null,
     passengerName: trip.passengerName,
+    sticker: trip.sticker,
     paxCount: trip.paxCount,
     pocName: viewerIsDriver ? trip.pocName : null,
     pocPhone: viewerIsDriver ? trip.pocPhone : null,

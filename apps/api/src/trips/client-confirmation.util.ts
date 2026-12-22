@@ -55,6 +55,7 @@ interface TripForClientChange {
   service: string;
   paxCount: number | null;
   passengerName: string;
+  sticker?: string | null;
   vehicleType: { name: string } | null;
 }
 
@@ -70,6 +71,7 @@ export function clientRelevantChange(
     before.service !== after.service ||
     before.paxCount !== after.paxCount ||
     before.passengerName !== after.passengerName ||
+    (before.sticker ?? '') !== (after.sticker ?? '') ||
     (before.vehicleType?.name ?? null) !== (after.vehicleType?.name ?? null)
   );
 }
@@ -137,6 +139,7 @@ interface TripForClientEmail extends TripForTravelInfo {
   pickupAt: Date;
   timezone: string | null;
   passengerName: string;
+  sticker?: string | null;
   pickupLocation: string;
   dropoffLocation: string | null;
 }
@@ -147,7 +150,7 @@ export interface ClientEmail {
   html: string;
 }
 
-/** Subject = the trip ref (plus "Updated" / "Cancelled"), a short message and the tracking link. */
+/** Subject = the trip ref, the sticker of an Event booking (plus "Updated" / "Cancelled"), a short message and the tracking link. */
 export function buildClientEmail(
   kind: ClientEmailKind,
   trip: TripForClientEmail,
@@ -159,10 +162,13 @@ export function buildClientEmail(
     zone: trip.timezone ?? 'UTC',
   });
   const date = `${when.toFormat('dd/MM/yyyy')} at ${when.toFormat('HH:mm')}`;
+  const about = trip.sticker
+    ? `${trip.ref} – Sticker ${trip.sticker}`
+    : trip.ref;
   const subject =
     kind === ClientEmailKind.CONFIRMED
-      ? trip.ref
-      : `${trip.ref} – ${kind === ClientEmailKind.UPDATED ? 'Updated' : 'Cancelled'}`;
+      ? about
+      : `${about} – ${kind === ClientEmailKind.UPDATED ? 'Updated' : 'Cancelled'}`;
   const intro =
     kind === ClientEmailKind.CONFIRMED
       ? `Your booking ${trip.ref} for ${trip.passengerName} on ${date} is confirmed.`
@@ -185,6 +191,7 @@ export function buildClientEmail(
     'Hello,',
     '',
     intro,
+    ...(trip.sticker ? [`Sticker: ${trip.sticker}`] : []),
     route,
     ...travelInfoText(travel),
     ...(shownEta ? [`${shownEta.label}: ${shownEta.value}`] : []),
@@ -201,6 +208,7 @@ export function buildClientEmail(
     '<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#18212b;max-width:560px">',
     p('Hello,'),
     p(escapeHtml(intro)),
+    ...(trip.sticker ? [p(`Sticker: <b>${escapeHtml(trip.sticker)}</b>`)] : []),
     p(`<span style="color:#5f6b78">${escapeHtml(route)}</span>`),
     travelInfoHtml(travel),
     ...(shownEta

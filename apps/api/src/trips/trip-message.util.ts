@@ -20,6 +20,7 @@ export interface TripForMessage {
   ref: string;
   pocName: string | null;
   passengerName: string;
+  sticker?: string | null;
   pickupLocation: string;
   dropoffLocation: string | null;
   pickupAt: Date;
@@ -85,6 +86,7 @@ export function buildTripMessageContext(
         ? driverLabel((trip.driver ?? trip.partner)!)
         : null,
     passengerName: trip.passengerName,
+    sticker: trip.sticker,
     pickupLocation: trip.pickupLocation,
     dropoffLocation: trip.dropoffLocation,
     pickupDate,
@@ -154,7 +156,7 @@ export function pocRelevantChange(
 /**
  * What invalidates a mission the driver was already sent: everything the POC
  * cares about (see pocRelevantChange) plus what only the driver reads —
- * instructions, passenger name and the cash to collect.
+ * instructions, passenger name, sticker and the cash to collect.
  */
 export function driverRelevantChange(
   before: Pick<
@@ -168,6 +170,7 @@ export function driverRelevantChange(
     | 'fleetVehicle'
     | 'instructions'
     | 'passengerName'
+    | 'sticker'
     | 'billing'
     | 'priceEur'
     | 'extras'
@@ -178,6 +181,7 @@ export function driverRelevantChange(
   if (pocRelevantChange(before, after)) return true;
   if ((before.instructions ?? '') !== (after.instructions ?? '')) return true;
   if (before.passengerName !== after.passengerName) return true;
+  if ((before.sticker ?? '') !== (after.sticker ?? '')) return true;
   if (before.billing !== after.billing) return true;
   if (after.billing !== 'CASH') return false;
   return (
@@ -209,5 +213,7 @@ export function driverFingerprint(
     trip.passengerName,
     trip.billing,
     trip.billing === 'CASH' ? Number(trip.priceEur) : null,
+    // Only when there is one: the links already sent have no such entry.
+    ...(trip.sticker ? [trip.sticker] : []),
   ]);
 }

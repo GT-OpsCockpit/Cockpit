@@ -7,6 +7,8 @@ export interface TripMessageContext {
   pocName: string | null;
   driverName: string | null;
   passengerName: string;
+  /** Event bookings only. */
+  sticker?: string | null;
   pickupLocation: string;
   dropoffLocation: string | null;
   pickupDate: string;
@@ -118,6 +120,7 @@ export const MESSAGES = {
       '',
       `Pax name: ${t.passengerName}`,
       `Pax nbr: ${t.paxCount ?? '-'}`,
+      ...(t.sticker ? [`Sticker: ${t.sticker}`] : []),
       `Vehicle type: ${t.vehicleType ?? '-'}`,
     );
     // Only when a car is actually assigned (a local booking, or a sub-contracted

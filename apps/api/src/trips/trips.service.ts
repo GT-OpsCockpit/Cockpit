@@ -2399,6 +2399,7 @@ export class TripsService {
       }).toFormat("dd/MM/yyyy 'at' HH:mm '(local time)'"),
       passenger: trip.passengerName,
       paxCount: trip.paxCount ?? null,
+      sticker: trip.sticker,
       pickup: trip.pickupLocation,
       dropoff: trip.dropoffLocation ?? null,
       vehicle: pickup.vehicleTypeName ?? null,

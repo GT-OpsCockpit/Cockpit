@@ -28,6 +28,8 @@ export class PublicTripEntity {
   clientRef: string;
   driverName: string | null;
   passengerName: string;
+  /** Event bookings only: how the agency tells the cars apart. */
+  sticker: string | null;
   paxCount: number | null;
   pocName: string | null;
   pocPhone: string | null;

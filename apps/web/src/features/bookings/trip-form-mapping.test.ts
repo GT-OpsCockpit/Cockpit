@@ -102,3 +102,11 @@ describe('toUpdateTripDto', () => {
     expect(dto.partnerRateEur).toBe(90)
   })
 })
+
+// docs/feature-requests/event-sticker.md
+it('carries the sticker through an edit, trimmed, and leaves an empty one out', () => {
+  const values = tripToFormValues(baseTrip({ sticker: 'A12' }))
+  expect(values.sticker).toBe('A12')
+  expect(toUpdateTripDto({ ...values, sticker: ' B7 ' }, { notifyDriver: false }).sticker).toBe('B7')
+  expect(toUpdateTripDto({ ...values, sticker: ' ' }, { notifyDriver: false }).sticker).toBeUndefined()
+})

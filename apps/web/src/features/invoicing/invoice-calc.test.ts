@@ -172,3 +172,11 @@ describe('invoiceLineRows — extras', () => {
     expect(rowsOf({ extras: [baseExtra({ vatRate: '0' })] })[1]).toMatchObject({ unitPrice: 50, quantity: 2, vat: 0, gross: 100, noVat: true })
   })
 })
+
+// docs/feature-requests/event-sticker.md
+it('names the sticker beside the passenger, on every line of the booking', () => {
+  const rowsOf = (sticker: string | null) =>
+    invoiceLineRows(baseInvoice({ trips: [{ invoiceId: 'invoice-1', tripId: 'trip-1', trip: baseTrip({ priceEur: '150', sticker, extras: [baseExtra()] }) }] })).map((r) => r.passenger)
+  expect(rowsOf('A12')).toEqual(['Jane Doe – Sticker A12', 'Jane Doe – Sticker A12'])
+  expect(rowsOf(null)).toEqual(['Jane Doe', 'Jane Doe'])
+})

@@ -234,3 +234,26 @@ describe('driverFingerprint', () => {
     }
   });
 });
+
+// docs/feature-requests/event-sticker.md
+describe('the sticker', () => {
+  it('reaches the driver, who is told again when it changes', () => {
+    expect(buildTripMessageContext({ ...BASE, sticker: 'A12' }).sticker).toBe(
+      'A12',
+    );
+    expect(
+      driverRelevantChange(
+        { ...BASE, sticker: 'A12' },
+        { ...BASE, sticker: 'B7' },
+      ),
+    ).toBe(true);
+    expect(driverRelevantChange(BASE, { ...BASE, sticker: null })).toBe(false);
+  });
+
+  it('invalidates the links of the job it changed on, and no link already sent without one', () => {
+    const none = driverFingerprint(BASE);
+    expect(driverFingerprint({ ...BASE, sticker: null })).toBe(none);
+    expect(JSON.parse(none)).toHaveLength(11);
+    expect(driverFingerprint({ ...BASE, sticker: 'A12' })).not.toBe(none);
+  });
+});

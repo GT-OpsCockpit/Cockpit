@@ -80,6 +80,7 @@ export class TripBaseEntity {
   instructions: string | null;
   clientId: string;
   passengerName: string;
+  sticker: string | null;
   pocName: string | null;
   pocPhone: string | null;
   pocEmail: string | null;
