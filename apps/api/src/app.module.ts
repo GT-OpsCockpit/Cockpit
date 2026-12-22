@@ -20,6 +20,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { GeoModule } from './geo/geo.module';
 import { TripsModule } from './trips/trips.module';
 import { InvoicesModule } from './invoices/invoices.module';
+import { QuotesModule } from './quotes/quotes.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { ApiExceptionFilter } from './common/filters/http-exception.filter';
 import { validateEnv, EnvironmentVariables } from './config/env.validation';
@@ -60,6 +61,7 @@ import { validateEnv, EnvironmentVariables } from './config/env.validation';
     GeoModule,
     TripsModule,
     InvoicesModule,
+    QuotesModule,
     RealtimeModule,
   ],
   providers: [

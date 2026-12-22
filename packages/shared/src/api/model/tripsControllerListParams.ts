@@ -84,6 +84,11 @@ service?: TripsControllerListService;
  */
 unbilled?: boolean;
 /**
+ * Only bookings that can go on a quote, done or still to come: neither
+ * invoiced nor cancelled — the Quote page.
+ */
+quotable?: boolean;
+/**
  * Defaults to 'upcoming' in TripsService.list() — see periodDateRange().
  */
 period?: TripsControllerListPeriod;

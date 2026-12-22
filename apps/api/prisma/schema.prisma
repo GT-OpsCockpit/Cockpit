@@ -140,6 +140,7 @@ model Client {
   updatedAt        DateTime  @updatedAt
   trips            Trip[]
   invoices         Invoice[]
+  quotes           Quote[]
   drivers          Driver[]       @relation("EventDrivers")
   fleetVehicles    FleetVehicle[] @relation("EventFleetVehicles")
   contacts         ClientContact[]
@@ -564,6 +565,23 @@ model InvoiceTrip {
   trip      Trip    @relation(fields: [tripId], references: [id])
 
   @@id([invoiceId, tripId])
+}
+
+/**
+ * A quote made from bookings (docs/feature-requests/quote-page.md). Its lines are
+ * a copy, not a link: a later change to a booking must not change the quote.
+ */
+model Quote {
+  id         String   @id @default(cuid())
+  ref        String   @unique // Q{n}
+  clientId   String
+  client     Client   @relation(fields: [clientId], references: [id])
+  refPo      String?
+  validUntil DateTime @db.Date
+  totalHT    Decimal
+  totalTTC   Decimal
+  lines      Json // BillingLine[] (@cockpit/shared)
+  createdAt  DateTime @default(now())
 }
 
 model CompanyInfo {

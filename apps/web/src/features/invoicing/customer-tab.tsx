@@ -20,6 +20,7 @@ import { InvoiceCreateDialog } from './invoice-create-dialog'
 import { InvoiceCorrectDialog } from './invoice-correct-dialog'
 import { InvoicedTable } from './invoiced-table'
 import { PendingTripsTable } from './pending-trips-table'
+import { useTripSelection } from './use-trip-selection'
 import { FilterCard } from '@/components/filter-card'
 import { filtersChanged } from '@/lib/utils'
 
@@ -59,36 +60,20 @@ export function CustomerTab() {
   const [advanceTarget, setAdvanceTarget] = useState<TripEntity | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [correctTarget, setCorrectTarget] = useState<InvoiceEntity | null>(null)
-  // The trips ticked for the next invoice. Kept as refs, so a ticked trip that
-  // a filter change drops from the list simply stops counting.
-  const [selectedRefs, setSelectedRefs] = useState<ReadonlySet<string>>(new Set())
-
   // Every filter this tab carries is a parameter of the query above — the
   // rows that come back are already the rows to bill.
   const pendingTrips = trips.data ?? []
   const filteredInvoices = applyInvoiceFilters(invoices.data ?? [], filters)
 
-  const selectedTrips = pendingTrips.filter((t) => selectedRefs.has(t.ref))
-  // One invoice bills one account: the ticked trips must all belong to the same
-  // Client or Event, whatever the filter above is set to.
-  const accounts = new Set(selectedTrips.map((t) => t.client.ref))
-  const account = accounts.size === 1 ? selectedTrips[0].client : null
+  const { selectedRefs, selectedTrips, account, toggle, select } = useTripSelection(pendingTrips)
   const canInvoice = !!account
   const invoiceHint =
     selectedTrips.length === 0
       ? 'Tick the trips to invoice'
-      : accounts.size > 1
+      : !account
         ? 'Tick trips of a single Client or Event'
         : undefined
   const targetLabel = account ? clientDisplayName(account) : 'AllClients'
-
-  const toggleTrip = (trip: TripEntity) =>
-    setSelectedRefs((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(trip.ref)) next.add(trip.ref)
-      return next
-    })
-  const toggleAll = (checked: boolean) => setSelectedRefs(checked ? new Set(pendingTrips.map((t) => t.ref)) : new Set())
 
   return (
     <div className="grid gap-6">
@@ -126,8 +111,8 @@ export function CustomerTab() {
           onDispatch={setDispatchTarget}
           onAdvance={setAdvanceTarget}
           selectedRefs={selectedRefs}
-          onToggle={toggleTrip}
-          onToggleAll={toggleAll}
+          onToggle={toggle}
+          onToggleAll={(checked) => select(checked ? pendingTrips : [])}
           hasActiveFilters={hasActiveFilters}
           onResetFilters={resetFilters}
         />
@@ -158,7 +143,7 @@ export function CustomerTab() {
         pendingTrips={selectedTrips}
         clientRef={account && account.clientType !== 'EVENT' ? account.ref : ''}
         eventRef={account?.clientType === 'EVENT' ? account.ref : ''}
-        onCreated={() => setSelectedRefs(new Set())}
+        onCreated={() => select([])}
         periodStart={filters.dateStart}
         periodEnd={filters.dateEnd}
       />

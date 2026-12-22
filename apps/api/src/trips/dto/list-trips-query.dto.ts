@@ -132,6 +132,15 @@ export class ListTripsQueryDto {
   @IsBoolean()
   unbilled?: boolean;
 
+  /**
+   * Only bookings that can go on a quote, done or still to come: neither
+   * invoiced nor cancelled — the Quote page.
+   */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  quotable?: boolean;
+
   /** Defaults to 'upcoming' in TripsService.list() — see periodDateRange(). */
   @IsOptional()
   @IsIn(TRIP_PERIODS)

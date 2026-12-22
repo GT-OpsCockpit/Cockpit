@@ -320,13 +320,14 @@ export class ClientsService {
 
   async delete(ref: string): Promise<OkResponseEntity> {
     const client = await this.findByRefOrThrow(ref);
-    const [tripCount, invoiceCount] = await Promise.all([
+    const [tripCount, invoiceCount, quoteCount] = await Promise.all([
       this.prisma.trip.count({ where: { clientId: client.id } }),
       this.prisma.invoice.count({ where: { clientId: client.id } }),
+      this.prisma.quote.count({ where: { clientId: client.id } }),
     ]);
-    if (tripCount > 0 || invoiceCount > 0) {
+    if (tripCount > 0 || invoiceCount > 0 || quoteCount > 0) {
       throw new BadRequestException(
-        'This account has trips or invoices on file and cannot be deleted — deactivate it instead.',
+        'This account has trips, invoices or quotes on file and cannot be deleted — deactivate it instead.',
       );
     }
     await this.prisma.client.delete({ where: { ref } });

@@ -4,11 +4,12 @@ import type { CustomerFilters } from '../invoicing/customer-filters'
 import { customerFilterTarget } from '../invoicing/customer-filters'
 import type { PartnerFilters } from '../invoicing/partner-filters'
 import type { PlanningFilters } from '../planning/planning-status'
+import type { QuoteFilters } from '../quotes/quote-view'
 import type { BookingFilters } from './booking-filters'
 import { PARIS_ZONE } from './trip-display'
 
 /**
- * The five ways this app asks for a list of bookings.
+ * The six ways this app asks for a list of bookings.
  *
  * `GET /trips` takes sixteen orthogonal parameters, and four screens used to
  * assemble them each on their own — each one having to carry the same
@@ -69,6 +70,16 @@ export function billingView(filters: CustomerFilters): TripsControllerListParams
     ...(target && { clientRef: target }),
     ...(refPo && { refPo }),
     ...(passenger && { passenger }),
+  }
+}
+
+/** The Quote page: what can still be put on a quote, Events accounts included. */
+export function quotableView(filters: QuoteFilters): TripsControllerListParams {
+  return {
+    ...periodOrWindow(filters.dateStart, filters.dateEnd),
+    category: 'all',
+    quotable: true,
+    ...(filters.clientRef && { clientRef: filters.clientRef }),
   }
 }
 
