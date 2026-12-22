@@ -7,6 +7,7 @@
  */
 import type { CreateTripDtoBilling } from './createTripDtoBilling';
 import type { CreateTripDtoService } from './createTripDtoService';
+import type { TripExtraDto } from './tripExtraDto';
 
 export interface CreateTripDto {
   countryCode: string;
@@ -38,6 +39,11 @@ export interface CreateTripDto {
   /** priceEur is entered excluding VAT. Omitted on create = true; on update the stored value is kept. */
   priceExVat?: boolean;
   partnerRateEur?: number;
+  /**
+     * The whole set of extras, in order. Left out on an update = unchanged; [] = none.
+     * @maxItems 30
+     */
+  extras?: TripExtraDto[];
   /** The partner rate is gross (incl. VAT) rather than net. */
   partnerRateIncVat?: boolean;
   driverRef?: string;

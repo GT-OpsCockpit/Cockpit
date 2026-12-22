@@ -127,6 +127,47 @@ describe('buildTripMessageContext', () => {
   });
 });
 
+describe('cash to collect', () => {
+  const cashOf = (over: object) =>
+    buildTripMessageContext({
+      ...BASE,
+      billing: 'CASH',
+      priceEur: 100,
+      ...over,
+    }).cashAmount;
+  const extras = [
+    {
+      description: 'Waiting time',
+      quantity: 2,
+      unitPriceEur: 50,
+      incVat: false,
+      vatRate: 0.1,
+      payout: null,
+    },
+  ];
+
+  it('includes the extras, VAT included (booking-extras.md)', () => {
+    expect(cashOf({ extras })).toBeCloseTo(220);
+  });
+
+  it('is the whole at-disposal amount, not one hour of it', () => {
+    expect(cashOf({ service: 'ASD', hours: 4 })).toBeCloseTo(440);
+  });
+
+  it('adds no VAT to an older price that already includes it', () => {
+    expect(cashOf({ priceEur: 110, priceExVat: false })).toBeCloseTo(110);
+  });
+
+  it('has our driver told again when an extra changes it, not a partner', () => {
+    const cash = { ...BASE, billing: 'CASH', priceEur: 100 };
+    expect(driverRelevantChange(cash, { ...cash, extras })).toBe(true);
+    expect(
+      driverRelevantChange(cash, { ...cash, extras, subContractor: true }),
+    ).toBe(false);
+    expect(driverRelevantChange(BASE, { ...BASE, extras })).toBe(false);
+  });
+});
+
 describe('pocRelevantChange', () => {
   it('is false for an edit the POC does not care about', () => {
     // Built apart from the call: pocRelevantChange only compares the fields the

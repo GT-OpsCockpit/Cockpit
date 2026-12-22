@@ -1,5 +1,5 @@
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
-import type { ClientBaseEntity, DriverBaseEntity, TripEntity, TripStepEntity, TripStepEntityStep } from '@cockpit/shared/api'
+import type { ClientBaseEntity, DriverBaseEntity, TripEntity, TripExtraEntity, TripStepEntity, TripStepEntityStep } from '@cockpit/shared/api'
 
 /** Shared builders for Bookings tests — both pure-logic (trip-status.test.ts) and component (*.test.tsx) specs. */
 
@@ -63,6 +63,11 @@ export function step(step: TripStepEntityStep, occurredAt = '2026-01-01T00:00:00
   return { id: `step-${step}`, tripId: 'trip-1', step, occurredAt }
 }
 
+/** A stored extra: 2 × 50 € net at 10 % (100 net, 110 gross), with no payout unless given. */
+export function baseExtra(overrides: Partial<TripExtraEntity> = {}): TripExtraEntity {
+  return { description: 'Waiting time', quantity: '2', unitPriceEur: '50', incVat: false, vatRate: '0.1', payout: null, ...overrides }
+}
+
 export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {
   return {
     priceEur: null,
@@ -77,6 +82,7 @@ export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {
     vehicleType: null,
     fleetVehicle: null,
     steps: [],
+    extras: [],
     id: 'trip-1',
     ref: 'R-CI1-26-1',
     countryCode: 'FR',

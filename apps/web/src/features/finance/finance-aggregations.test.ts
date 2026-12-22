@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseClient, baseTrip } from '../bookings/test-fixtures'
+import { baseClient, baseExtra, baseTrip } from '../bookings/test-fixtures'
 import { buildBreakdown } from './finance-aggregations'
 import type { FinanceFilters } from './finance-filters'
 
@@ -41,5 +41,12 @@ describe('buildBreakdown by client', () => {
       client: baseClient({ ref: 'CI3', company: null, contactFirstName: null, contactLastName: null }),
     })
     expect(buildBreakdown([trip], filters)[0].label).toBe('Account CI3')
+  })
+})
+
+describe('extras (booking-extras.md)', () => {
+  it('are revenue, net like the price', () => {
+    const trip = baseTrip({ pickupAt: '2026-06-01T10:00:00.000Z', priceEur: '150', extras: [baseExtra()] })
+    expect(buildBreakdown([trip], filters)[0].total).toBe(250)
   })
 })

@@ -4,7 +4,7 @@ import { ArrowLeft, Image, Pencil, Send, UserPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TripEntity } from '@cockpit/shared/api'
 import { useTripsControllerList } from '@cockpit/shared/api'
-import { isLocalTrip } from '@cockpit/shared'
+import { isLocalTrip, partnerTotal, payoutsOf } from '@cockpit/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdvanceStepConfirmDialog } from './advance-step-confirm-dialog'
@@ -178,6 +178,11 @@ function Detail({
         </Row>
         <Row label="Billing">{trip.billing}</Row>
         {trip.priceEur && <Row label="Price">{trip.priceEur} €</Row>}
+        {trip.extras.map((extra, i) => (
+          <Row key={i} label={i === 0 ? 'Extras' : ''}>
+            {extra.description} · {Number(extra.quantity)} × {Number(extra.unitPriceEur).toFixed(2)} € {extra.incVat ? 'gross' : 'net'}
+          </Row>
+        ))}
       </Section>
 
       <Section title="Vehicle & driver">
@@ -190,6 +195,18 @@ function Detail({
             {trip.partnerRateEur && (
               <Row label="Partner rate">
                 {trip.partnerRateEur} € {trip.partnerRateIncVat ? 'VAT incl.' : 'VAT excl.'}
+              </Row>
+            )}
+            {payoutsOf(trip.extras).length > 0 && (
+              <Row label="Partner total">
+                {partnerTotal({
+                  rate: trip.partnerRateEur != null ? Number(trip.partnerRateEur) : null,
+                  hours: trip.hours,
+                  service: trip.service,
+                  incVat: trip.partnerRateIncVat,
+                  extras: trip.extras,
+                })?.toFixed(2)}{' '}
+                € {trip.partnerRateIncVat ? 'VAT incl.' : 'VAT excl.'}, payouts included
               </Row>
             )}
           </>

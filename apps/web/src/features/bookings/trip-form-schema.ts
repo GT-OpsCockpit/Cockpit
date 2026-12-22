@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
 import { optionalPhone } from '@/lib/contact-fields'
 import { nameboardRequired } from './nameboard-rules'
+import { extrasSchema, hasOpenLine } from './trip-extras'
 
 // Bounds whose message is shown verbatim by <FormMessage>, so they say what
 // the field is rather than what the constraint is — Zod's own default
@@ -52,6 +53,7 @@ export const tripFormSchema = z
     partnerRateEur: z.number().min(0, NEGATIVE_PRICE).optional(),
     // The partner rate is gross (incl. VAT) rather than net.
     partnerRateIncVat: z.boolean().optional(),
+    extras: extrasSchema,
     tracking: z.boolean(),
     emailConfirmation: z.boolean(),
     flightNumber: z.string().optional(),
@@ -185,6 +187,10 @@ export const tripFormSchema = z
         message: 'Retail price is required.',
       })
     }
+    // An extra typed but never validated would be lost without a word.
+    if (hasOpenLine(data.extras, data.subContractor)) {
+      ctx.addIssue({ code: 'custom', path: ['extras'], message: 'Validate the open extra line with ✓, or remove it.' })
+    }
     if (data.subContractor) {
       const hasDriver = !!data.partnerRef?.trim()
       const hasCompanyOnly = !!data.directPartnerRef?.trim()
@@ -233,6 +239,7 @@ export function tripFormDefaults(): TripFormValues {
     priceExVat: true,
     partnerRateEur: undefined,
     partnerRateIncVat: false,
+    extras: [],
     // Both opt-in — see docs/feature-requests/client-email-confirmation.md.
     tracking: false,
     emailConfirmation: false,

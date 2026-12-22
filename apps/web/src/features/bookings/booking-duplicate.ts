@@ -40,6 +40,8 @@ export function copyValues(values: TripFormValues, { kind, pickupDate, pickupTim
     directPartnerRef: '',
     subContractorNoDriver: false,
     partnerRateEur: undefined,
+    // Extras belong to the job that was done, not to the next one.
+    extras: [],
     notifyDriver: false,
   }
   if (kind === 'duplicate') return copy

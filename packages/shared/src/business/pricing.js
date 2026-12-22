@@ -3,7 +3,8 @@
  * net of VAT. The retail price is net when entered excluding VAT (or when it is
  * a "No VAT" final price), else its VAT is stripped; the partner rate is net
  * unless quoted gross (incl. VAT), then its VAT is stripped too. The 10 % French
- * VAT is the one the invoice applies to a transfer.
+ * VAT is the one the invoice applies to a transfer. The booking's extras add to the
+ * retail side and their payouts to the partner's, each with its own VAT.
  *
  * Returns null when the margin isn't computable yet (no retail price, a zero
  * retail price, or no partner rate) — the caller shows nothing rather than
@@ -11,12 +12,17 @@
  */
 const FRENCH_VAT_MULTIPLIER = 1.1;
 
-export function marginPercent({ priceEur, partnerRateEur, noVat, priceExVat, partnerRateIncVat }) {
+export function marginPercent({ priceEur, partnerRateEur, noVat, priceExVat, partnerRateIncVat, hours, service, extras }) {
   if (priceEur == null || partnerRateEur == null) return null;
   if (!Number.isFinite(priceEur) || !Number.isFinite(partnerRateEur)) return null;
   if (priceEur === 0) return null;
-  const retailNetAmount = noVat || priceExVat !== false ? priceEur : priceEur / FRENCH_VAT_MULTIPLIER;
-  const partnerNetAmount = partnerRateIncVat ? partnerRateEur / FRENCH_VAT_MULTIPLIER : partnerRateEur;
+  // Whole amounts, not hourly rates: the extras and payouts are added to them.
+  const retail = billedAmount({ rate: priceEur, hours, service });
+  const partner = billedAmount({ rate: partnerRateEur, hours, service });
+  const retailNetAmount =
+    (noVat || priceExVat !== false ? retail : retail / FRENCH_VAT_MULTIPLIER) + extrasTotal(extras).net;
+  const partnerNetAmount =
+    (partnerRateIncVat ? partner / FRENCH_VAT_MULTIPLIER : partner) + extrasTotal(payoutsOf(extras)).net;
   return ((retailNetAmount - partnerNetAmount) / retailNetAmount) * 100;
 }
 
@@ -124,6 +130,57 @@ export function invoiceAmounts(amount, { noVat, priceExVat } = {}, vatRate = FRE
   const net = priceExVat ? round2(amount) : retailNet(amount, 1 + vatRate);
   const vat = round2(net * vatRate);
   return { net, vat, gross: round2(net + vat) };
+}
+
+/**
+ * One extra line of a booking (or its partner payout, the same line): quantity
+ * × unit price, entered net or gross, with its own VAT rate (0 = no VAT).
+ * See docs/feature-requests/booking-extras.md.
+ */
+export function extraAmounts({ quantity, unitPriceEur, incVat, vatRate }) {
+  const rate = Number(vatRate);
+  const flags = { noVat: rate === 0, priceExVat: !incVat };
+  const unitPrice = Number(unitPriceEur);
+  return {
+    unitNet: invoiceAmounts(unitPrice, flags, rate).net,
+    ...invoiceAmounts(unitPrice * Number(quantity), flags, rate),
+  };
+}
+
+/** Net / VAT / Gross of all the lines together. */
+export function extrasTotal(lines) {
+  const total = { net: 0, vat: 0, gross: 0 };
+  for (const line of lines ?? []) {
+    const { net, vat, gross } = extraAmounts(line);
+    total.net = round2(total.net + net);
+    total.vat = round2(total.vat + vat);
+    total.gross = round2(total.gross + gross);
+  }
+  return total;
+}
+
+/** The partner payouts recorded under a booking's extras. */
+export function payoutsOf(extras) {
+  return (extras ?? []).flatMap((extra) => (extra.payout ? [extra.payout] : []));
+}
+
+/**
+ * What the partner is paid in all: their rate plus the payouts, these taken net
+ * or gross as the rate itself is quoted. Null with neither.
+ */
+export function partnerTotal({ rate, hours, service, incVat, extras }) {
+  const base = billedAmount({ rate, hours, service });
+  const payouts = payoutsOf(extras);
+  if (base == null && payouts.length === 0) return null;
+  const total = extrasTotal(payouts);
+  return round2((base ?? 0) + (incVat ? total.gross : total.net));
+}
+
+/** Whether two sets of extras bill and pay the same — stored ones against edited ones. */
+export function sameExtras(a, b) {
+  const line = (l) => l && [l.description, Number(l.quantity), Number(l.unitPriceEur), !!l.incVat, Number(l.vatRate)];
+  const key = (extras) => JSON.stringify((extras ?? []).map((e) => [line(e), line(e.payout) ?? null]));
+  return key(a) === key(b);
 }
 
 /** The legal mention printed on a recap that carries a "No VAT" amount. */

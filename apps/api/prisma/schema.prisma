@@ -492,7 +492,41 @@ model Trip {
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
   steps                 TripStep[]
+  extras                TripExtra[]
   invoiceLinks          InvoiceTrip[]
+}
+
+/// An extra billed on top of a booking (waiting time, child seat…), as its own
+/// invoice line — see docs/feature-requests/booking-extras.md.
+model TripExtra {
+  id           String           @id @default(cuid())
+  tripId       String
+  trip         Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  /// Order of entry, which is also the order on the invoice.
+  position     Int
+  description  String
+  quantity     Decimal
+  unitPriceEur Decimal
+  /// The unit price is gross (incl. VAT) rather than net.
+  incVat       Boolean          @default(false)
+  /// VAT rate of the line: 0.10, 0.20, or 0 for no VAT.
+  vatRate      Decimal
+  payout       TripExtraPayout?
+
+  @@index([tripId])
+}
+
+/// What the sub-contracted partner is paid for an extra: the same line, never
+/// shown to the customer.
+model TripExtraPayout {
+  id           String    @id @default(cuid())
+  extraId      String    @unique
+  extra        TripExtra @relation(fields: [extraId], references: [id], onDelete: Cascade)
+  description  String
+  quantity     Decimal
+  unitPriceEur Decimal
+  incVat       Boolean   @default(false)
+  vatRate      Decimal
 }
 
 model TripStep {

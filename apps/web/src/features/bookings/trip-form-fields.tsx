@@ -19,7 +19,7 @@ import {
   useClientsControllerListContacts,
 } from '@cockpit/shared/api'
 import type { PassengerAddressEntity, PassengerRouteEntity, PriceListEntryEntity, TripEntity } from '@cockpit/shared/api'
-import { billedAmount, confirmationRecipients, formatPhoneDisplay, invoiceAmounts, isOutsideFrance, isVatExempt, retailCurrency } from '@cockpit/shared'
+import { billedAmount, confirmationRecipients, extrasTotal, formatPhoneDisplay, invoiceAmounts, isOutsideFrance, isVatExempt, retailCurrency } from '@cockpit/shared'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { WHATSAPP_OFF } from './whatsapp-off'
 import { cn } from '@/lib/utils'
@@ -49,6 +49,9 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import type { TripFormValues } from './trip-form-schema'
+import { NetGrossToggle } from './net-gross-toggle'
+import { validatedExtras } from './trip-extras'
+import { TripExtrasField } from './trip-extras-field'
 import { flightCheckBlocker, tripFormRules } from './trip-form-rules'
 import { MAX_FILE_SIZE, NameboardUploadDialog } from './nameboard-upload-dialog'
 import { VipServiceField } from './vip-service-field'
@@ -645,6 +648,7 @@ export function TripFormFields({
   const partnerRateEur = form.watch('partnerRateEur')
   const partnerGross = !!form.watch('partnerRateIncVat')
   const hours = form.watch('hours')
+  const extras = validatedExtras(form.watch('extras'))
 
   // What the form derives from what has been typed so far — see
   // trip-form-rules.ts. Fed the watched fields explicitly rather than
@@ -653,7 +657,7 @@ export function TripFormFields({
   const rules = tripFormRules(
     { service, countryCode, area, pickupLocation, dropoffLocation, pickupIata, dropoffIata,
       pickupIsAirport, dropoffIsAirport, flightNumber, tailNbr,
-      pickupDate, pickupTime, pickupTimezone, priceEur, priceExVat, noVat, partnerRateEur, partnerRateIncVat: partnerGross, hours },
+      pickupDate, pickupTime, pickupTimezone, priceEur, priceExVat, noVat, partnerRateEur, partnerRateIncVat: partnerGross, hours, extras },
     trip,
   )
 
@@ -1524,7 +1528,7 @@ export function TripFormFields({
             )}
           />
           <p className="text-muted-foreground col-span-6 text-xs lg:col-span-12">
-            {invoicePreview(priceEur, hours, service, priceExVat, noVat, countryCode)}
+            {invoicePreview(priceEur, hours, service, priceExVat, noVat, countryCode)}{extrasPreview(extras)}
           </p>
           {subContractor && (
             <PriceField
@@ -1534,7 +1538,7 @@ export function TripFormFields({
               currency={selectedCountry?.currency}
               disabled={priceDisabled}
               disabledReason={priceDisabledReason}
-              totalHint={rules.partnerAsdTotal}
+              totalHint={[rules.partnerAsdTotal, rules.partnerPayoutTotal].filter(Boolean).join(' · ') || undefined}
               marginHint={rules.marginHint}
               className="col-span-3 lg:col-span-4"
             />
@@ -1549,6 +1553,10 @@ export function TripFormFields({
                 </FormItem>
               )}
             />
+          )}
+          {/* Not in the Events bulk creation: an extra belongs to one booking. */}
+          {!hideVatMode && (
+            <TripExtrasField form={form} disabled={priceDisabled} noVat={isVatExempt({ noVat, countryCode })} />
           )}
         </FormSection>
       </div>
@@ -1928,6 +1936,13 @@ function invoicePreview(
   return `Invoiced: ${net.toFixed(2)} € net + ${vat.toFixed(2)} € VAT (10%, France) = ${gross.toFixed(2)} € gross.`
 }
 
+/** What the validated extras add to the invoice, on their own lines. */
+function extrasPreview(extras: ReturnType<typeof validatedExtras>): string {
+  if (extras.length === 0) return ''
+  const { net, vat, gross } = extrasTotal(extras)
+  return ` + ${extras.length} extra${extras.length === 1 ? '' : 's'}: ${net.toFixed(2)} € net + ${vat.toFixed(2)} € VAT = ${gross.toFixed(2)} € gross.`
+}
+
 /** What the retail field is called: prices are entered excluding VAT, except on older bookings. */
 function retailLabel(hourly: boolean, exVat: boolean): string {
   return `${exVat ? 'Retail excl. VAT' : 'Retail incl. VAT'}${hourly ? ' / hour' : ''}`
@@ -2073,40 +2088,5 @@ function PriceField({
         )
       }}
     />
-  )
-}
-
-/** Net (excl. VAT) / Gross (incl. VAT) switch of a price. */
-function NetGrossToggle({
-  gross,
-  onChange,
-  disabled = false,
-  label,
-}: {
-  gross: boolean
-  onChange: (gross: boolean) => void
-  disabled?: boolean
-  label: string
-}) {
-  const option = (isGross: boolean, text: string) => (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-pressed={gross === isGross}
-      aria-label={`${label} ${text.toLowerCase()}`}
-      onClick={() => onChange(isGross)}
-      className={cn(
-        'h-9 px-3 text-sm transition-colors disabled:opacity-50',
-        gross === isGross ? 'bg-primary text-primary-foreground font-medium' : 'text-muted-foreground hover:bg-muted',
-      )}
-    >
-      {text}
-    </button>
-  )
-  return (
-    <div role="group" aria-label={`${label} net or gross`} className="inline-flex overflow-hidden rounded-md border">
-      {option(false, 'Net')}
-      {option(true, 'Gross')}
-    </div>
   )
 }

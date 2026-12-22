@@ -58,6 +58,7 @@ import {
   withVipNote,
 } from './vip-email.util';
 import { buildVipEmailHtml, vipValidationProblem } from './vip-link.util';
+import { TripExtraDto } from './dto/trip-extra.dto';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
 import {
@@ -94,6 +95,7 @@ import {
   type DriverStep,
   TRIP_STEP_ORDER,
   isBeforeArrival,
+  sameExtras,
 } from '@cockpit/shared';
 import {
   buildTripMessageContext,
@@ -168,6 +170,7 @@ const TRIP_INCLUDE = {
   vehicleType: true,
   fleetVehicle: { include: { category: true } },
   steps: true,
+  extras: { include: { payout: true }, orderBy: { position: 'asc' } },
 } as const;
 
 type TripWithRelations = Prisma.TripGetPayload<{
@@ -221,6 +224,15 @@ function toBeforeEdit(trip: {
     steps: trip.steps,
     assignmentCancelled: trip.assignmentCancelled,
   };
+}
+
+/** The nested writes of a booking's extras, in the order they were entered. */
+function extraRows(extras: TripExtraDto[] = []) {
+  return extras.map(({ payout, ...line }, position) => ({
+    ...line,
+    position,
+    ...(payout && { payout: { create: payout } }),
+  }));
 }
 
 /** The HTTP status a refusal owes — the rules themselves stay transport-agnostic. */
@@ -377,6 +389,7 @@ export class TripsService {
         partnerId: partner?.id ?? null,
         directPartnerId: directPartner?.id ?? null,
         dispatched: locked,
+        extras: { create: extraRows(dto.extras) },
         steps: locked
           ? { create: [{ step: TripStepKind.TRANSMITTED }] }
           : undefined,
@@ -422,6 +435,8 @@ export class TripsService {
     const trip = await this.findByRefOrThrow(ref);
     const now = new Date();
     const options = { now, pastEditAction: 'Editing' as const };
+    const extrasChanged =
+      dto.extras !== undefined && !sameExtras(trip.extras, dto.extras);
 
     // Asked before anything is resolved, so a dispatcher editing a past
     // booking is told they need the Admin role rather than which unrelated
@@ -434,6 +449,7 @@ export class TripsService {
         partnerRateEur: dto.partnerRateEur ?? null,
         noVat: dto.noVat,
         priceExVat: dto.priceExVat,
+        extrasChanged,
       },
       user,
       options,
@@ -448,6 +464,7 @@ export class TripsService {
         partnerRateEur: dto.partnerRateEur ?? null,
         noVat: dto.noVat,
         priceExVat: dto.priceExVat,
+        extrasChanged,
       })
     ) {
       await this.requireAdminPassword(user, dto.adminPassword);
@@ -542,6 +559,7 @@ export class TripsService {
         tracking: data.tracking,
         priceEur: dto.priceEur ?? null,
         partnerRateEur: dto.partnerRateEur ?? null,
+        extrasChanged,
         // Compared against what would actually be stored, since an omitted POC
         // falls back to the client account's (see resolveTripInputs).
         pocName: data.pocName,
@@ -577,6 +595,9 @@ export class TripsService {
         partnerId: finalPartnerIdResolved,
         directPartnerId: finalDirectPartnerIdResolved,
         dispatched: decision.dispatched,
+        ...(extrasChanged && {
+          extras: { deleteMany: {}, create: extraRows(dto.extras) },
+        }),
         ...(decision.reassigned && {
           assignmentCancelled: false,
           assignmentCancelledAt: null,

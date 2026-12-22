@@ -74,10 +74,10 @@ export async function downloadInvoicePdf(
     ],
     body: rows.map((r) => {
       const start = [r.date, r.passenger, `${r.pickup} -> ${r.dropoff}`, r.category]
-      if (noNetColumns) return [...start, r.gross.toFixed(2), String(r.quantity), r.gross.toFixed(2)]
+      if (noNetColumns) return [...start, r.unitPrice.toFixed(2), String(r.quantity), r.gross.toFixed(2)]
       return [
         ...start,
-        r.noVat ? r.gross.toFixed(2) : r.unitPrice.toFixed(2),
+        r.unitPrice.toFixed(2),
         String(r.quantity),
         r.noVat ? dash : r.net.toFixed(2),
         r.noVat ? dash : r.vat.toFixed(2),

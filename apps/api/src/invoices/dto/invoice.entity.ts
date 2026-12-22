@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ClientBaseEntity } from '../../clients/dto/client.entity';
-import { TripBaseEntity } from '../../trips/dto/trip.entity';
+import {
+  TripBaseEntity,
+  TripExtraLineEntity,
+} from '../../trips/dto/trip.entity';
 import { VehicleTypeEntity } from '../../fleet/dto/vehicle-type.entity';
 import type { Prisma } from '../../../generated/prisma/client';
 
@@ -12,6 +15,8 @@ import type { Prisma } from '../../../generated/prisma/client';
  */
 export class InvoiceTripRecordEntity extends TripBaseEntity {
   vehicleType: VehicleTypeEntity | null;
+  /** Billed as lines of their own, under the booking's. */
+  extras: TripExtraLineEntity[];
 }
 
 /** Invoice <-> Trip join row, with the trip it links to. */

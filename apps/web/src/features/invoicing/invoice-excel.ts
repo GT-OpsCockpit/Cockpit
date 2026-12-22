@@ -1,5 +1,5 @@
 import type { InvoiceEntity, TripEntity } from '@cockpit/shared/api'
-import { billedAmount, invoiceAmounts, isVatExempt, clientDisplayName, driverLabel, NO_VAT_MENTION } from '@cockpit/shared'
+import { billedAmount, extrasTotal, invoiceAmounts, isVatExempt, clientDisplayName, driverLabel, partnerTotal, NO_VAT_MENTION } from '@cockpit/shared'
 import { currentStatus, statusLabel } from '../bookings/trip-status'
 import { pickupLocalInstant } from '../bookings/trip-display'
 import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
@@ -13,10 +13,11 @@ function sortedByPickup(trips: TripEntity[]): TripEntity[] {
   return trips.slice().sort((a, b) => a.pickupAt.localeCompare(b.pickupAt))
 }
 
-/** A booking's net of VAT — a price entered excluding VAT as it is, an older VAT-included one without its VAT; ASD as hourly rate × hours. */
+/** A booking's net of VAT, its extras included — a price entered excluding VAT as it is, an older VAT-included one without its VAT; ASD as hourly rate × hours. */
 function retailNetOf(t: TripEntity): number | '' {
   const amount = billedAmount({ rate: t.priceEur != null ? Number(t.priceEur) : null, hours: t.hours, service: t.service })
-  return amount == null ? '' : invoiceAmounts(amount, { noVat: isVatExempt(t), priceExVat: t.priceExVat }).net
+  if (amount == null) return ''
+  return round2(invoiceAmounts(amount, { noVat: isVatExempt(t), priceExVat: t.priceExVat }).net + extrasTotal(t.extras).net)
 }
 
 /** Generic trip export shared by the Customer tab's Pending export — mirrors tripsToExcelRows (invoicing.html:625-648). */
@@ -68,7 +69,15 @@ export function partnerTripsExcelRows(trips: TripEntity[]) {
       Vehicle: t.vehicleType?.name ?? '',
       'Reg Nbr': t.fleetVehicle?.regNbr ?? '',
       Partner: (t.partner && driverLabel(t.partner)) || '',
-      'Partner rate (€)': billedAmount({ rate: t.partnerRateEur != null ? Number(t.partnerRateEur) : null, hours: t.hours, service: t.service }) ?? '',
+      // The payouts of the extras are part of what the partner is paid.
+      'Partner rate (€)':
+        partnerTotal({
+          rate: t.partnerRateEur != null ? Number(t.partnerRateEur) : null,
+          hours: t.hours,
+          service: t.service,
+          incVat: t.partnerRateIncVat,
+          extras: t.extras,
+        }) ?? '',
       Status: exportedStatus(t),
     }
   })
@@ -151,8 +160,8 @@ export async function downloadInvoiceDetailExcel(
     : ['Ref', 'Date', 'Time', 'Passenger', 'Pickup', 'Dropoff', 'Category', 'Unit price (€)', 'Qty', 'Net (€)', 'VAT (€)', 'Gross (€)']
   const lineCells = (r: (typeof rows)[number]): (string | number)[] => {
     const start = [r.ref, r.date, r.time, r.passenger, r.pickup, r.dropoff, r.category]
-    if (noNetColumns) return [...start, r.gross, r.quantity, r.gross]
-    return [...start, r.noVat ? r.gross : r.unitPrice, r.quantity, r.noVat ? '' : r.net, r.noVat ? '' : r.vat, r.gross]
+    if (noNetColumns) return [...start, r.unitPrice, r.quantity, r.gross]
+    return [...start, r.unitPrice, r.quantity, r.noVat ? '' : r.net, r.noVat ? '' : r.vat, r.gross]
   }
   const totalsBlock: (string | number)[][] = noNetColumns
     ? [['Total Gross', '', '', '', '', '', '', '', '', totalTTC], [], [NO_VAT_MENTION]]

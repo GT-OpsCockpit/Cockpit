@@ -217,3 +217,19 @@ describe('price hints', () => {
     expect(tripFormRules(values({ partnerRateEur: 150 })).marginHint).toBeUndefined()
   })
 })
+
+// docs/feature-requests/booking-extras.md
+describe('extras', () => {
+  const line = { description: 'Waiting time', quantity: 2, unitPriceEur: 50, incVat: false, vatRate: 0.1 }
+  const rates = { priceEur: 150, priceExVat: true, partnerRateEur: 100 }
+
+  it('add the payouts to the partner’s total and both sides to the margin', () => {
+    const rules = tripFormRules(values({ ...rates, extras: [{ ...line, payout: { ...line, unitPriceEur: 30 } }] }))
+    expect(rules.partnerPayoutTotal).toBe('Partner total: 160.00 € net, incl. 1 payout')
+    expect(rules.marginHint).toBe('% Margin: 36.0 %')
+  })
+
+  it('show no partner total without a payout', () => {
+    expect(tripFormRules(values({ ...rates, extras: [line] })).partnerPayoutTotal).toBeUndefined()
+  })
+})

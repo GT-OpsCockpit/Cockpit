@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PendingTripsTable } from './pending-trips-table'
-import { baseTrip } from '../bookings/test-fixtures'
+import { baseExtra, baseTrip } from '../bookings/test-fixtures'
 
 vi.mock('@/features/auth/use-permission', () => ({ usePermission: () => false }))
 vi.mock('sonner', () => ({ toast: { warning: vi.fn(), success: vi.fn(), error: vi.fn() } }))
@@ -75,4 +75,11 @@ describe('PendingTripsTable selection', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all trips' }))
     expect(onToggleAll).toHaveBeenLastCalledWith(false)
   })
+})
+
+// docs/feature-requests/booking-extras.md
+it('tells the extras a booking will be invoiced with, on lines of their own', () => {
+  const trip = baseTrip({ priceEur: '150', extras: [baseExtra()] })
+  render(<PendingTripsTable trips={[trip]} selectedRefs={new Set()} onToggle={vi.fn()} onToggleAll={vi.fn()} {...handlers} />)
+  expect(screen.getByText(/\+ 1 extra 110\.00 € gross/)).toBeInTheDocument()
 })

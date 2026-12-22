@@ -58,6 +58,8 @@ export interface TripEditIntent {
   /** Left out = unchanged. */
   noVat?: boolean;
   priceExVat?: boolean;
+  /** An extra or its partner payout was added, edited or removed. Left out = unchanged. */
+  extrasChanged?: boolean;
   pocName: string | null;
   pocPhone: string | null;
   /**
@@ -145,8 +147,8 @@ export function decideAssignment(
 
 /**
  * Whether an edit changes the Retail net or the Partner rate net — or how the
- * retail price is read for invoicing (No VAT, entered excluding VAT), which
- * changes what is billed just as much.
+ * retail price is read for invoicing (No VAT, entered excluding VAT), or its
+ * extras, which change what is billed just as much.
  */
 export function isPriceChange(
   before: Pick<
@@ -155,12 +157,13 @@ export function isPriceChange(
   >,
   after: Pick<
     TripEditIntent,
-    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat'
+    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat' | 'extrasChanged'
   >,
 ): boolean {
   const flagChanged = (next?: boolean, current?: boolean) =>
     next !== undefined && next !== current;
   return (
+    !!after.extrasChanged ||
     after.priceEur !== before.priceEur ||
     after.partnerRateEur !== before.partnerRateEur ||
     flagChanged(after.noVat, before.noVat) ||
@@ -185,7 +188,7 @@ export function refuseEditPermission(
   >,
   after: Pick<
     TripEditIntent,
-    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat'
+    'priceEur' | 'partnerRateEur' | 'noVat' | 'priceExVat' | 'extrasChanged'
   >,
   user: { role: Role },
   { now, pastEditAction }: DecideOptions,

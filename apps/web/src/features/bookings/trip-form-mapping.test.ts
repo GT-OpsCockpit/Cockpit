@@ -24,6 +24,7 @@ function values(overrides: Partial<TripFormValues> = {}): TripFormValues {
     partnerRef: 'D-FR-NI-ACM-001',
     partnerRateEur: 90,
     priceEur: 150,
+    extras: [],
     tracking: true,
     emailConfirmation: false,
     ...overrides,
