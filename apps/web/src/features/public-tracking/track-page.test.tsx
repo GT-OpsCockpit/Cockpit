@@ -71,6 +71,7 @@ describe('TrackPage (client link)', () => {
     const band = screen.getByRole('banner')
     expect(band).toHaveClass('bg-[#4d4d58]')
     expect(within(band).getByRole('img', { name: 'Cockpit' })).toBeInTheDocument()
+    expect(within(band).getByRole('img', { name: 'GT-Ops' })).toBeInTheDocument()
     expect(within(band).getByText(/Ref R-CC1-26-31 — live tracking/)).toBeInTheDocument()
     expect(within(band).getByRole('heading', { name: 'Roland Degoumois' })).toBeInTheDocument()
   })

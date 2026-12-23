@@ -3,6 +3,7 @@ import {
   brandAttachments,
   brandFile,
   brandPageHeader,
+  companyMark,
   emailLayout,
   textToHtml,
 } from './brand';
@@ -27,12 +28,26 @@ describe('emailLayout', () => {
   });
 });
 
+describe('companyMark', () => {
+  it('shows the logo of the company under the lettering, named for a reader', () => {
+    expect(emailLayout('')).toMatch(/cid:cockpit-logo.*cid:company-logo/s);
+    expect(emailLayout('')).toContain('alt="GT-Ops"');
+  });
+
+  it('writes the name of a company with no logo', () => {
+    const mark = companyMark({ name: 'A & B Cars', hasLogo: false }, 'x.png');
+    expect(mark).toContain('A &amp; B Cars');
+    expect(mark).not.toContain('<img');
+  });
+});
+
 describe('brandAttachments', () => {
-  it('attaches the two images the layout points at, inline', () => {
+  it('attaches the images the layout points at, inline', () => {
     const files = brandAttachments();
     expect(files.map((f) => f.cid).sort()).toEqual([
       'cockpit-logo',
       'cockpit-photo',
+      'company-logo',
     ]);
     for (const f of files) expect(f.content.length).toBeGreaterThan(1000);
     expect(files.find((f) => f.cid === 'cockpit-photo')?.contentType).toBe(
@@ -52,6 +67,7 @@ describe('brandPageHeader', () => {
     const header = brandPageHeader();
     expect(header).toContain('src="/api/brand/cockpit-photo.jpg"');
     expect(header).toContain('src="/api/brand/cockpit-logo-gold.png"');
+    expect(header).toContain('src="/api/brand/company-logo-white.png"');
     expect(header).toContain(`background:${BRAND.grey}`);
   });
 });
