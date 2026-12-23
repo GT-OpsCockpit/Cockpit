@@ -1,5 +1,6 @@
 // Ported verbatim from the legacy suivi-chauffeur-twilio/server.js catalogues.
 // Do not hand-edit values here without checking docs/LEGACY_FEATURES.md §6.
+// Added since, at Julien's request: Bern, Davos, Lucerne, Lugano, St. Moritz (2026-12-23).
 export interface MajorCity {
   name: string;
   country: string;
@@ -1968,6 +1969,26 @@ export const MAJOR_CITIES: MajorCity[] = [
   },
   {
     name: 'Zermatt',
+    country: 'CH',
+  },
+  {
+    name: 'Bern',
+    country: 'CH',
+  },
+  {
+    name: 'Davos',
+    country: 'CH',
+  },
+  {
+    name: 'Lucerne',
+    country: 'CH',
+  },
+  {
+    name: 'Lugano',
+    country: 'CH',
+  },
+  {
+    name: 'St. Moritz',
     country: 'CH',
   },
   {
