@@ -47,6 +47,24 @@ describe('areaSuggestions', () => {
     for (const name of suggestions) expect(italian.has(name)).toBe(true);
   });
 
+  it('suggests the main Swiss cities and resorts, all within the cap', () => {
+    expect(areaSuggestions('CH')).toEqual(
+      expect.arrayContaining([
+        'Zurich',
+        'Geneva',
+        'Basel',
+        'Lausanne',
+        'Gstaad',
+        'Zermatt',
+        'Bern',
+        'Davos',
+        'Lucerne',
+        'Lugano',
+        'St. Moritz',
+      ]),
+    );
+  });
+
   it('ties US cities to the exact state code, never to a sibling state', () => {
     const newYork = areaSuggestions('US-NY');
     const california = areaSuggestions('US-CA');

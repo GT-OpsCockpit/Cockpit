@@ -211,3 +211,29 @@ export function flightCheckBlocker(values: {
   }
   return null
 }
+
+/**
+ * What becomes of the retail price when the route, or what is known of it,
+ * changes. A new route (address or vehicle) takes its rate on file, or is
+ * cleared so a new one is typed. The address lookup answering later with a
+ * postcode or country is still the same route: it can propose or withdraw a
+ * rate, but never touches a price typed by hand.
+ */
+export function routePriceChange({
+  price,
+  proposed,
+  lastProposed,
+  routeChanged,
+  placeChanged,
+}: {
+  price: number | undefined
+  proposed: number | undefined
+  lastProposed: number | undefined
+  routeChanged: boolean
+  placeChanged: boolean
+}): 'propose' | 'clear' | 'keep' {
+  const replaceable = routeChanged || price === undefined || (placeChanged && price === lastProposed)
+  if (!replaceable) return 'keep'
+  if (proposed !== undefined) return 'propose'
+  return price === undefined && !routeChanged ? 'keep' : 'clear'
+}

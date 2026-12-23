@@ -51,7 +51,7 @@ import type { TripFormValues } from './trip-form-schema'
 import { NetGrossToggle } from './net-gross-toggle'
 import { validatedExtras } from './trip-extras'
 import { TripExtrasField } from './trip-extras-field'
-import { flightCheckBlocker, tripFormRules } from './trip-form-rules'
+import { routePriceChange, flightCheckBlocker, tripFormRules } from './trip-form-rules'
 import { MAX_FILE_SIZE, NameboardUploadDialog } from './nameboard-upload-dialog'
 import { VipServiceField } from './vip-service-field'
 import { NAMEBOARD_BUTTON_WIDTH, NameboardLogoButton } from './nameboard-logo-button'
@@ -376,21 +376,20 @@ export function TripFormFields({
   // new one has to be typed. Keyed on what decides the match — not on the
   // entries array (new every render, which used to overwrite typed prices) —
   // and an existing booking keeps its saved price when it opens.
-  const routeKey = [
-    pickupLocation,
-    dropoffLocation,
-    pickupPostalCode,
-    dropoffPostalCode,
-    countryCode,
-    dropoffCountryCode,
-    vehicleType,
-  ].join('|')
+  const routeKey = [pickupLocation, dropoffLocation, vehicleType].join('|')
+  // What the address lookup adds, a moment later: still the same route, but it
+  // can match (or rule out) a rate. See routePriceChange.
+  const placeKey = [pickupPostalCode, dropoffPostalCode, countryCode, dropoffCountryCode].join('|')
   const rateDataKey = [selectedPassenger?.ref, clientPriceListEntries.map((e) => e.id).join(',')].join('|')
   const seenRouteKey = useRef<string | null>(null)
+  const seenPlaceKey = useRef(placeKey)
+  const lastProposed = useRef<number | undefined>(undefined)
   useEffect(() => {
     const first = seenRouteKey.current === null
     const routeChanged = !first && seenRouteKey.current !== routeKey
     seenRouteKey.current = routeKey
+    const placeChanged = seenPlaceKey.current !== placeKey
+    seenPlaceKey.current = placeKey
     if (trip && first) return
     const proposedEntry =
       findMatchingRoute(pickupLocation, dropoffLocation, vehicleType) ??
@@ -403,21 +402,22 @@ export function TripFormFields({
         dropoffCountryCode,
         vehicleType,
       )
-    const proposed = proposedEntry?.priceEur
-    if (proposed !== undefined) {
-      if (routeChanged || form.getValues('priceEur') === undefined) {
-        form.setValue('priceEur', Number(proposed), { shouldDirty: true })
-        // Saved rates are entered excluding VAT, with their own "No VAT" choice.
-        form.setValue('noVat', !!proposedEntry?.noVat, { shouldDirty: true })
-        form.setValue('priceExVat', true, { shouldDirty: true })
-      }
-    } else if (routeChanged) {
-      form.setValue('priceEur', undefined, { shouldDirty: true })
-      form.setValue('noVat', false, { shouldDirty: true })
-      form.setValue('priceExVat', true, { shouldDirty: true })
-    }
+    const proposed = proposedEntry ? Number(proposedEntry.priceEur) : undefined
+    const change = routePriceChange({
+      price: form.getValues('priceEur'),
+      proposed,
+      lastProposed: lastProposed.current,
+      routeChanged,
+      placeChanged,
+    })
+    lastProposed.current = proposed
+    if (change === 'keep') return
+    form.setValue('priceEur', change === 'propose' ? proposed : undefined, { shouldDirty: true })
+    // Saved rates are entered excluding VAT, with their own "No VAT" choice.
+    form.setValue('noVat', change === 'propose' && !!proposedEntry?.noVat, { shouldDirty: true })
+    form.setValue('priceExVat', true, { shouldDirty: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeKey, rateDataKey])
+  }, [routeKey, placeKey, rateDataKey])
 
   // Picking one of the passenger's saved addresses (either end) offers their
   // matching route outright, rather than silently waiting for the *other*

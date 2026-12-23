@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TripEntityService, TripStepEntityStep, type TripEntity } from '@cockpit/shared/api'
-import { flightCheckBlocker, tripFormRules, type TripFormRulesInput } from './trip-form-rules'
+import { flightCheckBlocker, routePriceChange, tripFormRules, type TripFormRulesInput } from './trip-form-rules'
 import { baseTrip, step } from './test-fixtures'
 
 const values = (overrides: Partial<TripFormRulesInput> = {}): TripFormRulesInput => ({
@@ -231,5 +231,39 @@ describe('extras', () => {
 
   it('show no partner total without a payout', () => {
     expect(tripFormRules(values({ ...rates, extras: [line] })).partnerPayoutTotal).toBeUndefined()
+  })
+})
+
+describe('routePriceChange', () => {
+  const change = (overrides: Partial<Parameters<typeof routePriceChange>[0]>) =>
+    routePriceChange({
+      price: undefined,
+      proposed: undefined,
+      lastProposed: undefined,
+      routeChanged: false,
+      placeChanged: false,
+      ...overrides,
+    })
+
+  it('gives a new route its rate, or clears the price', () => {
+    expect(change({ routeChanged: true, price: 150, proposed: 90 })).toBe('propose')
+    expect(change({ routeChanged: true, price: 150 })).toBe('clear')
+  })
+
+  it('leaves a typed price alone when the address lookup answers', () => {
+    expect(change({ placeChanged: true, price: 150 })).toBe('keep')
+    expect(change({ placeChanged: true, price: 150, proposed: 90 })).toBe('keep')
+    expect(change({ placeChanged: true, price: 150, proposed: 90, lastProposed: 80 })).toBe('keep')
+  })
+
+  it('lets the lookup propose a rate, correct the one proposed or withdraw it', () => {
+    expect(change({ placeChanged: true, proposed: 90 })).toBe('propose')
+    expect(change({ placeChanged: true, price: 80, lastProposed: 80, proposed: 90 })).toBe('propose')
+    expect(change({ placeChanged: true, price: 80, lastProposed: 80 })).toBe('clear')
+  })
+
+  it('only fills an empty price when rates finish loading', () => {
+    expect(change({ proposed: 90 })).toBe('propose')
+    expect(change({ price: 80, lastProposed: 80, proposed: 90 })).toBe('keep')
   })
 })
