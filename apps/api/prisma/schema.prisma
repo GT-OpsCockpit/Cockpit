@@ -573,11 +573,12 @@ model InvoiceTrip {
  */
 model Quote {
   id         String   @id @default(cuid())
-  ref        String   @unique // Q{n}
+  ref        String   @unique // Q-{clientRef}-Q{nnn}
   clientId   String
   client     Client   @relation(fields: [clientId], references: [id])
   refPo      String?
   validUntil DateTime @db.Date
+  netOnly    Boolean  @default(false) // prints net prices, without the VAT and gross
   totalHT    Decimal
   totalTTC   Decimal
   lines      Json // BillingLine[] (@cockpit/shared)

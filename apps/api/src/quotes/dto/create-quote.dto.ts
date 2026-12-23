@@ -1,6 +1,7 @@
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsOptional,
   IsString,
@@ -20,4 +21,9 @@ export class CreateQuoteDto {
   @IsOptional()
   @IsString()
   refPo?: string;
+
+  /** Print net prices only, rather than net, VAT and gross. */
+  @IsOptional()
+  @IsBoolean()
+  netOnly?: boolean;
 }

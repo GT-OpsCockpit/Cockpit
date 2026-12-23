@@ -15,4 +15,6 @@ export interface CreateQuoteDto {
   /** Last day the quote holds, `yyyy-MM-dd`. */
   validUntil: string;
   refPo?: string;
+  /** Print net prices only, rather than net, VAT and gross. */
+  netOnly?: boolean;
 }

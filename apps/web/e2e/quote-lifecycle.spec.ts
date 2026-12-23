@@ -56,17 +56,20 @@ test('bookings are turned into a quote, with its PDF, its email and its deletion
 
   const dialog = page.getByRole('dialog', { name: 'Create quote' })
   await expect(dialog.getByText('165.00 €')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Prices on the quote net' }).click()
+  await expect(dialog.getByText('Total Gross')).toHaveCount(0)
+  await expect(dialog.getByText('150.00 €')).toBeVisible()
   await dialog.getByLabel('Ref/PO (optional)').fill('PO-9')
   const downloading = page.waitForEvent('download')
   await dialog.getByRole('button', { name: 'Create quote' }).click()
   const download = await downloading
-  expect(download.suggestedFilename()).toMatch(/^Quote_Q\d+\.pdf$/)
+  expect(download.suggestedFilename()).toBe(`Quote_Q-${mine.ref}-Q001.pdf`)
   expect((await readFile(await download.path())).subarray(0, 5).toString()).toBe('%PDF-')
 
   const row = page.getByRole('row').filter({ hasText: `Quote ${stamp}` }).filter({ hasText: 'PO-9' })
   await expect(row).toContainText('150.00 €')
   await expect(row).toContainText('165.00 €')
-  await expect(row.getByRole('link', { name: 'Email' })).toHaveAttribute('href', /^mailto:.*Quote%20Q\d+/)
+  await expect(row.getByRole('link', { name: 'Email' })).toHaveAttribute('href', new RegExp(`^mailto:.*Quote%20Q-${mine.ref}-Q001`))
 
   // The bookings are still there, to be quoted again or invoiced.
   await expect(tick(page, first.ref)).toBeEnabled()

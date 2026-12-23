@@ -64,10 +64,10 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
   const airportOptions = (airports.data ?? []).map((a) => ({ value: a.iata, label: `${a.name} (${a.iata})` }))
   const rootError = form.formState.errors.rates?.root?.message ?? form.formState.errors.rates?.message
 
-  // Prices incl. VAT (TTC) rather than excl. VAT (HT): a choice for a provider in France only.
+  // Prices incl. VAT rather than excl. VAT: a choice for a provider in France only.
   const inFrance = countryCode === 'FR'
   const includesVat = inFrance && !!form.watch('pricesIncludeVat')
-  const vatTag = includesVat ? 'TTC' : 'HT'
+  const vatTag = includesVat ? 'gross' : 'net'
 
   /** One of the six cells of a grid. Every cell has the same three lines (label, input, note) so the rows line up. */
   const cell = (index: number, key: RateKey | 'markUp', departures: boolean) => {
@@ -296,7 +296,7 @@ export function VipProviderFormFields({ form }: { form: UseFormReturn<VipProvide
         </div>
         <p className="text-muted-foreground text-xs">
           One rate grid and mark-up per airport (arrivals, and departures when they differ), rates{' '}
-          {includesVat ? 'incl. VAT (TTC)' : 'net of VAT (HT)'} in the country&apos;s currency. Retail price = rate ÷ (1 −
+          {includesVat ? 'gross (incl. VAT)' : 'net (excl. VAT)'} in the country&apos;s currency. Retail price = rate ÷ (1 −
           mark-up), rounded up.
         </p>
       </div>

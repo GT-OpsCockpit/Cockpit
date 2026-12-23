@@ -13,7 +13,7 @@ export interface CreateVipProviderDto {
   countryCode: string;
   email: string;
   phone: string;
-  /** Rates are quoted incl. VAT (TTC) rather than excl. VAT (HT) — only meaningful for a provider in France. */
+  /** Rates are quoted incl. VAT rather than excl. VAT — only meaningful for a provider in France. */
   pricesIncludeVat: boolean;
   /**
      * The airports served, each with its own rates. At least one, no airport twice.

@@ -9,6 +9,12 @@ export function round2(n: number): number {
 export const hasNoVatLines = (rows: BillingLine[]) => rows.some((r) => r.noVat)
 export const allNoVatLines = (rows: BillingLine[]) => rows.length > 0 && rows.every((r) => r.noVat)
 
+/** Under a quote in net prices. */
+export const NET_PRICES_MENTION = 'Prices excluding VAT. French VAT is added to the lines that show a rate.'
+
+/** The VAT rate of a line, as printed: "10%", or "None". */
+export const vatRateLabel = (row: BillingLine) => (row.noVat ? 'None' : `${Math.round((row.vat / row.net) * 100) || 0}%`)
+
 /**
  * Per-line Net/VAT/Gross for the PDF/Excel detail table — distinct from the
  * invoice-level totalHT/totalTTC already on the record. VAT uses the

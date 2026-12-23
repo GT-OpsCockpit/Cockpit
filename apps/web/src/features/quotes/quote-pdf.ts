@@ -61,6 +61,7 @@ export async function downloadQuotePdf(
     rows: quote.lines,
     net: Number(quote.totalHT),
     gross: Number(quote.totalTTC),
+    netOnly: quote.netOnly,
   })
 
   doc.save(`Quote_${quote.ref}.pdf`)

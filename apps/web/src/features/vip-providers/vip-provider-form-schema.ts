@@ -79,7 +79,7 @@ export const vipProviderFormSchema = z
     area: z.string().optional(),
     email: requiredEmail('Email is required.'),
     phone: requiredPhone('Phone is required.'),
-    // Prices incl. VAT (TTC) instead of excl. VAT (HT) — a provider in France only.
+    // Prices incl. VAT instead of excl. VAT — a provider in France only.
     pricesIncludeVat: z.boolean(),
     rates: z.array(vipRateFormSchema).min(1, 'At least one airport is required.'),
   })

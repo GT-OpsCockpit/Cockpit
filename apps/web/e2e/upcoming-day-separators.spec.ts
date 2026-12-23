@@ -36,7 +36,8 @@ test('Upcoming keeps today’s finished trips and marks each new day with a gold
   const done = await book(midnight, 'Early Pax')
   const done1 = await request.post(`${API_BASE_URL}/api/trips/${done}/notify`, { data: { step: 'DROPPED' } })
   expect(done1.ok()).toBe(true)
-  const later = await book(midnight.plus({ days: 2, hours: 10 }), 'Later Pax')
+  // Midnight again: the first of its day, whatever the other specs booked that day and whenever they ran.
+  const later = await book(midnight.plus({ days: 2 }), 'Later Pax')
 
   await page.goto('/bookings')
   await expect(page.getByLabel('Period', { exact: true })).toHaveText('Upcoming')

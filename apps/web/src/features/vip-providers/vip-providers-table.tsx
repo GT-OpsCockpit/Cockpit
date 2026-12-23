@@ -75,8 +75,8 @@ export function VipProvidersTable({
             providers.flatMap((provider) =>
               provider.rates.flatMap((rate) => {
                 const currency = currencyOf(provider.countryCode)
-                // France only: prices may be quoted incl. VAT (TTC); everywhere else they are excl. VAT (HT).
-                const vatTag = provider.pricesIncludeVat ? 'TTC' : 'HT'
+                // France only: prices may be quoted incl. VAT; everywhere else they are excl. VAT.
+                const vatTag = provider.pricesIncludeVat ? 'gross' : 'net'
                 // One row when departures cost the same as arrivals, else one per direction.
                 const lines = rate.sameForDepartures
                   ? [{ direction: 'Arr. & Dep.', grid: rate }]

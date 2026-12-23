@@ -8,7 +8,7 @@ export function buildQuoteMailto(quote: QuoteEntity): string {
   const subject = encodeURIComponent(`Quote ${quote.ref}`)
   const body = encodeURIComponent(
     `Please find attached quote ${quote.ref} for ${clientDisplayName(quote.client)}, valid until ${quoteDay(quote.validUntil)}.\n\n` +
-      totalsText(quote.lines, Number(quote.totalHT), Number(quote.totalTTC)),
+      totalsText(quote.lines, Number(quote.totalHT), Number(quote.totalTTC), quote.netOnly),
   )
   return `mailto:${invoiceRecipient(quote.client)}?subject=${subject}&body=${body}`
 }

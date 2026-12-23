@@ -2,7 +2,7 @@ import type { jsPDF } from 'jspdf'
 import type autoTableFn from 'jspdf-autotable'
 import type { ClientBaseEntity } from '@cockpit/shared/api'
 import { clientDisplayName, NO_VAT_MENTION, type BillingLine } from '@cockpit/shared'
-import { allNoVatLines, hasNoVatLines, round2 } from './invoice-calc'
+import { allNoVatLines, hasNoVatLines, NET_PRICES_MENTION, round2, vatRateLabel } from './invoice-calc'
 
 /** The parts an invoice and a quote have in common. Returns the y below the block. */
 export function drawClientBlock(doc: jsPDF, top: number, client: ClientBaseEntity, countryName: string | null): number {
@@ -30,7 +30,7 @@ export function drawBillingTable(
   doc: jsPDF,
   autoTable: typeof autoTableFn,
   startY: number,
-  { rows, net, gross }: { rows: BillingLine[]; net: number; gross: number },
+  { rows, net, gross, netOnly = false }: { rows: BillingLine[]; net: number; gross: number; netOnly?: boolean },
 ) {
   // When every amount is final (no VAT), no net / VAT is mentioned at all.
   const noNetColumns = allNoVatLines(rows)
@@ -40,11 +40,14 @@ export function drawBillingTable(
     head: [
       noNetColumns
         ? ['Date', 'Passenger', 'Itinerary', 'Category', 'Unit €', 'Qty', 'Gross €']
-        : ['Date', 'Passenger', 'Itinerary', 'Category', 'Unit €', 'Qty', 'Net €', 'VAT €', 'Gross €'],
+        : netOnly
+          ? ['Date', 'Passenger', 'Itinerary', 'Category', 'Unit €', 'Qty', 'VAT', 'Net €']
+          : ['Date', 'Passenger', 'Itinerary', 'Category', 'Unit €', 'Qty', 'Net €', 'VAT €', 'Gross €'],
     ],
     body: rows.map((r) => {
       const start = [r.date, r.passenger, `${r.pickup} -> ${r.dropoff}`, r.category]
       if (noNetColumns) return [...start, r.unitPrice.toFixed(2), String(r.quantity), r.gross.toFixed(2)]
+      if (netOnly) return [...start, r.unitPrice.toFixed(2), String(r.quantity), vatRateLabel(r), r.net.toFixed(2)]
       return [
         ...start,
         r.unitPrice.toFixed(2),
@@ -70,6 +73,13 @@ export function drawBillingTable(
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(9)
     doc.text(NO_VAT_MENTION, 14, finalY + 8)
+  } else if (netOnly) {
+    doc.setFont('helvetica', 'bold')
+    doc.text(`Total Net: ${net.toFixed(2)} €`, 140, finalY)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.text(NET_PRICES_MENTION, 14, finalY + 8)
+    if (hasNoVatLines(rows)) doc.text(`Lines without VAT: ${NO_VAT_MENTION}`, 14, finalY + 13)
   } else {
     doc.text(`Total Net: ${net.toFixed(2)} €`, 140, finalY)
     doc.text(`VAT: ${round2(gross - net).toFixed(2)} €`, 140, finalY + 6)
