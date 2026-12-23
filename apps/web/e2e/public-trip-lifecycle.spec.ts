@@ -94,6 +94,7 @@ test.describe('Public driver/track pages', () => {
     // Cockpit's band on top: the framed steering-wheel photo and the gold lettering (branded-emails.md).
     const brand = page.getByRole('banner')
     await expect(brand.getByRole('img', { name: 'Cockpit' })).toBeVisible()
+    await expect(brand.getByRole('img', { name: 'GT-Ops' })).toBeVisible()
     await expect(brand).toHaveCSS('background-color', 'rgb(77, 77, 88)')
 
     await expect(page.getByRole('heading', { name: 'Hello Julien Petit' })).toBeVisible()

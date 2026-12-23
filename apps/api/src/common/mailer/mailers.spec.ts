@@ -38,7 +38,7 @@ describe('every email Cockpit sends carries its brand', () => {
     expect(sent().html).toContain('cid:cockpit-logo');
     expect(sent().html).toContain('Booking R-1<br>is cancelled &lt;now&gt;');
     expect(sent().attachments.map((a) => a.cid)).toEqual(
-      expect.arrayContaining(['cockpit-photo', 'cockpit-logo']),
+      expect.arrayContaining(['cockpit-photo', 'cockpit-logo', 'company-logo']),
     );
   });
 
@@ -58,7 +58,7 @@ describe('every email Cockpit sends carries its brand', () => {
     expect(sent().attachments.map((a) => a.filename)).toContain(
       'nameboard.pdf',
     );
-    expect(sent().attachments).toHaveLength(3);
+    expect(sent().attachments).toHaveLength(4);
   });
 
   it('the sign-in code email too', async () => {
@@ -69,6 +69,6 @@ describe('every email Cockpit sends carries its brand', () => {
     expect(sent().text).toContain('123456');
     expect(sent().html).toContain('123456');
     expect(sent().html).toContain('cid:cockpit-logo');
-    expect(sent().attachments).toHaveLength(2);
+    expect(sent().attachments).toHaveLength(3);
   });
 });

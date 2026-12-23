@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
-import cockpitLogo from '@/assets/cockpit-logo.png'
+import { BrandLogo } from '@/components/brand-logo'
 import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
 import { useNavigate } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -70,9 +70,9 @@ export function LoginPage() {
             <img
               src={cockpitPhoto}
               alt=""
-              className="h-[72px] w-[72px] rounded-md object-cover"
+              className="size-[78px] rounded-md object-cover"
             />
-            <img src={cockpitLogo} alt="Cockpit" className="h-[54px] w-auto" />
+            <BrandLogo size="signIn" />
           </CardTitle>
           <CardDescription>
             {step.kind === 'credentials'

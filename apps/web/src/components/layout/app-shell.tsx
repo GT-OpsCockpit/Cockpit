@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { LogOut, Menu, X } from 'lucide-react'
-import cockpitLogo from '@/assets/cockpit-logo.png'
 import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
 import { useAuthControllerLogout, useAuthControllerMe } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
+import { BrandLogo } from '@/components/brand-logo'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -102,9 +102,9 @@ export function AppShell() {
                 <img
                   src={cockpitPhoto}
                   alt=""
-                  className="hidden h-12 w-12 rounded object-cover md:block"
+                  className="hidden size-[46px] rounded object-cover md:block"
                 />
-                <img src={cockpitLogo} alt="Cockpit" className="h-7 w-auto md:h-[34px]" />
+                <BrandLogo size="bar" />
               </span>
 
               <nav
@@ -180,7 +180,7 @@ export function AppShell() {
           />
           <nav className="bg-card absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-1 overflow-y-auto p-3 shadow-xl">
             <div className="mb-2 flex items-center justify-between">
-              <img src={cockpitLogo} alt="Cockpit" className="h-7 w-auto" />
+              <BrandLogo size="bar" />
               <Button variant="ghost" size="icon" aria-label="Close the menu" onClick={() => setMenuOpen(false)}>
                 <X className="size-5" />
               </Button>
