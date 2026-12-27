@@ -43,8 +43,9 @@ export function AppShell() {
 
   // Every section fits (e2e/header-menu.spec.ts): icon over label from `xl`,
   // icon beside label from 100rem. Scrolling remains as a safety net, for a
-  // long user name or an enlarged text. A plain vertical mouse-wheel scroll
-  // doesn't move a horizontally-scrolling container by default, so translate
+  // long user name or an enlarged text; its bar is styled because
+  // the native macOS one is laid over the names, where a styled one gets its
+  // own line under them. A plain vertical mouse-wheel scroll doesn't move a horizontally-scrolling container by default, so translate
   // it here; a native (non-passive) listener is required to preventDefault the
   // page's own vertical scroll while the pointer is over the nav.
   useEffect(() => {
@@ -112,7 +113,10 @@ export function AppShell() {
                 ref={navRef}
                 tabIndex={0}
                 onKeyDown={handleNavKeyDown}
-                className="hidden items-center overflow-x-auto text-[11px] font-medium outline-none xl:flex min-[100rem]:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 [scrollbar-width:thin]"
+                className={cn(
+                  'hidden items-center overflow-x-auto py-1 text-[11px] font-medium outline-none xl:flex min-[100rem]:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  '[&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/40',
+                )}
               >
                 {NAV_ITEMS.map((item, index) => (
                   <Fragment key={item.to}>
