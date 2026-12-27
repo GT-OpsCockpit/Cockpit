@@ -17,7 +17,8 @@ export class TravelInfoEntity {
  * without a session, so it never carries price/VAT/billing or the full
  * client/driver records, only what the legacy's own public pages exposed
  * (see chauffeur.html/dashboard.html). `pocName`/`pocPhone`/`instructions`
- * are only populated for the driver view (see toPublicTrip in
+ * and the flight/train/nameboard details are only populated for the driver
+ * view (the driver link, and the driver app's trip list) (see toPublicTrip in
  * public-trip.mapper.ts) — null for the track view, same as legacy.
  */
 export class PublicTripEntity {
@@ -42,6 +43,20 @@ export class PublicTripEntity {
   /** Flight or train, arrival or departure — shown to every viewer. */
   @ApiProperty({ type: TravelInfoEntity, nullable: true })
   travel: TravelInfoEntity | null;
+  pickupIata: string | null;
+  flightNumber: string | null;
+  tailNbr: string | null;
+  trainNumber: string | null;
+  nameboard: string | null;
+  nameboardUrl: string | null;
+  /**
+   * Driver view only: when the app sends the driver's position for this trip
+   * (once accepted) — docs/feature-requests/driver-gps-tracking.md.
+   */
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  trackingFrom: Date | null;
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  trackingUntil: Date | null;
   steps: TripStepEntity[];
 }
 

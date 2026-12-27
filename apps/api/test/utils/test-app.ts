@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/bootstrap';
 import { WHATSAPP_PROVIDER } from '../../src/notifications/whatsapp-provider.interface';
@@ -23,17 +23,18 @@ export async function listenForTests(app: INestApplication): Promise<void> {
 /**
  * Boots a real Nest app (same wiring as main.ts) against the test database, with Twilio replaced by an in-memory double.
  * `whatsappOff`: no provider at all, as with WHATSAPP_ENABLED=false.
+ * `override` swaps further providers for a spec that needs to (e.g. a mailer that records instead of failing without SMTP).
  */
 export async function createTestApp({
   whatsappOff = false,
+  override = (builder: TestingModuleBuilder) => builder,
 } = {}): Promise<TestApp> {
   const whatsapp = new InMemoryWhatsAppProvider();
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  })
-    .overrideProvider(WHATSAPP_PROVIDER)
-    .useFactory({ factory: () => (whatsappOff ? null : whatsapp) })
-    .compile();
+  const moduleRef = await override(
+    Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(WHATSAPP_PROVIDER)
+      .useFactory({ factory: () => (whatsappOff ? null : whatsapp) }),
+  ).compile();
 
   const app = moduleRef.createNestApplication();
   configureApp(app);

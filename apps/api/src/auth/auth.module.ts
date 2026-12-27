@@ -14,6 +14,6 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
     { provide: APP_GUARD, useClass: SessionAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
-  exports: [AuthService],
+  exports: [AuthService, OtpMailerService],
 })
 export class AuthModule {}

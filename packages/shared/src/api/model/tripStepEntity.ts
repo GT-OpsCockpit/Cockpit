@@ -8,6 +8,13 @@
 import type { TripStepEntityStep } from './tripStepEntityStep';
 
 export interface TripStepEntity {
+  /**
+     * Where the driver was when validating the step; null = "No GPS".
+     * @nullable
+     */
+  lat: number | null;
+  /** @nullable */
+  lng: number | null;
   id: string;
   tripId: string;
   step: TripStepEntityStep;

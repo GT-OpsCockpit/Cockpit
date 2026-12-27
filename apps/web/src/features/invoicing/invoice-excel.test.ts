@@ -13,7 +13,7 @@ describe('the exported Status column', () => {
   })
 
   it('exports the step a booking has reached', () => {
-    const trip = baseTrip({ steps: [{ id: 's1', tripId: 'trip-1', step: 'TRANSMITTED', occurredAt: '2026-01-01T00:00:00.000Z' }] })
+    const trip = baseTrip({ steps: [{ id: 's1', tripId: 'trip-1', step: 'TRANSMITTED', occurredAt: '2026-01-01T00:00:00.000Z', lat: null, lng: null }] })
     expect(tripsExcelRows([trip])[0].Status).toBe('Sent')
   })
 })

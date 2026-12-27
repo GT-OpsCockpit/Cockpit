@@ -19,6 +19,7 @@ import { VipProvidersModule } from './vip-providers/vip-providers.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { GeoModule } from './geo/geo.module';
 import { TripsModule } from './trips/trips.module';
+import { DriverAppModule } from './driver-app/driver-app.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { RealtimeModule } from './realtime/realtime.module';
@@ -60,6 +61,7 @@ import { validateEnv, EnvironmentVariables } from './config/env.validation';
     NotificationsModule,
     GeoModule,
     TripsModule,
+    DriverAppModule,
     InvoicesModule,
     QuotesModule,
     RealtimeModule,
