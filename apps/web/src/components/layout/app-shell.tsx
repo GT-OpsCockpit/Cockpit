@@ -30,7 +30,7 @@ export function AppShell() {
   const { data: me } = useAuthControllerMe()
   const logout = useAuthControllerLogout()
   const navRef = useRef<HTMLElement>(null)
-  // The menu of a small screen: a drawer opened by the burger button.
+  // The menu of a phone or a tablet: a drawer opened by the burger button.
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => setMenuOpen(false), [pathname])
@@ -41,11 +41,12 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', close)
   }, [menuOpen])
 
-  // The nav can overflow its width once every section is added (or on
-  // narrower windows). A plain vertical mouse-wheel scroll doesn't move a
-  // horizontally-scrolling container by default, so translate it here; a
-  // native (non-passive) listener is required to preventDefault the page's
-  // own vertical scroll while the pointer is over the nav.
+  // Every section fits (e2e/header-menu.spec.ts): icon over label from `xl`,
+  // icon beside label from 100rem. Scrolling remains as a safety net, for a
+  // long user name or an enlarged text. A plain vertical mouse-wheel scroll
+  // doesn't move a horizontally-scrolling container by default, so translate
+  // it here; a native (non-passive) listener is required to preventDefault the
+  // page's own vertical scroll while the pointer is over the nav.
   useEffect(() => {
     const el = navRef.current
     if (!el) return
@@ -87,11 +88,11 @@ export function AppShell() {
       <header className="border-border bg-card sticky top-0 z-10 border-b">
         <div className="flex h-14 items-center md:h-20">
           <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-2 px-2 md:gap-4 md:px-4">
-            <div className="flex min-w-0 items-center gap-2 md:gap-6">
+            <div className="flex min-w-0 items-center gap-2 md:gap-3 min-[100rem]:gap-6">
               <Button
                 variant="ghost"
                 size="icon"
-                className="shrink-0 md:hidden"
+                className="shrink-0 xl:hidden"
                 aria-label="Open the menu"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen(true)}
@@ -111,16 +112,22 @@ export function AppShell() {
                 ref={navRef}
                 tabIndex={0}
                 onKeyDown={handleNavKeyDown}
-                className="hidden items-center overflow-x-auto text-sm font-medium outline-none md:flex focus-visible:ring-[3px] focus-visible:ring-ring/50 [scrollbar-width:thin]"
+                className="hidden items-center overflow-x-auto text-[11px] font-medium outline-none xl:flex min-[100rem]:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 [scrollbar-width:thin]"
               >
                 {NAV_ITEMS.map((item, index) => (
                   <Fragment key={item.to}>
-                    {index > 0 && <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />}
+                    {index > 0 && (
+                      <Separator
+                        orientation="vertical"
+                        className="mx-1 hidden shrink-0 data-[orientation=vertical]:h-4 min-[100rem]:block"
+                      />
+                    )}
                     <NavLink
                       to={item.to}
                       className={({ isActive }) =>
                         cn(
-                          'text-muted-foreground flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors',
+                          'text-muted-foreground flex shrink-0 flex-col items-center gap-1 rounded-md px-1.5 py-1.5 whitespace-nowrap transition-colors',
+                          'min-[100rem]:flex-row min-[100rem]:gap-1.5 min-[100rem]:px-2',
                           'hover:bg-accent hover:text-accent-foreground',
                           isActive && 'nav-link-active',
                         )
@@ -169,9 +176,9 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      {/* The menu of a small screen. */}
+      {/* The menu of a phone or a tablet. */}
       {menuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-40 xl:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
