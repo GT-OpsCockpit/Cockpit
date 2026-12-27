@@ -110,21 +110,21 @@ model Country {
 }
 
 model Client {
-  id               String    @id @default(cuid())
-  ref              String    @unique // CI/CC/CE{n}
+  id               String          @id @default(cuid())
+  ref              String          @unique // CI/CC/CE{n}
   clientType       ClientType
   contactFirstName String?
   contactLastName  String?
   company          String?
   acronym          String?
   refPoOther       String?
-  customerType     String?   // MICE / DMC / Private Jet Company / Airline… — see packages/shared customer-types
+  customerType     String? // MICE / DMC / Private Jet Company / Airline… — see packages/shared customer-types
   address          String?
   postalCode       String?
   city             String?
   countryCode      String?
   vatNumber        String?
-  email            String?   // normalized (trimmed+lowercased) by ClientsService before write; NOT unique — one client can have an account per country/entity sharing an address
+  email            String? // normalized (trimmed+lowercased) by ClientsService before write; NOT unique — one client can have an account per country/entity sharing an address
   /// Invoices only, never a booking email (docs/feature-requests/client-email-confirmation.md).
   accountingEmail  String?
   billing          Billing?
@@ -135,20 +135,22 @@ model Client {
   eventArea        String?
   eventStartDate   DateTime?
   eventEndDate     DateTime?
-  active           Boolean   @default(true)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  active           Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
   trips            Trip[]
   invoices         Invoice[]
   quotes           Quote[]
-  drivers          Driver[]       @relation("EventDrivers")
-  fleetVehicles    FleetVehicle[] @relation("EventFleetVehicles")
+  drivers          Driver[]        @relation("EventDrivers")
+  fleetVehicles    FleetVehicle[]  @relation("EventFleetVehicles")
   contacts         ClientContact[]
   passengers       Passenger[]
-  priceLists       PriceList[]    @relation("ClientPriceLists")
+  priceLists       PriceList[]     @relation("ClientPriceLists")
 }
 
-/** One of a client's points of contact (POC) -- "POC 1, POC 2..." in the UI, ordered by `order`. */
+/**
+ * One of a client's points of contact (POC) -- "POC 1, POC 2..." in the UI, ordered by `order`.
+ */
 model ClientContact {
   id        String   @id @default(cuid())
   clientId  String
@@ -195,6 +197,62 @@ model Driver {
   trips          Trip[]                @relation("AssignedDriver")
   partnerTrips   Trip[]                @relation("PartnerDriver")
   fleetReserved  FleetVehicle?         @relation("ReservedForDriver")
+  appOtpCodes    DriverOtpCode[]
+  appSessions    DriverSession[]
+  cancelledCards CancelledTripCard[]
+}
+
+/// Sign-in codes of the driver app (docs/feature-requests/driver-app-sign-in.md).
+/// Unlike staff OtpCode, a used-up code is expired rather than deleted, so the
+/// rows of the last hour also count how many codes a driver was sent.
+model DriverOtpCode {
+  id        String   @id @default(cuid())
+  driverId  String
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([driverId, createdAt])
+}
+
+/// A trip cancelled after it was sent to a driver or a partner: the card that
+/// still shows, marked Cancelled, in the driver app (pickup today or tomorrow,
+/// `driverId`) and on the partner's chauffeur link (`partnerKey`, what the link
+/// was signed with). Copied at cancellation time, since cancelling deletes the
+/// trip's steps and driver link, or the whole booking when free
+/// (docs/feature-requests/driver-app-sign-in.md).
+model CancelledTripCard {
+  id              String   @id @default(cuid())
+  driverId        String?
+  driver          Driver?  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  partnerKey      String?
+  ref             String
+  pickupAt        DateTime
+  timezone        String?
+  pickupLocation  String
+  dropoffLocation String?
+  passengerName   String
+  paxCount        Int?
+  vehicleTypeName String?
+  clientName      String
+  clientRef       String
+  cancelledAt     DateTime @default(now())
+
+  @@index([driverId, pickupAt])
+  @@index([ref])
+}
+
+/// A driver signed in on a phone; `id` is the random Bearer token the app keeps.
+model DriverSession {
+  id        String   @id
+  driverId  String
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([driverId])
 }
 
 /**
@@ -326,36 +384,36 @@ model PriceListEntry {
 }
 
 model FleetVehicle {
-  id             String                @id @default(cuid())
-  ref            String                @unique // F{n}
+  id             String               @id @default(cuid())
+  ref            String               @unique // F{n}
   categoryId     String
-  category       VehicleType           @relation(fields: [categoryId], references: [id])
-  regNbr         String                @unique
+  category       VehicleType          @relation(fields: [categoryId], references: [id])
+  regNbr         String               @unique
   make           String
   model          String
   yearOfBuild    Int
   fourWD         Boolean
   nbPax          Int
-  color          String                @default("Metallic Black")
+  color          String               @default("Metallic Black")
   acronym        String? // max 6 chars, validé en DTO
-  isLocal        Boolean               @default(true)
+  isLocal        Boolean              @default(true)
   countryCode    String?
   area           String?
   // Kept for now alongside `partnerId` below — see Driver.company's comment.
   partnerCompany String?
   // Set only for a partner's own vehicle; null for an in-house/local one.
   partnerId      String?
-  partner        Partner?              @relation(fields: [partnerId], references: [id])
-  driverId       String?               @unique
-  driver         Driver?               @relation("ReservedForDriver", fields: [driverId], references: [id])
-  eventsOnly     Boolean               @default(false)
+  partner        Partner?             @relation(fields: [partnerId], references: [id])
+  driverId       String?              @unique
+  driver         Driver?              @relation("ReservedForDriver", fields: [driverId], references: [id])
+  eventsOnly     Boolean              @default(false)
   eventCountry   String? // vehicle's own base country/area for event linking, distinct from the linked event Client's
   eventArea      String?
   eventClientId  String?
-  eventClient    Client?               @relation("EventFleetVehicles", fields: [eventClientId], references: [id])
-  active         Boolean               @default(true)
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
+  eventClient    Client?              @relation("EventFleetVehicles", fields: [eventClientId], references: [id])
+  active         Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
   unavailability FleetUnavailability?
   trips          Trip[]
 }
@@ -370,35 +428,35 @@ model FleetUnavailability {
 }
 
 model Trip {
-  id                    String           @id @default(cuid())
-  ref                   String           @unique // R-{clientRef}-{YY}-{seq}
-  countryCode           String?
-  area                  String?
-  timezone              String?
-  pickupAt              DateTime
-  pickupLocation        String
-  dropoffLocation       String?
-  service               Service
-  hours                 Float? // whole or half hours (2, 2.5, 3…)
-  instructions          String?
-  clientId              String
-  client                Client           @relation(fields: [clientId], references: [id])
-  passengerName         String
+  id                       String           @id @default(cuid())
+  ref                      String           @unique // R-{clientRef}-{YY}-{seq}
+  countryCode              String?
+  area                     String?
+  timezone                 String?
+  pickupAt                 DateTime
+  pickupLocation           String
+  dropoffLocation          String?
+  service                  Service
+  hours                    Float? // whole or half hours (2, 2.5, 3…)
+  instructions             String?
+  clientId                 String
+  client                   Client           @relation(fields: [clientId], references: [id])
+  passengerName            String
   /// What is stuck on the car, for the agency behind an Event client; null for any other client.
-  sticker               String?
-  pocName               String?
-  pocPhone              String?
+  sticker                  String?
+  pocName                  String?
+  pocPhone                 String?
   /// Email of the contact picked as POC: also gets the client emails. Null when none was picked.
-  pocEmail              String?
+  pocEmail                 String?
   /// WhatsApp updates to the on-site POC. Off unless the dispatcher ticks it
   /// (docs/feature-requests/client-email-confirmation.md).
-  tracking              Boolean          @default(false)
+  tracking                 Boolean          @default(false)
   /// Confirmation / update / cancellation emails to the client's POC email,
   /// with the secure tracking link below.
-  emailConfirmation     Boolean          @default(false)
+  emailConfirmation        Boolean          @default(false)
   /// Random token of the client tracking link (/track/<token>) — never
   /// derived from the guessable ref. Created with the first confirmation email.
-  clientTrackToken      String?          @unique
+  clientTrackToken         String?          @unique
   /// When the confirmation email went out: tells "send the confirmation"
   /// apart from "send an update".
   clientConfirmationSentAt DateTime?
@@ -406,65 +464,65 @@ model Trip {
   /// (15 min, 45 off a commercial flight, 30 off a private jet) — see
   /// trips/estimated-end.util.ts.
   /// Null when it can't be told (no drop-off, no Google answer).
-  estimatedEndAt        DateTime?
-  paxCount              Int?
-  vehicleTypeId         String?
-  vehicleType           VehicleType?     @relation(fields: [vehicleTypeId], references: [id])
-  fleetVehicleId        String?
-  fleetVehicle          FleetVehicle?    @relation(fields: [fleetVehicleId], references: [id])
-  priceEur              Decimal?
-  noVat                 Boolean               @default(false) // price is final, no VAT shown (CGI art. 259 A, 4°)
+  estimatedEndAt           DateTime?
+  paxCount                 Int?
+  vehicleTypeId            String?
+  vehicleType              VehicleType?     @relation(fields: [vehicleTypeId], references: [id])
+  fleetVehicleId           String?
+  fleetVehicle             FleetVehicle?    @relation(fields: [fleetVehicleId], references: [id])
+  priceEur                 Decimal?
+  noVat                    Boolean          @default(false) // price is final, no VAT shown (CGI art. 259 A, 4°)
   // priceEur is entered excluding VAT (HT). Bookings created before this switch keep false:
   // their priceEur is a VAT-included amount and is still read that way.
-  priceExVat            Boolean               @default(false)
-  partnerRateEur        Decimal?
+  priceExVat               Boolean          @default(false)
+  partnerRateEur           Decimal?
   /// The partner rate is quoted incl. VAT (gross) rather than excl. VAT (net). Older bookings were all announced "VAT Incl.".
-  partnerRateIncVat     Boolean          @default(true)
-  driverId              String?
-  driver                Driver?          @relation("AssignedDriver", fields: [driverId], references: [id])
-  billing               Billing?
-  flightNumber          String?
-  bufferTime            Int?
-  fboAddress            String?
-  tailNbr               String?
+  partnerRateIncVat        Boolean          @default(true)
+  driverId                 String?
+  driver                   Driver?          @relation("AssignedDriver", fields: [driverId], references: [id])
+  billing                  Billing?
+  flightNumber             String?
+  bufferTime               Int?
+  fboAddress               String?
+  tailNbr                  String?
   /// Name to write on the pickup sign (legacy `nameboard`) — distinct from
   /// nameboardUrl below, which is the optional attached file (a logo, or a
   /// photo of the board itself).
-  nameboard             String?
-  nameboardUrl          String? // fichier stocké (volume Docker), plus de base64 en mémoire
-  pickupIata            String?
-  dropoffIata           String?
+  nameboard                String?
+  nameboardUrl             String? // fichier stocké (volume Docker), plus de base64 en mémoire
+  pickupIata               String?
+  dropoffIata              String?
   /// The VIP Meet & Greet provider booked for this trip (an airport pickup or drop-off one is registered for).
-  vipProviderId         String?
+  vipProviderId            String?
   /// Number of bags, asked when a VIP Meet & Greet service is booked.
-  luggageCount          Int?
+  luggageCount             Int?
   /// The request went to the VIP Meet & Greet company (explicit send).
-  vipEmailSentAt        DateTime?
+  vipEmailSentAt           DateTime?
   /// The VIP company validated the service from the link in the email.
-  vipConfirmedAt        DateTime?
+  vipConfirmedAt           DateTime?
   /// Where the VIP company meets the passenger — typed on their validation page.
-  vipMeetingPoint       String?
+  vipMeetingPoint          String?
   /// The VIP company's contact number on the day — typed on their validation page.
-  vipContactPhone       String?
+  vipContactPhone          String?
   /// The body of the last assignment / update email sent to the partner, to highlight what changed in the next one.
-  partnerEmailBody      String?
+  partnerEmailBody         String?
   /// The VIP Meet & Greet retail price in EUR (provider's grid for the pax and bags, mark-up applied, converted at the rate of the day the booking was saved) — billed as its own invoice line.
-  vipPriceEur           Decimal?
+  vipPriceEur              Decimal?
   /// That amount includes VAT (the provider quotes incl. VAT, France only).
-  vipPriceIncVat        Boolean          @default(false)
+  vipPriceIncVat           Boolean          @default(false)
   /// VAT rate of that line: 0.20 for a provider in France, 0 elsewhere.
-  vipVatRate            Decimal?
-  vipProvider           VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
-  trainNumber           String?
-  trainObservation      String?
-  subContractor         Boolean          @default(false)
+  vipVatRate               Decimal?
+  vipProvider              VipProvider?     @relation(fields: [vipProviderId], references: [id], onDelete: SetNull)
+  trainNumber              String?
+  trainObservation         String?
+  subContractor            Boolean          @default(false)
   // Unchanged: still points at the Driver record standing in for the
   // sub-contracted partner (see Driver.company/partnerId). The email that
   // goes to the *partner company itself* (as opposed to this specific
   // partner driver) is resolved from `partner.partner` — i.e. whichever
   // real Partner this Driver is attached to — see resolvePartnerEmail.
-  partnerId             String?
-  partner               Driver?          @relation("PartnerDriver", fields: [partnerId], references: [id])
+  partnerId                String?
+  partner                  Driver?          @relation("PartnerDriver", fields: [partnerId], references: [id])
   // Set when this booking is farmed out straight to a Partner *company*,
   // with no specific driver of theirs picked yet (the "partenaire sans
   // driver" case) — mutually exclusive with partnerId above, which points at
@@ -473,30 +531,31 @@ model Trip {
   // own email is sent automatically as soon as the booking is saved against
   // them, since there is no separate "Dispatch" click for a company with
   // nobody named on file (see decideAssignment's `locked`).
-  directPartnerId       String?
-  directPartner         Partner?         @relation("DirectPartner", fields: [directPartnerId], references: [id])
-  dispatched            Boolean          @default(false)
-  invoiced              Boolean          @default(false)
-  assignmentCancelled   Boolean          @default(false)
-  assignmentCancelledAt DateTime?
+  directPartnerId          String?
+  directPartner            Partner?         @relation("DirectPartner", fields: [directPartnerId], references: [id])
+  dispatched               Boolean          @default(false)
+  invoiced                 Boolean          @default(false)
+  assignmentCancelled      Boolean          @default(false)
+  assignmentCancelledAt    DateTime?
   // Set when the sub-contracted partner declined the booking from their email
   // (the Decline button); cleared as soon as it is reassigned, edited or confirmed.
-  partnerDeclinedAt     DateTime?
+  partnerDeclinedAt        DateTime?
   // Who declined (their Driver or Partner ref): the partner is taken off the booking
   // when they decline, but their old email links must keep resolving to them.
-  partnerDeclinedRef    String?
+  partnerDeclinedRef       String?
   // The vehicle that was on the booking then (also taken off), kept only so the
   // signed links of that email still verify.
-  partnerDeclinedRegNbr String?
+  partnerDeclinedRegNbr    String?
   // The booking was edited after being sent to its sub-contracted partner: the
   // status reads "Updated - Send ?" until the updated email goes out.
-  partnerUpdatePending  Boolean          @default(false)
-  cancellationFee       CancellationFee?
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
-  steps                 TripStep[]
-  extras                TripExtra[]
-  invoiceLinks          InvoiceTrip[]
+  partnerUpdatePending     Boolean          @default(false)
+  cancellationFee          CancellationFee?
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+  steps                    TripStep[]
+  positions                DriverPosition[]
+  extras                   TripExtra[]
+  invoiceLinks             InvoiceTrip[]
 }
 
 /// An extra billed on top of a booking (waiting time, child seat…), as its own
@@ -538,8 +597,36 @@ model TripStep {
   trip       Trip         @relation(fields: [tripId], references: [id])
   step       TripStepKind
   occurredAt DateTime     @default(now())
+  /// Where the driver was when validating the step; both null = "No GPS"
+  /// (refused, no signal, or a step set by the dispatcher).
+  lat        Float?
+  lng        Float?
 
   @@unique([tripId, step])
+}
+
+enum PositionSource {
+  /// The driver app (in-house or partner driver signed in).
+  APP
+  /// The partner's chauffeur web page (tracking link).
+  LINK
+}
+
+/// A driver's position during a mission (docs/feature-requests/driver-gps-tracking.md):
+/// stored only inside the mission window, deleted after 30 days. A row with
+/// locationOff and no coordinates is the app reporting location turned off.
+model DriverPosition {
+  id          String         @id @default(cuid())
+  tripId      String
+  trip        Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  lat         Float?
+  lng         Float?
+  locationOff Boolean        @default(false)
+  source      PositionSource
+  at          DateTime       @default(now())
+
+  @@index([tripId, at])
+  @@index([at])
 }
 
 model Invoice {
@@ -586,7 +673,7 @@ model Quote {
 }
 
 model CompanyInfo {
-  id           Int      @id @default(1)
+  id           Int     @id @default(1)
   name         String?
   legalName    String?
   street1      String?
@@ -600,7 +687,7 @@ model CompanyInfo {
   ownerName    String?
   mobile       String?
   ownerEmail   String?
-  saved        Boolean  @default(false)
+  saved        Boolean @default(false)
 }
 
 model FxRateCache {
@@ -632,35 +719,37 @@ model RefCounter {
  * to call and what they charge; not tied to a booking. Every field is required.
  */
 model VipProvider {
-  id          String            @id @default(cuid())
-  name        String
-  email       String
-  phone       String
-  countryCode String
+  id               String            @id @default(cuid())
+  name             String
+  email            String
+  phone            String
+  countryCode      String
   /// Rates quoted incl. VAT (TTC) rather than excl. VAT (HT) — only for a provider in France.
-  pricesIncludeVat Boolean         @default(false)
-  rates       VipProviderRate[]
-  trips       Trip[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  pricesIncludeVat Boolean           @default(false)
+  rates            VipProviderRate[]
+  trips            Trip[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   @@index([countryCode])
 }
 
-/** One airport served by a provider, with its rates (net of VAT, in the country's currency). */
+/**
+ * One airport served by a provider, with its rates (net of VAT, in the country's currency).
+ */
 model VipProviderRate {
-  id               String      @id @default(cuid())
-  providerId       String
-  provider         VipProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  airportIata      String      // upper case: "CDG"
-  baseRate         Float       // base service, HT
-  paxIncluded      Int         // passengers covered by the base rate
-  luggageIncluded  Int         // luggage pieces covered by the base rate
-  extraPaxRate     Float       // per extra passenger, HT
-  extraLuggageRate Float       // per extra luggage piece, HT
-  markUpPercent    Int         // 5 to 50, in steps of 5
+  id                        String      @id @default(cuid())
+  providerId                String
+  provider                  VipProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  airportIata               String // upper case: "CDG"
+  baseRate                  Float // base service, HT
+  paxIncluded               Int // passengers covered by the base rate
+  luggageIncluded           Int // luggage pieces covered by the base rate
+  extraPaxRate              Float // per extra passenger, HT
+  extraLuggageRate          Float // per extra luggage piece, HT
+  markUpPercent             Int // 5 to 50, in steps of 5
   /// The departures (service ending at the airport) cost the same as the arrivals above.
-  sameForDepartures Boolean    @default(true)
+  sameForDepartures         Boolean     @default(true)
   /// The departures' own grid — only when sameForDepartures is false.
   departureBaseRate         Float?
   departurePaxIncluded      Int?

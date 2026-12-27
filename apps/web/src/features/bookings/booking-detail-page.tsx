@@ -14,6 +14,7 @@ import { BookingEditDialog } from './booking-edit-dialog'
 import { DispatchConfirmDialog } from './dispatch-confirm-dialog'
 import { NameboardUploadDialog } from './nameboard-upload-dialog'
 import { StatusBadge } from './status-badge'
+import { TripTrail } from '@/features/live-map/trip-trail'
 import { StepTimeline } from './step-timeline'
 import { PickupTime } from './pickup-time'
 import { clientAccountLabel, fleetVehicleLabel, tripDriverName } from './trip-display'
@@ -160,6 +161,8 @@ function Detail({
         <h2 className="border-b px-4 py-2 text-sm font-semibold">Progress</h2>
         <StepTimeline trip={trip} className="max-w-md px-4 py-3 text-sm" />
       </section>
+
+      <TripTrail trip={trip} />
 
       <Section title="Customer">
         <Row label="Account">

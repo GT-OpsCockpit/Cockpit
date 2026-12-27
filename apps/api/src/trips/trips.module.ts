@@ -15,6 +15,8 @@ import {
 } from './partner-links.controller';
 import { MailerModule } from '../common/mailer/mailer.module';
 import { ClientTrackController } from './client-track.controller';
+import { DriverPositionsService } from './driver-positions.service';
+import { LiveMapController } from './live-map.controller';
 
 @Module({
   imports: [
@@ -32,7 +34,9 @@ import { ClientTrackController } from './client-track.controller';
     VipLinksController,
     ChauffeurTrackingController,
     ClientTrackController,
+    LiveMapController,
   ],
-  providers: [TripsService, TripRefService],
+  providers: [TripsService, TripRefService, DriverPositionsService],
+  exports: [TripsService],
 })
 export class TripsModule {}

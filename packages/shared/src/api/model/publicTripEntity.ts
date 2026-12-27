@@ -14,6 +14,14 @@ export interface PublicTripEntity {
      * @nullable
      */
   travel: TravelInfoEntity | null;
+  /**
+     * Driver view only: when the app sends the driver's position for this trip
+     * (once accepted) — docs/feature-requests/driver-gps-tracking.md.
+     * @nullable
+     */
+  trackingFrom: string | null;
+  /** @nullable */
+  trackingUntil: string | null;
   ref: string;
   tracking: boolean;
   assignmentCancelled: boolean;
@@ -43,5 +51,17 @@ export interface PublicTripEntity {
   vehicleTypeName: string | null;
   /** @nullable */
   instructions: string | null;
+  /** @nullable */
+  pickupIata: string | null;
+  /** @nullable */
+  flightNumber: string | null;
+  /** @nullable */
+  tailNbr: string | null;
+  /** @nullable */
+  trainNumber: string | null;
+  /** @nullable */
+  nameboard: string | null;
+  /** @nullable */
+  nameboardUrl: string | null;
   steps: TripStepEntity[];
 }

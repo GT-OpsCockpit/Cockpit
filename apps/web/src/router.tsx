@@ -10,6 +10,7 @@ import { PassengersPage } from '@/features/passengers/passengers-page'
 import { DriversPage } from '@/features/drivers/drivers-page'
 import { VehiclesPage } from '@/features/fleet/vehicles-page'
 import { PlanningPage } from '@/features/planning/planning-page'
+import { LiveMapPage } from '@/features/live-map/live-map-page'
 import { EventsPage } from '@/features/events/events-page'
 import { InvoicingPage } from '@/features/invoicing/invoicing-page'
 import { QuotesPage } from '@/features/quotes/quotes-page'
@@ -67,6 +68,7 @@ export const router = createBrowserRouter([
       { path: 'drivers', element: <DriversPage /> },
       { path: 'vehicles', element: <VehiclesPage /> },
       { path: 'planning', element: <PlanningPage /> },
+      { path: 'live-map', element: <LiveMapPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'quotes', element: <QuotesPage /> },
       { path: 'invoicing', element: <InvoicingPage /> },
