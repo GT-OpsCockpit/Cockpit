@@ -12,9 +12,9 @@ export class TravelInfoEntity {
 }
 
 /**
- * Redacted projection served over the unauthenticated ref links
- * (/driver/:ref, /track/:ref) — unlike TripEntity, this one is reachable
- * without a session, so it never carries price/VAT/billing or the full
+ * Redacted projection served to a trip's signed-in driver (/driver/:ref, the
+ * driver app) and, with less in it, over the client's link (/track/:token) —
+ * unlike TripEntity, this one leaves the dispatch team, so it never carries price/VAT/billing or the full
  * client/driver records, only what the legacy's own public pages exposed
  * (see chauffeur.html/dashboard.html). `pocName`/`pocPhone`/`instructions`
  * and the flight/train/nameboard details are only populated for the driver

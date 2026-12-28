@@ -7,8 +7,8 @@ interface TripChangedEvent {
 }
 
 /**
- * Public counterpart to bookings/use-trip-events.ts, for the unauthenticated
- * /driver/:ref and /track/:ref pages: same SSE stream (now @Public(), see
+ * Public counterpart to bookings/use-trip-events.ts, for the /driver/:ref and
+ * /track/:token pages, which have no staff session: same SSE stream (now @Public(), see
  * apps/api/src/realtime/realtime.controller.ts), but scoped to a single ref
  * client-side and refetching the one query these pages hold instead of
  * invalidating the dispatcher's trip list.

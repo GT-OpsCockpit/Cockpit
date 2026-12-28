@@ -174,7 +174,6 @@ export * from './tripFleetVehicleEntity';
 export * from './tripsControllerFilterValuesCategory';
 export * from './tripsControllerFilterValuesField';
 export * from './tripsControllerFilterValuesParams';
-export * from './tripsControllerGetPublicParams';
 export * from './tripsControllerListCategory';
 export * from './tripsControllerListParams';
 export * from './tripsControllerListPeriod';

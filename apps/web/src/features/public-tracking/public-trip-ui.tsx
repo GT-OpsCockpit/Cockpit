@@ -7,7 +7,7 @@ import type { TravelInfoEntity } from '@cockpit/shared/api'
 import cockpitPhoto from '@cockpit/shared/brand/cockpit-photo.jpg'
 import { BrandLogo } from '@/components/brand-logo'
 
-/** Shared mobile-card shell for /driver/:ref and /track/:token — no auth, no app nav. */
+/** Shared mobile-card shell for /driver/:ref and /track/:token — no staff session, no app nav. */
 export function PublicPageShell({ children }: { children: ReactNode }) {
   return (
     <div className="bg-muted flex min-h-svh justify-center px-4 py-6">

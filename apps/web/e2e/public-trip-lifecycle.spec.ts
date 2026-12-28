@@ -1,32 +1,29 @@
 import { expect, test } from '@playwright/test'
 import { API_BASE_URL } from './config'
+import { createDriver } from './driver-session'
 import { clientTrackToken } from './client-track-token'
 
 /**
  * /driver/:ref and /track/:token (ex-chauffeur.html/dashboard.html) are the
- * only two authenticated-app-free pages in Cockpit v2 — reachable with just
- * a ref (driver) or the secret token emailed with the booking confirmation
- * (client, see docs/feature-requests/client-email-confirmation.md), no login. That makes the redacted public projection
+ * only two pages outside the dispatch team's app: the driver signs in with
+ * their own email and code (docs/feature-requests/driver-app-sign-in.md), the
+ * client holds the secret token emailed with the booking confirmation
+ * (docs/feature-requests/client-email-confirmation.md). That makes the redacted public projection
  * (PublicTripEntity, see apps/api/src/trips/public-trip.mapper.ts) the whole
  * ballgame: unlike every other trip read in this app, this one must never
  * put price/VAT/the raw client-driver records on the wire. This spec proves
- * both pages work for a genuinely cookie-less visitor (clears the admin
- * session before navigating to either) and that the network response behind
+ * both pages work without a staff session (clears the admin's before
+ * navigating to either) and that the network response behind
  * each page never carries the redacted fields, not just that the UI doesn't
  * render them.
  */
 test.describe('Public driver/track pages', () => {
-  test('driver steps through the trip without a session; track mirrors it live via SSE; neither leaks price/PII', async ({
+  test('a driver signs in and steps through their trip; track mirrors it live via SSE; neither leaks price/PII', async ({
     page,
     context,
     request,
   }) => {
-    const driversResponse = await request.get(`${API_BASE_URL}/api/drivers?search=Julien`)
-    expect(driversResponse.ok()).toBe(true)
-    const drivers = (await driversResponse.json()) as { data: { ref: string; firstName: string | null }[] }
-    const julien = drivers.data.find((d) => d.firstName === 'Julien')
-    if (!julien) throw new Error('Expected the "Julien Petit" seed driver (seedFixtures()) to exist.')
-
+    const driver = await createDriver(request)
     const stamp = Date.now()
     // The tracking link goes to the customer's main email: to keep Marc
     // Dubois's out of it, this booking is made for a customer of its own.
@@ -51,7 +48,7 @@ test.describe('Public driver/track pages', () => {
         dropoffLocation: 'Cannes',
         service: 'TSF',
         clientRef: trackClient.ref,
-        driverRef: julien.ref,
+        driverRef: driver.ref,
         passengerName: `Public Page E2E ${stamp}`,
         pocName: 'Sophie Durand',
         pocPhone: '+33611112222',
@@ -69,18 +66,27 @@ test.describe('Public driver/track pages', () => {
     // No SMTP here: the email itself fails (and says so), the link exists.
     const token = await clientTrackToken(ref)
 
-    // The whole point of these two pages: a visitor with no session cookie
+    // The whole point of these two pages: someone with no staff session
     // at all must still be able to use them.
     await context.clearCookies()
 
     // --- /driver/:ref ---
+    // Not signed in: the sign-in, and nothing of the trip.
+    await page.goto(`/driver/${ref}`)
+    await expect(page.getByRole('heading', { name: 'Driver sign-in' })).toBeVisible()
+    await expect(page.getByText(`Public Page E2E ${stamp}`)).toHaveCount(0)
+    await page.getByLabel('Email').fill('nobody@example.test')
+    await page.getByRole('button', { name: 'Send me a code' }).click()
+    await expect(page.getByText('No active driver with this email address. Contact dispatch.')).toBeVisible()
+    await page.getByLabel('Email').fill(driver.email)
+    await page.getByRole('button', { name: 'Send me a code' }).click()
     // Matched on res.ok(): DriverPage overrides the app-wide retry: false
     // (see driver-page.tsx) for exactly this kind of transient hiccup, so
     // capture the response the page itself ends up rendering from, not
     // necessarily the very first one.
     const [driverViewResponse] = await Promise.all([
-      page.waitForResponse((res) => res.url().includes(`/api/trips/${ref}?viewer=driver`) && res.ok()),
-      page.goto(`/driver/${ref}`),
+      page.waitForResponse((res) => res.url().includes(`/api/driver-app/trips/${ref}`) && res.ok()),
+      page.getByRole('button', { name: 'Verify' }).click(),
     ])
     const driverViewBody = (await driverViewResponse.json()) as Record<string, unknown>
     expect(driverViewBody.priceEur).toBeUndefined()
@@ -97,7 +103,7 @@ test.describe('Public driver/track pages', () => {
     await expect(brand.getByRole('img', { name: 'GT-Ops' })).toBeVisible()
     await expect(brand).toHaveCSS('background-color', 'rgb(77, 77, 88)')
 
-    await expect(page.getByRole('heading', { name: 'Hello Julien Petit' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: `Hello ${driver.name}` })).toBeVisible()
     // The flight under the pickup time (travel-info-on-tracking-links.md).
     await expect(page.getByRole('group', { name: '✈ Arrival · Flight' })).toContainText('NCE · AF 7700')
     await expect(page.getByText('Sent to driver')).toBeVisible()
@@ -137,6 +143,12 @@ test.describe('Public driver/track pages', () => {
     await trackPage.goto(`/track/${ref}`)
     await expect(trackPage.getByText('This tracking link is not valid.')).toBeVisible()
     await page.goto('/driver/NOT-A-REAL-REF')
-    await expect(page.getByText('Trip not found for ref NOT-A-REAL-REF.')).toBeVisible()
+    await expect(page.getByText('Trip NOT-A-REAL-REF is not assigned to you.')).toBeVisible()
+
+    // --- signing out closes the link on this phone ---
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('heading', { name: 'Driver sign-in' })).toBeVisible()
+    await page.goto(`/driver/${ref}`)
+    await expect(page.getByRole('heading', { name: 'Driver sign-in' })).toBeVisible()
   })
 })

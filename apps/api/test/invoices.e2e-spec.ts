@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createTestApp } from './utils/test-app';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
+import { recordStep } from './utils/driver-session';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 interface ClientBody {
@@ -275,10 +276,7 @@ describe('Invoices (e2e)', () => {
     const pending = await createTrip(client, 50);
     const unfinished = await createTrip(client, 70);
     // Billable only once the job is finished.
-    await request(server())
-      .post(`/api/trips/${pending.ref}/notify`)
-      .send({ step: 'DROPPED' })
-      .expect(201);
+    await recordStep(prisma, pending.ref, 'DROPPED');
     await request(server())
       .post('/api/invoices')
       .set('Cookie', cookie)
@@ -331,16 +329,10 @@ describe('Invoices (e2e)', () => {
       ).map((t) => t.ref);
 
     // Its pickup (BASE_TRIP) is long past, and it is in progress.
-    await request(server())
-      .post(`/api/trips/${job.ref}/notify`)
-      .send({ step: 'ARRIVED' })
-      .expect(201);
+    await recordStep(prisma, job.ref, 'ARRIVED');
     expect(await unbilled()).not.toContain(job.ref);
 
-    await request(server())
-      .post(`/api/trips/${job.ref}/notify`)
-      .send({ step: 'DROPPED' })
-      .expect(201);
+    await recordStep(prisma, job.ref, 'DROPPED');
     expect(await unbilled()).toContain(job.ref);
   });
 

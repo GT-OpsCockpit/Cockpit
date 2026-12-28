@@ -49,7 +49,7 @@ export const router = createBrowserRouter([
     element: <LoginPage />,
     loader: redirectIfAuthenticated,
   },
-  // Public, no session required — same as the legacy's chauffeur.html/dashboard.html.
+  // No staff session: the driver signs in on the page itself.
   { path: '/driver/:ref', element: <DriverPage /> },
   // The client link carries a random token, never the guessable ref.
   { path: '/track/:token', element: <TrackPage /> },

@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { loginAs } from './utils/auth';
+import { recordStep } from './utils/driver-session';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { createTestApp } from './utils/test-app';
 
@@ -149,10 +150,7 @@ describe('Booking extras (e2e)', () => {
   it('asks the admin’s password to change an extra or a payout once the trip is completed', async () => {
     const created = await create({ extras: [WAITING] }).expect(201);
     const { ref } = created.body as TripBody;
-    await request(server())
-      .post(`/api/trips/${ref}/notify`)
-      .send({ step: 'DROPPED' })
-      .expect(201);
+    await recordStep(prisma, ref, 'DROPPED');
 
     await put(ref, { extras: [WAITING] }).expect(200);
     const changed = { extras: [{ ...WAITING, payout: WAITING }] };

@@ -10,4 +10,6 @@ export interface DriverVerifyDto {
   email: string;
   /** @pattern ^\d{6}$ */
   code: string;
+  /** Signing in on the web link (/driver/:ref) rather than in the app, which sends positions. */
+  viaLink?: boolean;
 }

@@ -23,7 +23,8 @@ interface MissionTrip {
 
 const ASSIGNEE_INCLUDE = (now: Date) => ({
   appSessions: {
-    where: { expiresAt: { gt: now } },
+    // A driver signed in on their web link sends no position: no alert for them.
+    where: { expiresAt: { gt: now }, viaLink: false },
     select: { id: true },
     take: 1,
   },

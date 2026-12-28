@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -20,10 +21,7 @@ import {
   CancelAssignmentResponseEntity,
   TripActionResponseEntity,
 } from './dto/trip.entity';
-import {
-  PublicTripEntity,
-  PublicTripActionResponseEntity,
-} from './dto/public-trip.entity';
+import { PublicTripActionResponseEntity } from './dto/public-trip.entity';
 import { CreateTripDto } from './dto/create-trip.dto';
 import { UpdateTripDto } from './dto/update-trip.dto';
 import { AssignTripDto } from './dto/assign-trip.dto';
@@ -40,6 +38,11 @@ import { Public } from '../common/decorators/public.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
+import {
+  CurrentDriver,
+  DriverSessionGuard,
+} from '../driver-app/driver-session.guard';
+import type { AuthenticatedDriver } from '../driver-app/driver-session.guard';
 import {
   nameboardMulterOptions,
   type UploadedNameboard,
@@ -63,21 +66,11 @@ export class TripsController {
     return this.tripsService.list(query);
   }
 
-  // Declared before ':ref', which is public and would otherwise answer for it.
   @Get('filter-values')
   filterValues(
     @Query() query: TripFilterValuesQueryDto,
   ): Promise<TripFilterValuesEntity> {
     return this.tripsService.filterValues(query);
-  }
-
-  @Public()
-  @Get(':ref')
-  getPublic(
-    @Param('ref') ref: string,
-    @Query('viewer') viewer?: string,
-  ): Promise<PublicTripEntity> {
-    return this.tripsService.getPublic(ref, viewer === 'driver');
   }
 
   @Post()
@@ -174,13 +167,16 @@ export class TripsController {
     return this.tripsService.completeSubcontract(ref, dto.password, user);
   }
 
+  /** A step validated by the trip's driver, from the app or their link. */
   @Public()
+  @UseGuards(DriverSessionGuard)
   @Post(':ref/notify')
   notify(
+    @CurrentDriver() driver: AuthenticatedDriver,
     @Param('ref') ref: string,
     @Body() dto: NotifyStepDto,
   ): Promise<PublicTripActionResponseEntity> {
-    return this.tripsService.notify(ref, dto.step, dto);
+    return this.tripsService.notifyAsDriver(driver.id, ref, dto.step, dto);
   }
 
   /** The driver's trail during the mission (positions kept 30 days). */

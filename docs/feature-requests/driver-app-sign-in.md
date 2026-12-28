@@ -4,6 +4,8 @@ Status: **Validated** by Julien on 2026-12-14 (plan answered "ok"; colours of th
 
 **Revised 2026-12-15** by Julien after the first version: 3 tries and 3 codes an hour (instead of 5), and cancelled trips of today and tomorrow shown in the list, greyed out and not openable. The same day, for partners (section 6): the partner's chauffeur link gets the "On the way" step and a red "Cancelled" banner, and the partner email marks the job Sent. The sections below are up to date with it.
 
+**Revised 2026-12-28** by Julien: the driver link `/driver/:ref` is tied to the driver's sign-in too (section 7). The public trip and step endpoints are closed.
+
 The iPhone/Android app lives in its own repository (`GT-OpsCockpit/Cockpit-Driver`, folder `~/Cockpit Driver`). It already exists and runs against a demo server (`mock/server.mjs`). This feature adds to Cockpit the API that the app calls, so the app can run against real data.
 
 ## 1. Problem
@@ -38,7 +40,7 @@ The iPhone/Android app lives in its own repository (`GT-OpsCockpit/Cockpit-Drive
 **Out of scope**
 - Android build, push notifications, live GPS, App Store / TestFlight publication (needs the paid Apple Developer account).
 - Any change to Cockpit's screens.
-- The WhatsApp driver link `/driver/:ref` and the public `/api/trips/:ref`, `/api/trips/:ref/notify` keep working unchanged in parallel. Closing them is a later decision, once all drivers use the app.
+- ~~The WhatsApp driver link `/driver/:ref` and the public `/api/trips/:ref`, `/api/trips/:ref/notify` keep working unchanged in parallel.~~ Closed on 2026-12-28: see section 7.
 
 ## 4. Decisions
 
@@ -67,9 +69,21 @@ Partners don't all use the app, and Julien doesn't want to register every partne
 - **Cancelled** (free or paid): the link shows the trip under a **red "Cancelled" banner**, with no buttons. The card is the copy kept at cancellation (section 3), found by the ref and the key the link was signed with; it is cleaned up two days after the pickup, after which the link reads "no longer valid".
 - **Partner's driver registered in Cockpit**: sending the partner email (assigned or updated) marks the job **Sent**, so that driver also gets the mission in the app; otherwise only the link. Before, an assignment email left the status to be set by hand (an update email already marked it Sent).
 
+## 7. The driver link (`/driver/:ref`), since 2026-12-28
+
+Julien: "it will be tied to the driver's login, and only the assigned and active driver will have access."
+
+- Opening the link asks for the **same email and code as the app**, then shows the trip. The phone stays signed in for 90 days, so the next links open directly; "Sign out" is at the bottom of the page.
+- Only the trip's **assigned, active** driver (in-house, or a partner's registered driver) sees it or validates a step. Someone else's, a cancelled or an unknown trip all give the same "not assigned to you" message. Deactivating or reassigning cuts access at once.
+- API: `GET /api/driver-app/trips/:ref` (new, Bearer token) replaces the public `GET /api/trips/:ref`, which is **removed**. `POST /api/trips/:ref/notify` keeps its address (the app already sends its token there) but now needs the driver's token.
+- A sign-in on the link is marked (`DriverSession.viaLink`): the page sends no position, so the Live map keeps such a driver grey, with no "no position" alert.
+- A driver with no email on file cannot open their link: the email must be added in Drivers first.
+- Unchanged: the partner's signed "Chauffeur booking status tracking" link (section 6) and the client's `/track/:token`, neither of which needs an account.
+
 ## 5. Tests
 
 - API e2e (`apps/api/test/driver-app.e2e-spec.ts`): sign-in happy path; unknown / inactive email; wrong code, 3 tries; code request limit of 3; trips list shows only sent, own, non-cancelled trips without price fields and stamps Received; a partner's driver sees their sub-contracted trip; cancelled trips (free and paid) of today and tomorrow come back as cards, not those of later days nor those never sent; access cut after deactivation and after reassignment; logout; staff session cookie does not open driver routes and the driver token does not open staff routes.
+- API e2e (`trips.e2e-spec.ts`, "the driver link"): refused without signing in, to a staff session, to another driver, after deactivation and after reassignment, for reading as for steps. Web e2e (`public-trip-lifecycle.spec.ts`): sign-in, steps, a trip that is not theirs, sign-out.
 - Unit (`public-trip.mapper.spec.ts`): the new flight/nameboard fields only in the driver view.
 - API e2e (`apps/api/test/partner-chauffeur-link.e2e-spec.ts`): the five steps, On the way included; the red Cancelled banner after a paid or free cancellation, and no step accepted; "no longer valid" after reassignment; the partner email marks the job Sent and puts it in a registered partner driver's app.
 - App: a cancelled card shows "Cancelled" and opens nothing (checked in the simulator).

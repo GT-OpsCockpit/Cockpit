@@ -85,7 +85,11 @@ export class DriverAuthService {
     );
   }
 
-  async verify(email: string, code: string): Promise<DriverSignInEntity> {
+  async verify(
+    email: string,
+    code: string,
+    viaLink = false,
+  ): Promise<DriverSignInEntity> {
     const driver = await this.findDriver(email);
     if (!driver) throw new UnauthorizedException('Invalid code');
 
@@ -115,6 +119,7 @@ export class DriverAuthService {
       data: {
         id: randomBytes(32).toString('base64url'),
         driverId: driver.id,
+        viaLink,
         expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       },
     });

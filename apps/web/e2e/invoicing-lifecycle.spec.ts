@@ -1,5 +1,6 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
+import { completeTrip } from './driver-session'
 import { createdTripRef, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
 
 /**
@@ -44,12 +45,6 @@ async function selectFromDropdown(page: Page, scope: Locator, name: string, opti
   await page.getByRole('option', { name: optionText, exact: true }).click()
 }
 
-/** A booking is billable only once finished: records the driver's last step. */
-async function finishTrip(request: APIRequestContext, ref: string) {
-  const res = await request.post(`${API_BASE_URL}/api/trips/${ref}/notify`, { data: { step: 'DROPPED' } })
-  expect(res.ok()).toBe(true)
-}
-
 test.describe('Invoicing — Customer tab lifecycle', () => {
   test.beforeEach(async ({ page }) => stubGeocoder(page))
 
@@ -89,7 +84,7 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
 
     await form.getByRole('button', { name: 'Create', exact: true }).click()
     const tripRef = await createdTripRef(page, form, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
-    await finishTrip(request, tripRef)
+    await completeTrip(request, tripRef)
 
     // --- Invoicing: select the fresh client, widen dates to cover any pickup date ---
     await page.goto('/invoicing')
@@ -219,7 +214,7 @@ test.describe('Invoicing — Events mode', () => {
     await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
 
     const tripRef = await createdTripRef(page, bookingDialog, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
-    await finishTrip(request, tripRef)
+    await completeTrip(request, tripRef)
 
     // --- Invoicing, Events mode: the booking has to be listed as pending ---
     await page.goto('/invoicing')

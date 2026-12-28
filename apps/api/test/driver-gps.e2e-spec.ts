@@ -122,8 +122,14 @@ describe('Driver GPS (e2e)', () => {
     return { ref, token: (verified.body as { token: string }).token };
   }
 
-  const step = (ref: string, body: Record<string, unknown>) =>
-    request(server()).post(`/api/trips/${ref}/notify`).send(body);
+  const step = (
+    { ref, token }: { ref: string; token: string },
+    body: Record<string, unknown>,
+  ) =>
+    request(server())
+      .post(`/api/trips/${ref}/notify`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
 
   const sendPosition = (
     ref: string,
@@ -135,17 +141,8 @@ describe('Driver GPS (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send(body);
 
-  const staffSteps = async (ref: string) => {
-    const res = await request(server())
-      .get(`/api/trips/${ref}`)
-      .set('Cookie', cookie)
-      .expect(200);
-    return (
-      res.body as {
-        steps: { step: string; lat: number | null; lng: number | null }[];
-      }
-    ).steps;
-  };
+  const staffSteps = (ref: string) =>
+    prisma.tripStep.findMany({ where: { trip: { ref } } });
 
   const liveMap = async () =>
     (
@@ -164,9 +161,9 @@ describe('Driver GPS (e2e)', () => {
     ).body as { lat: number; lng: number; at: string }[];
 
   it('keeps the position sent with a step, and records a step without one as No GPS', async () => {
-    const { ref } = await appTrip();
-    await step(ref, { step: 'ACCEPTED', ...NICE }).expect(201);
-    await step(ref, { step: 'ENROUTE' }).expect(201);
+    const { ref, token } = await appTrip();
+    await step({ ref, token }, { step: 'ACCEPTED', ...NICE }).expect(201);
+    await step({ ref, token }, { step: 'ENROUTE' }).expect(201);
 
     const steps = await staffSteps(ref);
     expect(steps.find((s) => s.step === 'ACCEPTED')).toMatchObject(NICE);
@@ -174,7 +171,9 @@ describe('Driver GPS (e2e)', () => {
       lat: null,
       lng: null,
     });
-    await step(ref, { step: 'ARRIVED', lat: 200, lng: 7 }).expect(400);
+    await step({ ref, token }, { step: 'ARRIVED', lat: 200, lng: 7 }).expect(
+      400,
+    );
   });
 
   it('stores app positions only during the mission: accepted, from 2 h before pickup, until Job completed', async () => {
@@ -182,19 +181,19 @@ describe('Driver GPS (e2e)', () => {
     const before = await sendPosition(ref, token, NICE).expect(201);
     expect(before.body).toEqual({ tracking: false });
 
-    await step(ref, { step: 'ACCEPTED' }).expect(201);
+    await step({ ref, token }, { step: 'ACCEPTED' }).expect(201);
     const during = await sendPosition(ref, token, NICE).expect(201);
     expect(during.body).toEqual({ tracking: true });
     expect(await trail(ref)).toEqual([expect.objectContaining(NICE)]);
 
-    await step(ref, { step: 'DROPPED' }).expect(201);
+    await step({ ref, token }, { step: 'DROPPED' }).expect(201);
     const after = await sendPosition(ref, token, MONACO).expect(201);
     expect(after.body).toEqual({ tracking: false });
     expect(await trail(ref)).toHaveLength(1);
 
     // Accepted the evening before: nothing until 2 h before pickup.
     const later = await appTrip(5 * HOUR, 'marc.lambert@example.com');
-    await step(later.ref, { step: 'ACCEPTED' }).expect(201);
+    await step(later, { step: 'ACCEPTED' }).expect(201);
     const early = await sendPosition(later.ref, later.token, NICE).expect(201);
     expect(early.body).toEqual({ tracking: false });
     expect(await trail(later.ref)).toEqual([]);
@@ -203,7 +202,7 @@ describe('Driver GPS (e2e)', () => {
   it("refuses a position for another driver's trip, or without a session", async () => {
     const mine = await appTrip();
     const other = await appTrip(HOUR, 'marc.lambert@example.com');
-    await step(other.ref, { step: 'ACCEPTED' }).expect(201);
+    await step(other, { step: 'ACCEPTED' }).expect(201);
     await sendPosition(other.ref, mine.token, NICE).expect(404);
     await request(server())
       .post(`/api/driver-app/trips/${other.ref}/position`)
@@ -233,10 +232,10 @@ describe('Driver GPS (e2e)', () => {
     // Sent but not accepted, and accepted too early: not on a mission.
     const notAccepted = await appTrip(HOUR, 'marc.lambert@example.com');
     const tooEarly = await appTrip(5 * HOUR, 'sophie.martin@example.com');
-    await step(tooEarly.ref, { step: 'ACCEPTED' }).expect(201);
+    await step(tooEarly, { step: 'ACCEPTED' }).expect(201);
     expect(await liveMap()).toEqual([]);
 
-    await step(ref, { step: 'ACCEPTED' }).expect(201);
+    await step({ ref, token }, { step: 'ACCEPTED' }).expect(201);
     await sendPosition(ref, token, NICE).expect(201);
     let [entry] = await liveMap();
     expect(entry).toMatchObject({
@@ -293,6 +292,18 @@ describe('Driver GPS (e2e)', () => {
     expect((await liveMap())[0].state).toBe('LINK');
   });
 
+  it('raises no position alert for a driver signed in on their web link only', async () => {
+    const { ref, token } = await appTrip();
+    await step({ ref, token }, { step: 'ACCEPTED' }).expect(201);
+    await prisma.tripStep.updateMany({
+      data: { occurredAt: new Date(Date.now() - 11 * MIN) },
+    });
+    expect((await liveMap())[0]).toMatchObject({ mode: 'APP', state: 'STALE' });
+
+    await prisma.driverSession.updateMany({ data: { viaLink: true } });
+    expect((await liveMap())[0]).toMatchObject({ mode: 'LINK', state: 'LINK' });
+  });
+
   it('ignores a partner page position outside the mission window, without breaking the page', async () => {
     const partnerRef = await createDriver('partner.driver@example.com');
     const ref = await createTrip(
@@ -313,7 +324,7 @@ describe('Driver GPS (e2e)', () => {
 
   it('deletes the trail after 30 days but keeps the step points', async () => {
     const { ref, token } = await appTrip();
-    await step(ref, { step: 'ACCEPTED', ...NICE }).expect(201);
+    await step({ ref, token }, { step: 'ACCEPTED', ...NICE }).expect(201);
     const trip = await prisma.trip.findUniqueOrThrow({ where: { ref } });
     await prisma.driverPosition.create({
       data: {
