@@ -13,6 +13,9 @@ for (const width of [390, 767, 1455, 1470, 1600, 1920]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/bookings')
     await expect(page.getByRole('heading', { level: 1, name: 'Bookings' })).toBeVisible()
+    // 1455 is what the page is left with: where the scrollbar does take room (CI), it is not counted twice.
+    const scrollbar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth)
+    if (width === 1455) await page.setViewportSize({ width: width + scrollbar, height: 800 })
     const burger = page.getByRole('button', { name: 'Open the menu' })
     if (await burger.isVisible()) await burger.click()
 
