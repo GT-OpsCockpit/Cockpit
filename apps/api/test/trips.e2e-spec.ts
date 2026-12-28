@@ -4,6 +4,7 @@ import { createTestApp } from './utils/test-app';
 import { driverPayload } from './utils/driver-payload';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
+import { driverBearer } from './utils/driver-session';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
 
@@ -270,9 +271,10 @@ describe('Trips (e2e)', () => {
     expect(whatsapp.sent).toHaveLength(2);
     expect(whatsapp.sent[1].phone).toBe('+33622222222'); // to the driver, not the POC
 
-    // Public driver page opening the link auto-stamps "received".
+    // The driver opening their link auto-stamps "received".
     const publicView = await request(server())
-      .get(`/api/trips/${ref}?viewer=driver`)
+      .get(`/api/driver-app/trips/${ref}`)
+      .set('Authorization', await driverBearer(prisma, driver.ref))
       .expect(200);
     expect((publicView.body as TripBody).steps.map((s) => s.step)).toEqual(
       expect.arrayContaining(['TRANSMITTED', 'RECEIVED']),
@@ -297,37 +299,45 @@ describe('Trips (e2e)', () => {
       .expect(400);
   });
 
-  it('the public /notify endpoint records the step it is given directly, without enforcing pipeline order', async () => {
+  it("a driver's step is recorded as given, without enforcing pipeline order", async () => {
     const client = await createClient();
+    const driver = await createDriver();
     const created = await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref })
+      .send({ ...BASE_TRIP, clientRef: client.ref, driverRef: driver.ref })
       .expect(201);
     const ref = (created.body as TripBody).ref;
 
     await request(server())
       .post(`/api/trips/${ref}/notify`)
+      .set('Authorization', await driverBearer(prisma, driver.ref))
       .send({ step: 'DROPPED' })
       .expect(201);
-    expect(whatsapp.sent).toHaveLength(1);
-    const trip = await request(server()).get(`/api/trips/${ref}`).expect(200);
-    expect((trip.body as TripBody).steps.map((s) => s.step)).toEqual([
-      'DROPPED',
-    ]);
+    // The driver assigned, then the drop-off.
+    expect(whatsapp.sent).toHaveLength(2);
+    const steps = await prisma.tripStep.findMany({ where: { trip: { ref } } });
+    expect(steps.map((s) => s.step)).toEqual(['DROPPED']);
   });
 
-  it('the public /notify response never leaks price or the raw client record either', async () => {
+  it("the response to a driver's step never leaks price or the raw client record either", async () => {
     const client = await createClient();
+    const driver = await createDriver();
     const created = await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref, priceEur: 250 })
+      .send({
+        ...BASE_TRIP,
+        clientRef: client.ref,
+        driverRef: driver.ref,
+        priceEur: 250,
+      })
       .expect(201);
     const ref = (created.body as TripBody).ref;
 
     const res = await request(server())
       .post(`/api/trips/${ref}/notify`)
+      .set('Authorization', await driverBearer(prisma, driver.ref))
       .send({ step: 'ACCEPTED' })
       .expect(201);
     const trip = (res.body as { trip: { priceEur?: string; client?: unknown } })
@@ -338,15 +348,22 @@ describe('Trips (e2e)', () => {
 
   it('skips the WhatsApp send (but still records the step) when tracking is disabled', async () => {
     const client = await createClient();
+    const driver = await createDriver();
     const created = await request(server())
       .post('/api/trips')
       .set('Cookie', cookie)
-      .send({ ...BASE_TRIP, clientRef: client.ref, tracking: false })
+      .send({
+        ...BASE_TRIP,
+        clientRef: client.ref,
+        driverRef: driver.ref,
+        tracking: false,
+      })
       .expect(201);
     const ref = (created.body as TripBody).ref;
 
     const res = await request(server())
       .post(`/api/trips/${ref}/notify`)
+      .set('Authorization', await driverBearer(prisma, driver.ref))
       .send({ step: 'ACCEPTED' })
       .expect(201);
     expect((res.body as { skipped: boolean }).skipped).toBe(true);
@@ -551,7 +568,7 @@ describe('Trips (e2e)', () => {
     expect(updated.assignmentCancelled).toBe(false);
   });
 
-  it('blocks the public /notify endpoint once the trip is cancelled', async () => {
+  it('refuses a step from the former driver once the trip is cancelled', async () => {
     const client = await createClient();
     const driver = await createDriver();
     const created = await request(server())
@@ -568,8 +585,9 @@ describe('Trips (e2e)', () => {
 
     await request(server())
       .post(`/api/trips/${ref}/notify`)
+      .set('Authorization', await driverBearer(prisma, driver.ref))
       .send({ step: 'DROPPED' })
-      .expect(400);
+      .expect(404);
   });
 
   it('sends the partner name (not "null") on a sub-contracted, partner-assigned trip', async () => {
@@ -602,7 +620,7 @@ describe('Trips (e2e)', () => {
     expect(lastMessage.body).toContain('Bob Driver');
   });
 
-  it('auto-stamps RECEIVED (and TRANSMITTED if missing) when a partner opens the public tracking link', async () => {
+  it('auto-stamps RECEIVED (and TRANSMITTED if missing) when a partner opens their driver link', async () => {
     const client = await createClient();
     const partner = await createDriver('+33655555555');
     const created = await request(server())
@@ -618,14 +636,15 @@ describe('Trips (e2e)', () => {
     const ref = (created.body as TripBody).ref;
 
     const publicView = await request(server())
-      .get(`/api/trips/${ref}?viewer=driver`)
+      .get(`/api/driver-app/trips/${ref}`)
+      .set('Authorization', await driverBearer(prisma, partner.ref))
       .expect(200);
     expect((publicView.body as TripBody).steps.map((s) => s.step)).toEqual(
       expect.arrayContaining(['TRANSMITTED', 'RECEIVED']),
     );
   });
 
-  describe('GET /api/trips/:ref — public projection (used by /driver and /track)', () => {
+  describe('GET /api/driver-app/trips/:ref — the driver link (/driver/:ref)', () => {
     interface PublicTripBody {
       ref: string;
       clientName: string;
@@ -654,50 +673,85 @@ describe('Trips (e2e)', () => {
           partnerRateEur: 100,
         })
         .expect(201);
-      return (created.body as TripBody).ref;
+      return { ref: (created.body as TripBody).ref, driver };
     }
 
-    it('never leaks price, partner rate, or the raw client/driver records — track or driver view', async () => {
-      const ref = await createTrackedTrip();
+    const open = (ref: string, bearer?: string) => {
+      const req = request(server()).get(`/api/driver-app/trips/${ref}`);
+      return bearer ? req.set('Authorization', bearer) : req;
+    };
+    const stepAs = (ref: string, bearer?: string) => {
+      const req = request(server()).post(`/api/trips/${ref}/notify`);
+      return (bearer ? req.set('Authorization', bearer) : req).send({
+        step: 'ACCEPTED',
+      });
+    };
 
-      for (const url of [
-        `/api/trips/${ref}`,
-        `/api/trips/${ref}?viewer=driver`,
-      ]) {
-        const res = await request(server()).get(url).expect(200);
-        const body = res.body as PublicTripBody;
-        expect(body.priceEur).toBeUndefined();
-        expect(body.partnerRateEur).toBeUndefined();
-        expect(body.client).toBeUndefined();
-        expect(body.driver).toBeUndefined();
-      }
+    it('gives the driver the contact and the instructions, never price, partner rate, or the raw client/driver records', async () => {
+      const { ref, driver } = await createTrackedTrip();
+      const res = await open(ref, await driverBearer(prisma, driver.ref));
+      expect(res.status).toBe(200);
+      const body = res.body as PublicTripBody;
+      expect(body.pocPhone).toBe('+33699999999');
+      expect(body.instructions).toBe('Handle with care');
+      expect(body.priceEur).toBeUndefined();
+      expect(body.partnerRateEur).toBeUndefined();
+      expect(body.client).toBeUndefined();
+      expect(body.driver).toBeUndefined();
     });
 
-    it('withholds the POC contact and instructions on the track view, but includes them on the driver view', async () => {
-      const ref = await createTrackedTrip();
+    // Julien, 2026-12-28: the link is tied to the driver's sign-in, and only
+    // the assigned, active driver has access.
+    it('opens to the assigned driver only: not without signing in, nor to staff or another driver', async () => {
+      const { ref } = await createTrackedTrip();
+      const other = await driverBearer(
+        prisma,
+        (await createDriver('+33644444444')).ref,
+      );
 
-      const trackView = (
-        await request(server()).get(`/api/trips/${ref}`).expect(200)
-      ).body as PublicTripBody;
-      expect(trackView.pocName).toBeNull();
-      expect(trackView.pocPhone).toBeNull();
-      expect(trackView.instructions).toBeNull();
+      await open(ref).expect(401);
+      await open(ref).set('Cookie', cookie).expect(401);
+      await open(ref, other).expect(404);
+      await stepAs(ref).expect(401);
+      await stepAs(ref).set('Cookie', cookie).expect(401);
+      await stepAs(ref, other).expect(404);
+      // The former public address is closed.
+      await request(server()).get(`/api/trips/${ref}`).expect(404);
+      // And nothing was marked on the way.
+      expect(await prisma.tripStep.count({ where: { trip: { ref } } })).toBe(0);
+    });
 
-      const driverView = (
-        await request(server())
-          .get(`/api/trips/${ref}?viewer=driver`)
-          .expect(200)
-      ).body as PublicTripBody;
-      expect(driverView.pocPhone).toBe('+33699999999');
-      expect(driverView.instructions).toBe('Handle with care');
+    it('closes at once when the driver is deactivated or the trip goes to someone else', async () => {
+      const { ref, driver } = await createTrackedTrip();
+      const bearer = await driverBearer(prisma, driver.ref);
+      await open(ref, bearer).expect(200);
+
+      await prisma.driver.update({
+        where: { ref: driver.ref },
+        data: { active: false },
+      });
+      await open(ref, bearer).expect(401);
+      await stepAs(ref, bearer).expect(401);
+
+      await prisma.driver.update({
+        where: { ref: driver.ref },
+        data: { active: true },
+      });
+      const next = await createDriver('+33644444444');
+      await prisma.trip.update({
+        where: { ref },
+        data: { driver: { connect: { ref: next.ref } } },
+      });
+      await open(ref, bearer).expect(404);
+      await stepAs(ref, bearer).expect(404);
     });
 
     // Regression test for a real race hit manually against the dev stack:
     // React StrictMode's double effect-invoke fires two near-simultaneous
-    // GET ?viewer=driver requests on first mount; both see RECEIVED absent
+    // requests for the trip on first mount; both see RECEIVED absent
     // and race to insert it, and @@unique([tripId, step]) on TripStep threw
     // P2002 for the loser (a bare 500) before skipDuplicates was added to
-    // the createMany in getPublic().
+    // the createMany in markReceived().
     it('two concurrent opens of the driver link both succeed and stamp RECEIVED exactly once', async () => {
       const client = await createClient();
       const driver = await createDriver();
@@ -708,18 +762,15 @@ describe('Trips (e2e)', () => {
         .expect(201);
       const ref = (created.body as TripBody).ref;
 
+      const bearer = await driverBearer(prisma, driver.ref);
       const [first, second] = await Promise.all([
-        request(server()).get(`/api/trips/${ref}?viewer=driver`),
-        request(server()).get(`/api/trips/${ref}?viewer=driver`),
+        open(ref, bearer),
+        open(ref, bearer),
       ]);
       expect(first.status).toBe(200);
       expect(second.status).toBe(200);
 
-      const finalSteps = (
-        await request(server())
-          .get(`/api/trips/${ref}?viewer=driver`)
-          .expect(200)
-      ).body as TripBody;
+      const finalSteps = (await open(ref, bearer).expect(200)).body as TripBody;
       expect(
         finalSteps.steps.filter((s) => s.step === 'RECEIVED'),
       ).toHaveLength(1);
@@ -1936,7 +1987,8 @@ describe('Trips (e2e)', () => {
         .set('Cookie', cookie)
         .expect(201);
       await request(server())
-        .get(`/api/trips/${trip.ref}?viewer=driver`)
+        .get(`/api/driver-app/trips/${trip.ref}`)
+        .set('Authorization', await driverBearer(prisma, driver.ref))
         .expect(200);
       // TRANSMITTED + RECEIVED are stamped above; ACCEPTED → ENROUTE → ARRIVED.
       for (let i = 0; i < 3; i++) {
@@ -2009,7 +2061,8 @@ describe('Trips (e2e)', () => {
         .set('Cookie', cookie)
         .expect(201);
       await request(server())
-        .get(`/api/trips/${trip.ref}?viewer=driver`)
+        .get(`/api/driver-app/trips/${trip.ref}`)
+        .set('Authorization', await driverBearer(prisma, driver.ref))
         .expect(200);
       // ACCEPTED → ENROUTE, one short of ARRIVED.
       for (let i = 0; i < 2; i++) {

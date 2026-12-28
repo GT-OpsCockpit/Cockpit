@@ -5,7 +5,9 @@ function redirectToLoginOn401(error: unknown) {
   if (
     error instanceof ApiError &&
     error.status === 401 &&
-    window.location.pathname !== '/login'
+    window.location.pathname !== '/login' &&
+    // A driver's link has its own sign-in (features/public-tracking/driver-page.tsx).
+    !window.location.pathname.startsWith('/driver/')
   ) {
     window.location.assign('/login')
   }

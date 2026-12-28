@@ -34,7 +34,7 @@ Mockup: https://claude.ai/artifact/R3duWRL1JzCpYcwXCm2DkQ (booking form, email r
 **Out of scope**
 - The content/design of the tracking page itself (unchanged apart from the expired / cancelled states).
 - SMS / WhatsApp delivery of the link; translations (emails in English like the rest of Cockpit).
-- The driver page `/driver/:ref` and the public `GET /api/trips/:ref` it relies on: they stay as they are until the driver app replaces that page (the driver app authenticates each driver).
+- The driver page `/driver/:ref` and the public `GET /api/trips/:ref` it relies on: out of this feature. Since 2026-12-28 they need the driver's sign-in (driver-app-sign-in.md, section 7).
 
 ## 4. Decisions (from Cadrage + Challenge UX)
 

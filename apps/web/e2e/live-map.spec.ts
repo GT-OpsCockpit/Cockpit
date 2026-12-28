@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { API_BASE_URL } from './config'
+import { createDriver, driverHeaders } from './driver-session'
 
 /**
  * The dispatch side of the driver GPS (docs/feature-requests/driver-gps-tracking.md):
@@ -8,12 +9,7 @@ import { API_BASE_URL } from './config'
  */
 test.describe('Live map and step GPS', () => {
   test('lists a driver on a mission and links the step validated with a position', async ({ page, request }) => {
-    const driversResponse = await request.get(`${API_BASE_URL}/api/drivers?search=Julien`)
-    expect(driversResponse.ok()).toBe(true)
-    const drivers = (await driversResponse.json()) as { data: { ref: string; firstName: string | null }[] }
-    const julien = drivers.data.find((d) => d.firstName === 'Julien')
-    if (!julien) throw new Error('Expected the "Julien Petit" seed driver (seedFixtures()) to exist.')
-
+    const driver = await createDriver(request)
     const stamp = Date.now()
     const clientResponse = await request.post(`${API_BASE_URL}/api/clients`, {
       data: { clientType: 'INDIVIDUAL', contactFirstName: 'Live', contactLastName: `Map ${stamp}`, countryCode: 'FR' },
@@ -27,7 +23,7 @@ test.describe('Live map and step GPS', () => {
         dropoffLocation: 'Monaco',
         service: 'TSF',
         clientRef: ((await clientResponse.json()) as { ref: string }).ref,
-        driverRef: julien.ref,
+        driverRef: driver.ref,
         passengerName: `Live Map E2E ${stamp}`,
       },
     })
@@ -35,6 +31,7 @@ test.describe('Live map and step GPS', () => {
     const { ref } = (await created.json()) as { ref: string }
     // The driver confirms from their phone, which sends where it is.
     const accepted = await request.post(`${API_BASE_URL}/api/trips/${ref}/notify`, {
+      headers: await driverHeaders(request, driver.email),
       data: { step: 'ACCEPTED', lat: 43.6584, lng: 7.2159 },
     })
     expect(accepted.ok()).toBe(true)
@@ -44,7 +41,7 @@ test.describe('Live map and step GPS', () => {
     const card = page.getByRole('listitem').filter({ hasText: ref })
     await expect(card).toContainText('Julien')
     await expect(card).toContainText('Confirmed')
-    // Not signed in to the app: shown as a tracking-link chauffeur, in grey, no alert.
+    // Signed in on their link, not in the app: shown as a tracking-link chauffeur, in grey, no alert.
     await expect(card).toContainText('No position yet · tracking link')
 
     await card.getByRole('link', { name: ref }).click()

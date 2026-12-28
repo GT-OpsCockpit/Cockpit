@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { DateTime } from 'luxon'
 import { API_BASE_URL } from './config'
+import { completeTrip } from './driver-session'
 
 /**
  * The Bookings board opens on Upcoming: the whole of today, a trip whose
@@ -34,8 +35,7 @@ test('Upcoming keeps today’s finished trips and marks each new day with a gold
   }
   // Midnight today, Paris: always today, always already past — and Completed.
   const done = await book(midnight, 'Early Pax')
-  const done1 = await request.post(`${API_BASE_URL}/api/trips/${done}/notify`, { data: { step: 'DROPPED' } })
-  expect(done1.ok()).toBe(true)
+  await completeTrip(request, done)
   // Midnight again: the first of its day, whatever the other specs booked that day and whenever they ran.
   const later = await book(midnight.plus({ days: 2 }), 'Later Pax')
 

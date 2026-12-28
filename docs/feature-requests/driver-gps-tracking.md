@@ -55,7 +55,7 @@ Builds on `driver-app-sign-in.md` (driver app sign-in, the partner chauffeur lin
 ## 4b. Details settled while coding
 
 - **A mission never completed** stops being tracked 12 h after pickup (`MISSION_MAX_AFTER_PICKUP_MS`), so a forgotten "Job completed" does not track a driver for ever.
-- **APP or LINK on the Live map:** a driver is shown as an app driver (orange/red alerts) when their last position came from the app or they are signed in to it; otherwise as a tracking-link chauffeur (grey). An in-house driver still on the WhatsApp link is therefore grey too.
+- **APP or LINK on the Live map:** a driver is shown as an app driver (orange/red alerts) when their last position came from the app or they are signed in to it; otherwise as a tracking-link chauffeur (grey). An in-house driver on the WhatsApp link is therefore grey too, including once signed in there (`DriverSession.viaLink`).
 - **iPhone limit:** an app cannot wake itself at a given time. Tracking starts when the driver opens the app inside the window, or validates a step there (both usual); if neither happens, the Live map shows them orange after 10 minutes, so dispatch can call.
 - The partner page used to keep positions in memory only and show them nowhere; they are now stored like the app's. Its error message also showed "Error 400" instead of the API's message (it read the wrong field): fixed.
 - Rules in one place: `packages/shared/src/business/driver-tracking.js` (window, 2 min, 10 min, 30 days). The app, in its own repository, receives the window with each trip (`trackingFrom`, `trackingUntil`) and keeps a copy of the 2-minute rate.

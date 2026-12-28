@@ -146,6 +146,106 @@ export function useDriverAppControllerMyTrips<TData = Awaited<ReturnType<typeof 
 
 
 
+export const getDriverAppControllerMyTripUrl = (ref: string,) => {
+
+
+
+
+  return `/api/driver-app/trips/${ref}`
+}
+
+/**
+ * @summary One trip, for the driver's link (/driver/:ref) once signed in.
+ */
+export const driverAppControllerMyTrip = async (ref: string, options?: Parameters<typeof fetcher>[1]): Promise<PublicTripEntity> => {
+
+  return fetcher<PublicTripEntity>(getDriverAppControllerMyTripUrl(ref),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDriverAppControllerMyTripQueryKey = (ref: string,) => {
+    return [
+    `/api/driver-app/trips/${ref}`
+    ] as const;
+    }
+
+
+export const getDriverAppControllerMyTripQueryOptions = <TData = Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError = unknown>(ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDriverAppControllerMyTripQueryKey(ref);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof driverAppControllerMyTrip>>> = ({ signal }) => driverAppControllerMyTrip(ref, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DriverAppControllerMyTripQueryResult = NonNullable<Awaited<ReturnType<typeof driverAppControllerMyTrip>>>
+export type DriverAppControllerMyTripQueryError = unknown
+
+
+export function useDriverAppControllerMyTrip<TData = Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError = unknown>(
+ ref: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof driverAppControllerMyTrip>>,
+          TError,
+          Awaited<ReturnType<typeof driverAppControllerMyTrip>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDriverAppControllerMyTrip<TData = Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof driverAppControllerMyTrip>>,
+          TError,
+          Awaited<ReturnType<typeof driverAppControllerMyTrip>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDriverAppControllerMyTrip<TData = Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One trip, for the driver's link (/driver/:ref) once signed in.
+ */
+
+export function useDriverAppControllerMyTrip<TData = Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError = unknown>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driverAppControllerMyTrip>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDriverAppControllerMyTripQueryOptions(ref,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export const getDriverAppControllerPositionUrl = (ref: string,) => {
 
 

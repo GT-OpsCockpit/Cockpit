@@ -35,7 +35,6 @@ import type {
   NotifyStepDto,
   PositionEntity,
   PublicTripActionResponseEntity,
-  PublicTripEntity,
   SendSubcontractEmailDto,
   SendVipEmailDto,
   SubcontractEmailEntity,
@@ -44,7 +43,6 @@ import type {
   TripEntity,
   TripFilterValuesEntity,
   TripsControllerFilterValuesParams,
-  TripsControllerGetPublicParams,
   TripsControllerListParams,
   TripsControllerSubcontractEmailParams,
   UpdateTripDto,
@@ -337,115 +335,6 @@ export function useTripsControllerFilterValues<TData = Awaited<ReturnType<typeof
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTripsControllerFilterValuesQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getTripsControllerGetPublicUrl = (ref: string,
-    params?: TripsControllerGetPublicParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/trips/${ref}?${stringifiedParams}` : `/api/trips/${ref}`
-}
-
-export const tripsControllerGetPublic = async (ref: string,
-    params?: TripsControllerGetPublicParams, options?: Parameters<typeof fetcher>[1]): Promise<PublicTripEntity> => {
-
-  return fetcher<PublicTripEntity>(getTripsControllerGetPublicUrl(ref,params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getTripsControllerGetPublicQueryKey = (ref: string,
-    params?: TripsControllerGetPublicParams,) => {
-    return [
-    `/api/trips/${ref}`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getTripsControllerGetPublicQueryOptions = <TData = Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError = unknown>(ref: string,
-    params?: TripsControllerGetPublicParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getTripsControllerGetPublicQueryKey(ref,params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof tripsControllerGetPublic>>> = ({ signal }) => tripsControllerGetPublic(ref,params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type TripsControllerGetPublicQueryResult = NonNullable<Awaited<ReturnType<typeof tripsControllerGetPublic>>>
-export type TripsControllerGetPublicQueryError = unknown
-
-
-export function useTripsControllerGetPublic<TData = Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError = unknown>(
- ref: string,
-    params: undefined |  TripsControllerGetPublicParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof tripsControllerGetPublic>>,
-          TError,
-          Awaited<ReturnType<typeof tripsControllerGetPublic>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof fetcher>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useTripsControllerGetPublic<TData = Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError = unknown>(
- ref: string,
-    params?: TripsControllerGetPublicParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof tripsControllerGetPublic>>,
-          TError,
-          Awaited<ReturnType<typeof tripsControllerGetPublic>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof fetcher>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useTripsControllerGetPublic<TData = Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError = unknown>(
- ref: string,
-    params?: TripsControllerGetPublicParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
-export function useTripsControllerGetPublic<TData = Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError = unknown>(
- ref: string,
-    params?: TripsControllerGetPublicParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerGetPublic>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getTripsControllerGetPublicQueryOptions(ref,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1230,6 +1119,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return `/api/trips/${ref}/notify`
 }
 
+/**
+ * @summary A step validated by the trip's driver, from the app or their link.
+ */
 export const tripsControllerNotify = async (ref: string,
     notifyStepDto: NotifyStepDto, options?: Parameters<typeof fetcher>[1]): Promise<PublicTripActionResponseEntity> => {
 
@@ -1284,7 +1176,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TripsControllerNotifyMutationError = unknown
     export type TripsControllerNotifyMutationVariables = {ref: string;data: NotifyStepDto}
 
-    export const useTripsControllerNotify = <TError = unknown,
+    /**
+ * @summary A step validated by the trip's driver, from the app or their link.
+ */
+export const useTripsControllerNotify = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerNotify>>, TError,TripsControllerNotifyMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof tripsControllerNotify>>,

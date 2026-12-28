@@ -4,6 +4,7 @@ import { createTestApp } from './utils/test-app';
 import { driverPayload } from './utils/driver-payload';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
+import { driverBearer } from './utils/driver-session';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 interface TripBody {
@@ -102,8 +103,14 @@ describe('WhatsApp switched off (e2e)', () => {
 
   it("a driver's step on a tracked booking is recorded, and their page is told no message went out", async () => {
     const trip = await trackedTrip();
+    const { driver } = await prisma.trip.findUniqueOrThrow({
+      where: { ref: trip.ref },
+      include: { driver: true },
+    });
+    const bearer = await driverBearer(prisma, driver!.ref);
     const res = await request(server())
       .post(`/api/trips/${trip.ref}/notify`)
+      .set('Authorization', bearer)
       .send({ step: 'ARRIVED' })
       .expect(201);
     const body = res.body as {
@@ -115,7 +122,8 @@ describe('WhatsApp switched off (e2e)', () => {
     expect(body.trip.steps.map((s) => s.step)).toContain('ARRIVED');
 
     const page = await request(server())
-      .get(`/api/trips/${trip.ref}?viewer=driver`)
+      .get(`/api/driver-app/trips/${trip.ref}`)
+      .set('Authorization', bearer)
       .expect(200);
     expect((page.body as { tracking: boolean }).tracking).toBe(false);
   });

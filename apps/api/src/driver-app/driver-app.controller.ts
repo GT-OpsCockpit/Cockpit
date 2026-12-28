@@ -31,7 +31,7 @@ export class DriverAuthController {
 
   @Post('verify')
   verify(@Body() dto: DriverVerifyDto): Promise<DriverSignInEntity> {
-    return this.driverAuth.verify(dto.email, dto.code);
+    return this.driverAuth.verify(dto.email, dto.code, dto.viaLink);
   }
 
   @UseGuards(DriverSessionGuard)
@@ -52,6 +52,15 @@ export class DriverAppController {
     @CurrentDriver() driver: AuthenticatedDriver,
   ): Promise<PublicTripEntity[]> {
     return this.trips.listForDriver(driver.id);
+  }
+
+  /** One trip, for the driver's link (/driver/:ref) once signed in. */
+  @Get('trips/:ref')
+  myTrip(
+    @CurrentDriver() driver: AuthenticatedDriver,
+    @Param('ref') ref: string,
+  ): Promise<PublicTripEntity> {
+    return this.trips.getForDriver(driver.id, ref);
   }
 
   /** The phone's position during a mission; `tracking: false` tells the app to stop. */

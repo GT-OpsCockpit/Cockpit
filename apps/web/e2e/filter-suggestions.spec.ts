@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
+import { completeTrip } from './driver-session'
 
 /**
  * The Passenger and Ref/PO filter boxes suggest what earlier bookings already
@@ -42,7 +43,7 @@ test('Passenger and Ref/PO filters suggest values from earlier bookings', async 
   const past = await book(passenger, -2)
   const other = await book(`Other Pax ${stamp}`, -2)
   for (const ref of [past, other]) {
-    expect((await request.post(`${API_BASE_URL}/api/trips/${ref}/notify`, { data: { step: 'DROPPED' } })).ok()).toBe(true)
+    await completeTrip(request, ref)
   }
   const row = (ref: string) => page.getByRole('row').filter({ hasText: ref })
 

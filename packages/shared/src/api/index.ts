@@ -11,6 +11,8 @@ export * from './endpoints/auth/auth';
 export * from './endpoints/client-track/client-track';
 export * from './endpoints/clients/clients';
 export * from './endpoints/company/company';
+export * from './endpoints/driver-app/driver-app';
+export * from './endpoints/driver-auth/driver-auth';
 export * from './endpoints/drivers/drivers';
 export * from './endpoints/fleet-vehicles/fleet-vehicles';
 export * from './endpoints/geo/geo';

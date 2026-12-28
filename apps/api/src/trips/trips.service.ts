@@ -320,16 +320,31 @@ export class TripsService {
     return { values: rows.flatMap((r) => r.refPoOther ?? []) };
   }
 
-  async getPublic(
-    ref: string,
-    viewerIsDriver: boolean,
-  ): Promise<PublicTripEntity> {
-    const trip = await this.findByRefOrThrow(ref);
-    const assigned = trip.driverId || trip.partnerId;
-    if (viewerIsDriver && assigned && (await this.markReceived([trip]))) {
-      return this.publicTrip(await this.findByRefOrThrow(ref), viewerIsDriver);
-    }
-    return this.publicTrip(trip, viewerIsDriver);
+  /**
+   * The signed-in driver's own trip. Someone else's, a cancelled or an unknown
+   * one all answer the same, so a ref tells nothing to who is not its driver.
+   */
+  private async driverTripOrThrow(driverId: string, ref: string) {
+    const trip = await this.prisma.trip.findFirst({
+      where: {
+        ref,
+        OR: [{ driverId }, { partnerId: driverId }],
+        assignmentCancelled: false,
+      },
+      include: TRIP_INCLUDE,
+    });
+    if (!trip) throw new NotFoundException('Trip not found');
+    return trip;
+  }
+
+  /** The driver link (/driver/:ref): opening it marks the trip Received. */
+  async getForDriver(driverId: string, ref: string): Promise<PublicTripEntity> {
+    const trip = await this.driverTripOrThrow(driverId, ref);
+    const changed = await this.markReceived([trip]);
+    return this.publicTrip(
+      changed ? await this.findByRefOrThrow(ref) : trip,
+      true,
+    );
   }
 
   /**
@@ -1406,7 +1421,18 @@ export class TripsService {
     return { ok: true, trip: await this.findByRefOrThrow(ref) };
   }
 
-  async notify(
+  /** A step from the signed-in driver, on their own trip only. */
+  async notifyAsDriver(
+    driverId: string,
+    ref: string,
+    step: DriverStep,
+    point: GpsPointDto,
+  ): Promise<PublicTripActionResponseEntity> {
+    await this.driverTripOrThrow(driverId, ref);
+    return this.notify(ref, step, point);
+  }
+
+  private async notify(
     ref: string,
     step: DriverStep,
     point: GpsPointDto = {},
@@ -1858,15 +1884,7 @@ export class TripsService {
     ref: string,
     dto: DriverPositionDto,
   ): Promise<PositionTrackingEntity> {
-    const trip = await this.prisma.trip.findFirst({
-      where: {
-        ref,
-        OR: [{ driverId }, { partnerId: driverId }],
-        assignmentCancelled: false,
-      },
-      include: { steps: true },
-    });
-    if (!trip) throw new NotFoundException(`Trip ${ref} not found`);
+    const trip = await this.driverTripOrThrow(driverId, ref);
     const locationOff = dto.locationOff ?? false;
     if (!locationOff && (dto.lat === undefined || dto.lng === undefined)) {
       throw new BadRequestException('lat and lng are required');
