@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { cancellationFeeLabel, dayBreakLabel, fleetVehicleLabel, itineraryLabel, pocTooltipLabel, shortPlaceLabel } from './trip-display'
-import { baseTrip } from './test-fixtures'
-import { TripEntityCancellationFee, TripEntityService } from '@cockpit/shared/api'
+import { cancellationFeeLabel, dayBreakLabel, fleetVehicleLabel, itineraryLabel, pocTooltipLabel, shortPlaceLabel, urgencyRowClass } from './trip-display'
+import { baseTrip, step } from './test-fixtures'
+import { TripEntityCancellationFee, TripEntityService, TripStepEntityStep } from '@cockpit/shared/api'
+import type { TripEntity } from '@cockpit/shared/api'
 
 // A full street address doesn't fit the Itinerary column next to Reg Nbr,
 // Sub-C and Driver — and cutting it at the first comma keeps the wrong end.
@@ -25,14 +26,21 @@ describe('shortPlaceLabel', () => {
     expect(shortPlaceLabel('Hotel Martinez, Cannes, France', null, 'Europe/Paris')).toBe('Cannes, Hotel Martinez')
   })
 
-  it('keeps a one-segment address, behind the city when there is one', () => {
-    expect(shortPlaceLabel('Somewhere unlisted', null, 'Europe/Paris')).toBe('Paris, Somewhere unlisted')
+  it('keeps a one-segment address as it is: the time zone does not say the city', () => {
+    expect(shortPlaceLabel('Hotel Negresco', null, 'Europe/Paris')).toBe('Hotel Negresco')
     expect(shortPlaceLabel('Somewhere unlisted', null, null)).toBe('Somewhere unlisted')
   })
 
-  it('keeps an airport code behind its city', () => {
+  it("keeps an airport code behind the airport's own city, not its time zone's", () => {
     expect(shortPlaceLabel('Charles de Gaulle Airport', 'CDG', 'Europe/Paris')).toBe('Paris, CDG')
-    expect(shortPlaceLabel('Somewhere', 'JFK', null)).toBe('JFK')
+    expect(shortPlaceLabel('Nice Airport', 'NCE', 'Europe/Paris')).toBe('Nice, NCE')
+    expect(shortPlaceLabel('Aéroport de Biarritz', 'BIQ', 'Europe/Paris')).toBe('Biarritz, BIQ')
+    expect(shortPlaceLabel('Somewhere', 'JFK', null)).toBe('New York, JFK')
+  })
+
+  it('shows the code of an airport that is not in the list with the city of its address, or alone', () => {
+    expect(shortPlaceLabel('Aéroport, 56270 Ploemeur, France', 'LRT', 'Europe/Paris')).toBe('Ploemeur, LRT')
+    expect(shortPlaceLabel('Aéroport de Lorient, France', 'LRT', 'Europe/Paris')).toBe('LRT')
   })
 
   it('falls back to an em dash rather than an empty cell', () => {
@@ -148,5 +156,36 @@ describe('dayBreakLabel', () => {
 
   it('is null before the first trip: the line sits between two days', () => {
     expect(dayBreakLabel(undefined, at('2026-12-18T08:00:00.000Z'))).toBeNull()
+  })
+})
+
+describe('urgencyRowClass', () => {
+  const soon = (reached: TripStepEntityStep | null, over: Partial<TripEntity> = {}) =>
+    urgencyRowClass(
+      baseTrip({
+        pickupAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+        driverId: 'driver-1',
+        steps: reached ? [step(reached)] : [],
+        ...over,
+      }),
+    )
+
+  it('warns under an hour from the pickup until the driver has confirmed', () => {
+    expect(soon(null, { driverId: null })).toBe('bg-destructive/15')
+    expect(soon(null)).toBe('bg-destructive/15')
+    expect(soon(TripStepEntityStep.RECEIVED)).toBe('bg-destructive/15')
+  })
+
+  it('stops as soon as the assigned driver or partner has confirmed, up to Completed', () => {
+    expect(soon(TripStepEntityStep.ACCEPTED)).toBe('')
+    expect(soon(TripStepEntityStep.DROPPED)).toBe('')
+    expect(soon(TripStepEntityStep.ACCEPTED, { driverId: null, subContractor: true, directPartnerId: 'p-1' })).toBe('')
+  })
+
+  it('still warns when nobody is assigned any more, or the partner declined', () => {
+    expect(soon(TripStepEntityStep.ACCEPTED, { driverId: null })).toBe('bg-destructive/15')
+    expect(
+      soon(TripStepEntityStep.ACCEPTED, { driverId: null, subContractor: true, directPartnerId: 'p-1', partnerDeclinedAt: '2026-01-01T00:00:00.000Z' }),
+    ).toBe('bg-destructive/15')
   })
 })

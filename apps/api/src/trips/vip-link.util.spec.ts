@@ -1,10 +1,19 @@
 import {
   buildVipEmailHtml,
+  buildVipEmailText,
   vipValidationPage,
   vipValidationProblem,
 } from './vip-link.util';
 import { vipFingerprint } from './vip-email.util';
 import { brandPageHeader } from '../common/mailer/brand';
+
+describe('buildVipEmailText', () => {
+  it('adds the link without calling anything mandatory: the message says it, by direction', () => {
+    const text = buildVipEmailText('Dear Team,', 'https://x.test/c');
+    expect(text).toBe('Dear Team,\n\nValidate the service: https://x.test/c');
+    expect(text).not.toMatch(/mandatory/i);
+  });
+});
 
 describe('vipValidationProblem', () => {
   it('requires the meeting point for a departure only', () => {

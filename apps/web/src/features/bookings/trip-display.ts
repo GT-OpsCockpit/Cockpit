@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon'
-import { clientDisplayName, driverLabel, formatHours, formatPhoneDisplay } from '@cockpit/shared'
-import { TripEntityCancellationFee, TripEntityService } from '@cockpit/shared/api'
+import { airportForCode, clientDisplayName, driverLabel, formatHours, formatPhoneDisplay } from '@cockpit/shared'
+import { TripEntityCancellationFee, TripEntityService, TripStepEntityStep } from '@cockpit/shared/api'
 import type { TripEntity } from '@cockpit/shared/api'
+import { currentStatus, STEP_ORDER } from './trip-status'
 
 /**
  * How a booking reads in a row — the account and driver labels, the pickup
@@ -122,8 +123,18 @@ export function displayPickup(trip: TripEntity): { local: string; paris: string 
   return { local: local.toFormat('dd/MM HH:mm'), paris: paris.toFormat('HH:mm') }
 }
 
-/** H-6/H-3/H-1 row highlight — only for upcoming trips (a past unassigned trip is shown without urgency styling). */
+/** Someone is assigned and has confirmed, or is further on: nothing left to chase. */
+function isConfirmed(trip: TripEntity): boolean {
+  const assigned = !!(trip.driverId || trip.partnerId || trip.directPartnerId)
+  return assigned && STEP_ORDER.indexOf(currentStatus(trip) as TripStepEntityStep) >= STEP_ORDER.indexOf(TripStepEntityStep.ACCEPTED)
+}
+
+/**
+ * H-6/H-3/H-1 row highlight — only for upcoming trips still waiting for their
+ * driver's confirmation (a past unassigned trip is shown without urgency styling).
+ */
 export function urgencyRowClass(trip: TripEntity): string {
+  if (isConfirmed(trip)) return ''
   const hoursLeft = pickupParisInstant(trip).diff(DateTime.now().setZone(PARIS_ZONE), 'hours').hours
   if (hoursLeft < 0) return ''
   if (hoursLeft < 1) return 'bg-destructive/15'
@@ -156,8 +167,9 @@ function timezoneCityName(timezone: string | null | undefined): string {
  * far less than "Nice, 12 avenue des Fleurs". The city is picked in the
  * legacy's own order (shortPlaceLabel, common.js:2032): a Paris arrondissement
  * found via a 750xx postal code, then the trip's own city if the address names
- * it, then the city segment of a comma-separated address. An airport keeps its
- * IATA code behind the city — "Paris, CDG".
+ * it, then the city segment of a comma-separated address. The time zone's city
+ * is never added when the address does not name it: all of France is on Paris
+ * time. An airport is its own city and its IATA code — "Nice, NCE".
  */
 export function shortPlaceLabel(
   location: string | null | undefined,
@@ -165,7 +177,12 @@ export function shortPlaceLabel(
   timezone: string | null | undefined,
 ): string {
   const tzCity = timezoneCityName(timezone)
-  if (iata) return tzCity ? `${tzCity}, ${iata}` : iata
+  if (iata) {
+    // An airport that is not in the list: the city of "place, city, country".
+    const segments = (location ?? '').split(',').map((part) => part.trim())
+    const city = airportForCode(iata)?.city ?? (segments.length >= 3 ? segments.at(-2)?.replace(/^[\d\s-]+/, '') : '')
+    return city ? `${city}, ${iata}` : iata
+  }
   if (!location?.trim()) return '—'
   const trimmed = location.trim()
 
@@ -197,5 +214,5 @@ export function shortPlaceLabel(
     return rest ? `${city}, ${rest}` : city
   }
 
-  return tzCity ? `${tzCity}, ${trimmed}` : trimmed
+  return trimmed
 }

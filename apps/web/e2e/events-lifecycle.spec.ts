@@ -142,10 +142,8 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     await page.getByPlaceholder('Search event name…').fill(eventName)
 
     // --- Chaining rule: day 1 as typed, day 2 stays put, last day forced to ASD ---
-    // Matched loosely on purpose: since shortPlaceLabel was restored
-    // (2026-08-29, §15 of the parity audit) a single-segment address is
-    // prefixed with its timezone city — "Paris, Place Masséna". What this test
-    // is about is the chaining rule, not the label format.
+    // Matched loosely on purpose: what this test is about is the chaining
+    // rule, not the label format.
     await expect(page.getByText(/Place Masséna → .*Hotel Negresco/)).toHaveCount(2) // the single trip + bulk day 1
     await expect(page.getByText(/Hotel Negresco → .*Hotel Negresco/)).toBeVisible() // bulk day 2
     await expect(page.getByText(/Hotel Negresco → ASD \(4h\)/)).toBeVisible() // bulk day 3 (last)
