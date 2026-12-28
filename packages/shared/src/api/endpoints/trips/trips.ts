@@ -36,6 +36,7 @@ import type {
   PositionEntity,
   PublicTripActionResponseEntity,
   SendSubcontractEmailDto,
+  SendVipCancellationDto,
   SendVipEmailDto,
   SubcontractEmailEntity,
   SubcontractEmailSentEntity,
@@ -764,6 +765,78 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getTripsControllerSendVipEmailMutationOptions(options), queryClient);
+    }
+    export const getTripsControllerSendVipCancellationUrl = (ref: string,) => {
+
+
+
+
+  return `/api/trips/${ref}/vip-cancellation`
+}
+
+export const tripsControllerSendVipCancellation = async (ref: string,
+    sendVipCancellationDto: SendVipCancellationDto, options?: Parameters<typeof fetcher>[1]): Promise<VipEmailSentEntity> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return fetcher<VipEmailSentEntity>(getTripsControllerSendVipCancellationUrl(ref),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sendVipCancellationDto)
+  }
+);}
+
+
+
+
+
+export const getTripsControllerSendVipCancellationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerSendVipCancellation>>, TError,TripsControllerSendVipCancellationMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof tripsControllerSendVipCancellation>>, TError,TripsControllerSendVipCancellationMutationVariables, TContext> => {
+
+const mutationKey = ['tripsControllerSendVipCancellation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tripsControllerSendVipCancellation>>, TripsControllerSendVipCancellationMutationVariables> = (props) => {
+          const {ref,data} = props ?? {};
+
+          return  tripsControllerSendVipCancellation(ref,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TripsControllerSendVipCancellationMutationResult = NonNullable<Awaited<ReturnType<typeof tripsControllerSendVipCancellation>>>
+    export type TripsControllerSendVipCancellationMutationBody = SendVipCancellationDto
+    export type TripsControllerSendVipCancellationMutationError = unknown
+    export type TripsControllerSendVipCancellationMutationVariables = {ref: string;data: SendVipCancellationDto}
+
+    export const useTripsControllerSendVipCancellation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerSendVipCancellation>>, TError,TripsControllerSendVipCancellationMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tripsControllerSendVipCancellation>>,
+        TError,
+        TripsControllerSendVipCancellationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTripsControllerSendVipCancellationMutationOptions(options), queryClient);
     }
     export const getTripsControllerAssignUrl = (ref: string,) => {
 

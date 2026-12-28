@@ -1184,7 +1184,7 @@ export function TripFormFields({
               className="col-span-6 lg:col-span-12"
             />
           )}
-          <VipServiceField form={form} className="col-span-6 lg:col-span-12" />
+          <VipServiceField form={form} trip={trip} className="col-span-6 lg:col-span-12" />
           {/* Deliberately outside FlightInfoFields — a sign is just as much
               a train-station thing as an airport one, and this only needs
               "is this a meet-and-greet pickup" (rules.nameboardApplies), not

@@ -10,6 +10,18 @@ export class VipEmailEntity {
   attachmentName: string | null;
 }
 
+/** The cancellation to a VIP company the booking no longer uses, ready for the dispatcher to review. */
+export class VipCancellationEntity {
+  /** The company it is for: the booking itself no longer names it. */
+  providerId: string;
+
+  to: string;
+
+  subject: string;
+
+  body: string;
+}
+
 export class VipEmailSentEntity {
   ok: true;
 

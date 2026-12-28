@@ -19,6 +19,7 @@ import { tripFormDefaults, tripFormSchema, type TripFormValues } from './trip-fo
 import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
 import { validatedExtras } from './trip-extras'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
+import { VipCancellationDialog, type VipCancellationTarget } from './vip-cancellation-dialog'
 import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
 
 /** What the save needs to know about the booking as it was *before* it — see submit(). */
@@ -41,6 +42,7 @@ export function BookingEditDialog({
   // right after a successful save) — see SubcontractEmailDialog's doc
   // comment on why this can no longer be a fire-and-forget mailto: draft.
   const [emailTarget, setEmailTarget] = useState<SubcontractEmailTarget | null>(null)
+  const [vipCancellation, setVipCancellation] = useState<VipCancellationTarget | null>(null)
   // Mirrors the legacy's openEditTripModal: whether to notify the driver via WhatsApp
   // after saving is never a user choice here — it's "yes" iff the trip already had a
   // driver assigned before this edit (hence the "Confirm and send" vs "Confirm" label).
@@ -83,6 +85,8 @@ export function BookingEditDialog({
     },
     onSuccess: async ({ response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut }, values) => {
       if (response.notifyWarning) toast.warning(response.notifyWarning)
+      // The Meet & Greet was taken off the company that had been asked for it.
+      if (response.vipCancellation) setVipCancellation({ ref: response.trip.ref, draft: response.vipCancellation })
       // Farmed out here: recap the mission to the partner. Taken back off
       // them: tell them it's cancelled. Both open a review-then-send dialog —
       // nothing is sent until the dispatcher clicks Send in it.
@@ -191,7 +195,9 @@ export function BookingEditDialog({
           }
         }}
       />
-      <SubcontractEmailDialog target={emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
+      {/* One review at a time: the partner's email waits for the VIP company's. */}
+      <VipCancellationDialog target={vipCancellation} onClose={() => setVipCancellation(null)} />
+      <SubcontractEmailDialog target={vipCancellation ? null : emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
     </>
   )
 }

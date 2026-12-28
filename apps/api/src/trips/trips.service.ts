@@ -50,6 +50,7 @@ import {
   type TripForSubcontractEmail,
 } from './subcontract-email.util';
 import {
+  buildVipCancellationEmail,
   buildVipEmail,
   vipDirection,
   vipDriverNote,
@@ -63,8 +64,13 @@ import {
   vipValidationProblem,
 } from './vip-link.util';
 import { TripExtraDto } from './dto/trip-extra.dto';
+import { SendVipCancellationDto } from './dto/send-vip-cancellation.dto';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
-import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
+import {
+  VipCancellationEntity,
+  VipEmailEntity,
+  VipEmailSentEntity,
+} from './dto/vip-email.entity';
 import {
   SubcontractEmailKind,
   SubcontractEmailQueryDto,
@@ -263,6 +269,14 @@ function toException(refusal: EditRefusal) {
 
 /** Same page size as the filter bars' other pickers. */
 const FILTER_VALUES_LIMIT = 20;
+
+/** No VIP Meet & Greet company is expected any more: what was asked of it, and what it answered. */
+const VIP_REQUEST_CLEARED = {
+  vipEmailSentAt: null,
+  vipConfirmedAt: null,
+  vipMeetingPoint: null,
+  vipContactPhone: null,
+};
 
 @Injectable()
 export class TripsService {
@@ -640,6 +654,15 @@ export class TripsService {
         ? null
         : finalDirectPartnerId;
 
+    // Unticked, or handed to another VIP company: the one that was asked has to
+    // hear it, and what it answered no longer stands.
+    const vipLost =
+      !!trip.vipProviderId && trip.vipProviderId !== data.vipProviderId;
+    const vipCancellation =
+      vipLost && trip.vipEmailSentAt && !trip.assignmentCancelled
+        ? await this.vipCancellationDraft(trip)
+        : null;
+
     const decision = decideAssignment(
       toBeforeEdit(trip),
       {
@@ -689,6 +712,7 @@ export class TripsService {
         partnerId: finalPartnerIdResolved,
         directPartnerId: finalDirectPartnerIdResolved,
         dispatched: decision.dispatched,
+        ...(vipLost && VIP_REQUEST_CLEARED),
         ...(extrasChanged && {
           extras: { deleteMany: {}, create: extraRows(dto.extras) },
         }),
@@ -860,6 +884,7 @@ export class TripsService {
       // Edited, same partner, already sub-contracted: the partner has to be
       // told (and confirm again) — the form opens the review-then-send screen.
       subcontractUpdateRequired,
+      vipCancellation,
     };
   }
 
@@ -1063,6 +1088,8 @@ export class TripsService {
     const partnerWarning =
       (await this.notifyPartnerDriverCancelled(trip.partner, trip)) ??
       (await this.notifyDirectPartnerCancelled(trip.directPartner, trip));
+    // So does the VIP Meet & Greet company, once it was sent the request.
+    const vipFailure = await this.notifyVipCancelled(trip);
     // A client who was sent a confirmation is told it is cancelled — before a
     // free cancellation deletes the booking (and its tracking link with it).
     const clientFailure =
@@ -1072,6 +1099,7 @@ export class TripsService {
     const notifyWarning =
       [
         partnerWarning,
+        vipFailure && `Booking cancelled, but ${vipFailure}`,
         clientFailure && `Booking cancelled, but ${clientFailure}`,
       ]
         .filter(Boolean)
@@ -1135,6 +1163,8 @@ export class TripsService {
           assignmentCancelled: true,
           assignmentCancelledAt: new Date(),
           cancellationFee: dto.cancellationFee,
+          // Kept when the email failed: cancelling again tries again.
+          ...(!vipFailure && VIP_REQUEST_CLEARED),
         },
       }),
     ]);
@@ -2103,6 +2133,82 @@ export class TripsService {
     return { ok: true, to: provider.email, attached: !!attachment };
   }
 
+  /** The cancellation for the VIP company this booking has (or had, for a draft made before the save). */
+  private async vipCancellationDraft(
+    trip: TripWithRelations,
+  ): Promise<VipCancellationEntity | null> {
+    if (!trip.vipProviderId) return null;
+    const provider = await this.prisma.vipProvider.findUnique({
+      where: { id: trip.vipProviderId },
+      include: { rates: { select: { airportIata: true } } },
+    });
+    if (!provider) return null;
+    const company = await this.company.get();
+    return {
+      providerId: provider.id,
+      ...buildVipCancellationEmail(
+        trip,
+        {
+          name: provider.name,
+          email: provider.email,
+          airports: provider.rates.map((r) => r.airportIata),
+        },
+        company.name ?? null,
+      ),
+    };
+  }
+
+  /** Sends the reviewed cancellation, to the company's own address and with dispatch copied, like the request. */
+  async sendVipCancellation(
+    ref: string,
+    dto: SendVipCancellationDto,
+  ): Promise<VipEmailSentEntity> {
+    const trip = await this.findByRefOrThrow(ref);
+    if (trip.vipProviderId === dto.providerId) {
+      throw new BadRequestException(
+        'This VIP M&G company is booked on this trip: untick the service first.',
+      );
+    }
+    const provider = await this.prisma.vipProvider.findUnique({
+      where: { id: dto.providerId },
+    });
+    if (!provider) throw new NotFoundException('VIP M&G provider not found.');
+    await this.mailVipCancellation({ ...dto, to: provider.email });
+    return { ok: true, to: provider.email, attached: false };
+  }
+
+  private mailVipCancellation(mail: {
+    to: string;
+    subject: string;
+    body: string;
+  }): Promise<void> {
+    return this.partnerMailer.send(
+      mail.to,
+      mail.subject,
+      mail.body,
+      undefined,
+      undefined,
+      this.config.get('PARTNER_MAILER_FROM', { infer: true }),
+    );
+  }
+
+  /**
+   * The whole booking is cancelled: the VIP company that was asked is told at
+   * once, like the partner. Never throws: returns what went wrong, or null.
+   */
+  private async notifyVipCancelled(
+    trip: TripWithRelations,
+  ): Promise<string | null> {
+    if (!trip.vipEmailSentAt) return null;
+    try {
+      const draft = await this.vipCancellationDraft(trip);
+      if (draft) await this.mailVipCancellation(draft);
+      return null;
+    } catch (err) {
+      return `the cancellation email to the VIP M&G company failed to send: ${(err as Error).message}`;
+    }
+  }
+
   private vipConfirmUrl(
     base: string,
     secret: string,
@@ -2121,6 +2227,8 @@ export class TripsService {
     const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
     const trip = await this.prisma.trip.findUnique({ where: { ref } });
     if (!secret || !trip || !trip.vipProviderId) return null;
+    // A cancelled service can no longer be validated from the old email.
+    if (!trip.vipEmailSentAt || trip.assignmentCancelled) return null;
     return verifyPartnerLink(
       secret,
       trip.ref,

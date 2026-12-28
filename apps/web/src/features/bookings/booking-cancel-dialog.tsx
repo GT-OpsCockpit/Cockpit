@@ -84,7 +84,14 @@ export function BookingCancelDialog({
     try {
       const result = await cancelAssignment.mutateAsync({ ref: trip.ref, data: { cancellationFee: fee, ...(completed && { adminPassword }) } })
       // The server emails the partner itself on cancelling; the toast says so, or says why not.
-      const partnerNote = trip.subContractor && !result.notifyWarning ? ' The partner was notified by email.' : ''
+      const told = [
+        trip.subContractor && 'partner',
+        trip.vipProviderId && trip.vipEmailSentAt && !trip.assignmentCancelled && 'VIP M&G company',
+      ].filter(Boolean)
+      const partnerNote =
+        told.length > 0 && !result.notifyWarning
+          ? ` The ${told.join(' and the ')} ${told.length > 1 ? 'were' : 'was'} notified by email.`
+          : ''
       toast.success(
         (result.deleted
           ? `Trip ${trip.ref} cancelled and removed.`

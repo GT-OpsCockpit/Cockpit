@@ -36,3 +36,14 @@ export async function clientTrackToken(ref: string): Promise<string> {
     await db.end()
   }
 }
+
+/** Marks a booking's VIP Meet & Greet request as sent, which the e2e API cannot do without SMTP. */
+export async function markVipRequestSent(ref: string): Promise<void> {
+  const db = new Client({ connectionString: testDatabaseUrl() })
+  await db.connect()
+  try {
+    await db.query('UPDATE "Trip" SET "vipEmailSentAt" = now() WHERE ref = $1', [ref])
+  } finally {
+    await db.end()
+  }
+}

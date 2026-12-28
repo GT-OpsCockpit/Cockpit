@@ -53,6 +53,7 @@ import {
   SubcontractEmailSentEntity,
 } from './dto/subcontract-email.entity';
 import { SendSubcontractEmailDto } from './dto/send-subcontract-email.dto';
+import { SendVipCancellationDto } from './dto/send-vip-cancellation.dto';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
 import { ClientTrackTokenEntity } from './dto/client-track.entity';
@@ -121,6 +122,15 @@ export class TripsController {
     @Body() dto: SendVipEmailDto,
   ): Promise<VipEmailSentEntity> {
     return this.tripsService.sendVipEmail(ref, dto);
+  }
+
+  // The Meet & Greet was taken off the booking: the reviewed cancellation.
+  @Post(':ref/vip-cancellation')
+  sendVipCancellation(
+    @Param('ref') ref: string,
+    @Body() dto: SendVipCancellationDto,
+  ): Promise<VipEmailSentEntity> {
+    return this.tripsService.sendVipCancellation(ref, dto);
   }
 
   @Patch(':ref/assign')

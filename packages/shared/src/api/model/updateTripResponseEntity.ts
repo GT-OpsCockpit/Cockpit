@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { TripEntity } from './tripEntity';
+import type { VipCancellationEntity } from './vipCancellationEntity';
 
 export interface UpdateTripResponseEntity {
   ok: boolean;
@@ -18,4 +19,10 @@ export interface UpdateTripResponseEntity {
      * the review-then-send screen with the "updated booking" email.
      */
   subcontractUpdateRequired: boolean;
+  /**
+     * The save took the booking away from a VIP Meet & Greet company that had
+     * been sent the request: the cancellation to review, then send.
+     * @nullable
+     */
+  vipCancellation?: VipCancellationEntity | null;
 }
