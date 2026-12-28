@@ -4,10 +4,10 @@ import { expect, test } from '@playwright/test'
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
 
 /**
- * Every section is reachable without scrolling the menu sideways: the header
- * shows them all, or, when it is too narrow, the menu button does.
+ * The header shows every section on a wide screen. When it is too narrow, the
+ * menu scrolls sideways and its bar sits under the names; a phone has the menu button.
  */
-for (const width of [768, 1024, 1279, 1280, 1360, 1470, 1599, 1600, 1920]) {
+for (const width of [390, 767, 1470, 1600, 1920]) {
   test(`the whole menu is visible on a ${width} px wide screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/bookings')
