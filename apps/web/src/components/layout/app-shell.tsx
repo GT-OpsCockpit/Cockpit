@@ -87,8 +87,8 @@ export function AppShell() {
     <div className="min-h-screen bg-muted/20">
       <header className="border-border bg-card sticky top-0 z-10 border-b">
         <div className="flex h-14 items-center md:h-20">
-          <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-2 px-2 md:gap-4 md:px-4">
-            <div className="flex min-w-0 items-center gap-2 md:gap-6">
+          <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-2 px-2 md:px-3">
+            <div className="flex min-w-0 items-center gap-2 md:gap-3">
               <Button
                 variant="ghost"
                 size="icon"
