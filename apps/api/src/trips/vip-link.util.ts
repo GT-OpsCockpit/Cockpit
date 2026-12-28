@@ -1,6 +1,11 @@
 import { escapeHtml, partnerLinkPage } from './partner-link.util';
 import { BRAND, brandPageHeader } from '../common/mailer/brand';
 
+/** The plain-text version: what is required to validate is said in the message itself (buildVipEmail), by direction. */
+export function buildVipEmailText(body: string, url: string): string {
+  return `${body}\n\nValidate the service: ${url}`;
+}
+
 /** The reviewed plain-text body as HTML, followed by the validation button. */
 export function buildVipEmailHtml(body: string, confirmUrl: string): string {
   const text = escapeHtml(body).replace(/\r?\n/g, '<br>');
@@ -32,7 +37,7 @@ export function vipValidationProblem(
   return null;
 }
 
-/** The page behind the validation link: the two mandatory fields and a button. */
+/** The page behind the validation link: the meeting point (departures), the optional phone and a button. */
 export function vipValidationPage(args: {
   ref: string;
   summary: string;

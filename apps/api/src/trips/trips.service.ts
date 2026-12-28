@@ -57,7 +57,11 @@ import {
   vipNoteOf,
   withVipNote,
 } from './vip-email.util';
-import { buildVipEmailHtml, vipValidationProblem } from './vip-link.util';
+import {
+  buildVipEmailHtml,
+  buildVipEmailText,
+  vipValidationProblem,
+} from './vip-link.util';
 import { TripExtraDto } from './dto/trip-extra.dto';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
 import { VipEmailEntity, VipEmailSentEntity } from './dto/vip-email.entity';
@@ -2035,7 +2039,7 @@ export class TripsService {
     dto: SendVipEmailDto,
   ): Promise<VipEmailSentEntity> {
     const { trip, provider, attachment } = await this.vipEmailContext(ref);
-    // The validation link (meeting point + contact number, both mandatory) is
+    // The validation link (meeting point on a departure, optional contact number) is
     // added like the sub-contract Confirm link; the dispatch mailbox is always
     // copied on the request.
     const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
@@ -2046,7 +2050,7 @@ export class TripsService {
         .get('PUBLIC_API_URL', { infer: true })
         .replace(/\/+$/, '');
       const url = this.vipConfirmUrl(base, secret, trip);
-      text = `${dto.body}\n\nValidate the service (meeting point and contact number are mandatory): ${url}`;
+      text = buildVipEmailText(dto.body, url);
       html = buildVipEmailHtml(dto.body, url);
     }
     await this.partnerMailer.send(
@@ -2152,7 +2156,7 @@ export class TripsService {
     };
   }
 
-  /** The VIP company validates: meeting point and contact number are mandatory. */
+  /** The VIP company validates: the meeting point is mandatory on a departure, the contact number never is. */
   async confirmByVipLink(
     ref: string,
     token: string,

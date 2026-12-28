@@ -393,6 +393,47 @@ describe('GeoService — an airport typed by its IATA code', () => {
   });
 });
 
+describe('GeoService — an airport found by its name', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  const lookup = (over: Record<string, unknown>) => {
+    mockFetch(() =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            {
+              lat: '43.6602',
+              lon: '7.2052',
+              display_name: "Nice Côte d'Azur Airport, Nice, France",
+              class: 'aeroway',
+              type: 'aerodrome',
+              address: { country_code: 'fr' },
+              ...over,
+            },
+          ]),
+      }),
+    );
+    return new GeoService({} as PrismaService, makeConfig({}));
+  };
+
+  it('gets its IATA code from where it is, when the search gives none', async () => {
+    expect((await lookup({}).geocodeTz("Nice Côte d'Azur Airport")).iata).toBe(
+      'NCE',
+    );
+    const { results } = await lookup({}).geocodeSearch('nice airport', 5);
+    expect(results[0].iata).toBe('NCE');
+  });
+
+  it('gives no code to a hotel next to the airport', async () => {
+    const service = lookup({ class: 'tourism', type: 'hotel' });
+    expect((await service.geocodeTz('Airport hotel')).iata).toBeNull();
+  });
+});
+
 describe('GeoService.travelMinutes', () => {
   const originalFetch = global.fetch;
   afterEach(() => {

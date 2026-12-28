@@ -143,8 +143,8 @@ describe('extractIata', () => {
     ).toBe('NCE');
   });
 
-  it('falls back to icao, then null', () => {
-    expect(extractIata(result({ extratags: { icao: 'LFMN' } }))).toBe('LFMN');
+  it('never passes an icao code off as an iata one', () => {
+    expect(extractIata(result({ extratags: { icao: 'LFMN' } }))).toBeNull();
     expect(extractIata(result({}))).toBeNull();
   });
 });

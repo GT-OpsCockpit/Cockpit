@@ -190,7 +190,8 @@ const INVALID_PAGE = () =>
   });
 
 // The page behind the validation link of a VIP Meet & Greet request: the
-// provider gives a meeting point and a contact number (both mandatory).
+// provider gives a meeting point (mandatory on a departure) and,
+// if they wish, a contact number.
 @ApiExcludeController()
 @Controller('vip-links')
 export class VipLinksController {

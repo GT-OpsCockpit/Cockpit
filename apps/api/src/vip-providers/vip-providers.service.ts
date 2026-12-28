@@ -6,7 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeEmail } from '@cockpit/shared';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
-import { AIRPORT_CODES } from '../common/constants/airport-codes';
+import { AIRPORT_CODES } from '@cockpit/shared';
 import {
   CreateVipProviderDto,
   VipProviderRateDto,

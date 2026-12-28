@@ -122,8 +122,9 @@ export function isTrainStationResult(r: NominatimResult | undefined): boolean {
   return !!r.address?.railway || !!r.extratags?.railway;
 }
 
+/** The three-letter IATA code only: an ICAO one ("LFMN") is not what a ticket or a VIP rate names. */
 export function extractIata(r: NominatimResult): string | null {
-  return r.extratags?.iata ?? r.extratags?.icao ?? null;
+  return r.extratags?.iata ?? null;
 }
 
 /** Stable id of the place in its source (`google:…` or `osm:node/123`), or null. */

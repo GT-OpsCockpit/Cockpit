@@ -10,7 +10,7 @@ import tzlookup from 'tz-lookup';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnvironmentVariables } from '../config/env.validation';
 import { AIRPORT_FBO_DIRECTORY } from '../common/constants/airport-fbo';
-import { airportForCode } from '../common/constants/airport-codes';
+import { airportForCode, airportNear } from '@cockpit/shared';
 import { normalizeSearch } from '../common/utils/normalize-search';
 import {
   simplifyAddress,
@@ -46,6 +46,16 @@ const GOOGLE_ROUTES_URL =
 const GOOGLE_ROUTES_TIMEOUT_MS = 4_000;
 const FLIGHT_NUMBER_PATTERN = /^([A-Z]{2,3})\s?(\d{1,4}[A-Z]?)$/;
 const FLIGHT_TOLERANCE_MS = 90 * 60 * 1000;
+
+/**
+ * The IATA code of a result: the one it carries (typed by the dispatcher, or
+ * on OpenStreetMap), else that of the listed airport it stands in.
+ */
+function iataOf(r: NominatimResult): string | null {
+  const code = extractIata(r);
+  if (code || !isAirportResult(r)) return code;
+  return airportNear(parseFloat(r.lat), parseFloat(r.lon))?.iata ?? null;
+}
 
 @Injectable()
 export class GeoService {
@@ -120,7 +130,7 @@ export class GeoService {
    * Google Places text search, adapted to the Nominatim result shape. Google
    * finds businesses and landmarks ("Maserati Cannes") that OpenStreetMap
    * mostly doesn't, but gives no IATA code, so airports borrow it from a
-   * best-effort Nominatim lookup of their name.
+   * best-effort Nominatim lookup of their name (iataOf covers the rest).
    */
   private async googleSearch(
     q: string,
@@ -234,7 +244,7 @@ export class GeoService {
       postalCode: r0.address?.postcode ?? null,
       isAirport: isAirportResult(r0),
       isTrainStation: isTrainStationResult(r0),
-      iata: extractIata(r0),
+      iata: iataOf(r0),
     };
   }
 
@@ -264,7 +274,7 @@ export class GeoService {
             postalCode: r.address?.postcode ?? null,
             isAirport: isAirportResult(r),
             isTrainStation: isTrainStationResult(r),
-            iata: extractIata(r),
+            iata: iataOf(r),
           };
         })
         .filter((r) => r.tz);
