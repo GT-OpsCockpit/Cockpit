@@ -20,7 +20,8 @@ export async function createDriver(request: APIRequestContext): Promise<{ ref: s
       countryCode: 'FR',
       firstName: 'Julien',
       lastName: `Driver${stamp}`,
-      phone: `+336${String(stamp).slice(-8)}`,
+      // 061…: always an allocated block, where 06 and the clock alone is sometimes not (0697…).
+      phone: `+3361${String(stamp).slice(-7)}`,
       email,
     },
   })
