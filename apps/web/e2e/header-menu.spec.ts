@@ -7,7 +7,8 @@ test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
  * The header shows every section on a wide screen. When it is too narrow, the
  * menu scrolls sideways and its bar sits under the names; a phone has the menu button.
  */
-for (const width of [390, 767, 1470, 1600, 1920]) {
+// 1455: a 1470 px screen whose page has a 15 px scrollbar (Windows, Mac with a mouse).
+for (const width of [390, 767, 1455, 1470, 1600, 1920]) {
   test(`the whole menu is visible on a ${width} px wide screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/bookings')
