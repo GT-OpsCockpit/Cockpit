@@ -22,11 +22,15 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
     title: 'Cockpit Driver: privacy policy',
     updated: 'Last updated: 29 December 2026',
     intro:
-      'Cockpit Driver is the app chauffeurs use to receive and carry out the trips GT-Ops sends them. This page says what the app collects about a driver, why, and for how long.',
+      'Cockpit Driver is the app chauffeurs use to receive and carry out the trips sent to them by the companies that use Cockpit. This page says what the app collects about a driver, why, and for how long.',
     sections: [
-      { title: 'Who is responsible', paragraphs: [`${COMPANY_ADDRESS}.`, `For any question about your data: ${PRIVACY_CONTACT}.`] },
+      { title: 'Who is responsible', paragraphs: [
+          'The company that sends you your trips decides how your data is used: it is responsible for it.',
+          'GT-Ops creates and runs Cockpit and Cockpit Driver, and handles the data on behalf of that company. GT-Ops also uses Cockpit for its own trips: for those, GT-Ops is the responsible company.',
+          `${COMPANY_ADDRESS}. For any question about your data: ${PRIVACY_CONTACT}.`,
+        ] },
       {
-        title: 'What we collect',
+        title: 'What the app collects',
         points: [
           'Your name, phone number and email address, registered by dispatch. The email address is used to send you a sign-in code.',
           'Your trips, and the time at which you confirm each step (accepted, on the way, at pickup, passenger on board, dropped off).',
@@ -46,9 +50,10 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
       {
         title: 'Who can see it',
         points: [
-          'GT-Ops dispatch staff, signed in to Cockpit.',
+          'The dispatch staff of the company that sends you the trip, signed in to Cockpit.',
+          'GT-Ops, only to run Cockpit and give support.',
           'The client of the trip sees your name and the progress of the trip, never your location.',
-          'Our technical providers, only to run the service: OVH (hosting) and IONOS (email).',
+          'GT-Ops’ technical providers, only to run the service: OVH (hosting) and IONOS (email).',
         ],
         paragraphs: [
           'We do not sell your data. The app has no advertising and does not track you across other apps or websites.',
@@ -56,11 +61,11 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
         ],
       },
       {
-        title: 'How long we keep it',
+        title: 'How long it is kept',
         points: [
           'Location trail of a mission: 30 days.',
-          'Steps, with their time and location: as long as the booking they belong to, which we keep to meet our legal and accounting obligations.',
-          'Your name and contact details: as long as you work with us, then as long as the law requires.',
+          'Steps, with their time and location: as long as the booking they belong to, which the company keeps to meet its legal and accounting obligations.',
+          'Your name and contact details: as long as you work with the company, then as long as the law requires.',
           'Sign-in: a code is valid for 5 minutes, and a phone stays signed in for up to 90 days.',
           'Backups: 14 more days.',
         ],
@@ -76,10 +81,10 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
         ],
       },
       {
-        title: 'Why we are allowed to, and your rights',
+        title: 'Why this is allowed, and your rights',
         paragraphs: [
-          'We use this data to carry out the work agreed with you and, for location, because we have a legitimate interest in organising trips and keeping them on time.',
-          `You can ask to see, correct or delete your data, to limit its use, to receive a copy, or object to its use, by writing to ${PRIVACY_CONTACT}. You can also complain to the French data protection authority, the CNIL (www.cnil.fr).`,
+          'This data is used to carry out the work agreed with you and, for location, because the company has a legitimate interest in organising trips and keeping them on time.',
+          `You can ask to see, correct or delete your data, to limit its use, to receive a copy, or object to its use, by asking the company that sends you your trips, or by writing to ${PRIVACY_CONTACT}: we pass your request on to it. You can also complain to the French data protection authority, the CNIL (www.cnil.fr).`,
         ],
       },
     ],
@@ -88,11 +93,15 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
     title: 'Cockpit Driver : politique de confidentialité',
     updated: 'Dernière mise à jour : 29 décembre 2026',
     intro:
-      'Cockpit Driver est l’app avec laquelle les chauffeurs reçoivent et réalisent les courses envoyées par GT-Ops. Cette page explique ce que l’app collecte sur un chauffeur, pourquoi, et pendant combien de temps.',
+      'Cockpit Driver est l’app avec laquelle les chauffeurs reçoivent et réalisent les courses envoyées par les sociétés clientes de Cockpit. Cette page explique ce que l’app collecte sur un chauffeur, pourquoi, et pendant combien de temps.',
     sections: [
-      { title: 'Qui est responsable', paragraphs: [`${COMPANY_ADDRESS}.`, `Pour toute question sur vos données : ${PRIVACY_CONTACT}.`] },
+      { title: 'Qui est responsable', paragraphs: [
+          'La société qui vous envoie vos courses décide de l’usage de vos données : c’est elle qui en est responsable.',
+          'GT-Ops crée et fait fonctionner Cockpit et Cockpit Driver, et traite les données pour le compte de cette société. GT-Ops utilise aussi Cockpit pour ses propres courses : pour celles-ci, la société responsable est GT-Ops.',
+          `${COMPANY_ADDRESS}. Pour toute question sur vos données : ${PRIVACY_CONTACT}.`,
+        ] },
       {
-        title: 'Ce que nous collectons',
+        title: 'Ce que l’app collecte',
         points: [
           'Votre nom, votre téléphone et votre adresse e-mail, enregistrés par le dispatch. L’adresse e-mail sert à vous envoyer un code de connexion.',
           'Vos courses, et l’heure à laquelle vous validez chaque étape (acceptée, en route, sur place, passager à bord, déposé).',
@@ -112,9 +121,10 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
       {
         title: 'Qui peut les voir',
         points: [
-          'Le dispatch de GT-Ops, connecté à Cockpit.',
+          'Le dispatch de la société qui vous envoie la course, connecté à Cockpit.',
+          'GT-Ops, uniquement pour faire fonctionner Cockpit et assurer l’assistance.',
           'Le client de la course voit votre nom et l’avancement de la course, jamais votre position.',
-          'Nos prestataires techniques, uniquement pour faire fonctionner le service : OVH (hébergement) et IONOS (e-mail).',
+          'Les prestataires techniques de GT-Ops, uniquement pour faire fonctionner le service : OVH (hébergement) et IONOS (e-mail).',
         ],
         paragraphs: [
           'Nous ne vendons pas vos données. L’app ne contient pas de publicité et ne vous suit pas dans d’autres apps ou sites.',
@@ -122,11 +132,11 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
         ],
       },
       {
-        title: 'Combien de temps nous les gardons',
+        title: 'Combien de temps elles sont gardées',
         points: [
           'Trajet suivi pendant une mission : 30 jours.',
-          'Étapes, avec leur heure et leur position : aussi longtemps que la réservation concernée, que nous gardons pour respecter nos obligations légales et comptables.',
-          'Votre nom et vos coordonnées : tant que vous travaillez avec nous, puis aussi longtemps que la loi l’exige.',
+          'Étapes, avec leur heure et leur position : aussi longtemps que la réservation concernée, que la société garde pour respecter ses obligations légales et comptables.',
+          'Votre nom et vos coordonnées : tant que vous travaillez avec la société, puis aussi longtemps que la loi l’exige.',
           'Connexion : un code est valable 5 minutes, et un téléphone reste connecté 90 jours au plus.',
           'Sauvegardes : 14 jours de plus.',
         ],
@@ -142,10 +152,10 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
         ],
       },
       {
-        title: 'Ce qui nous y autorise, et vos droits',
+        title: 'Ce qui l’autorise, et vos droits',
         paragraphs: [
-          'Nous utilisons ces données pour réaliser le travail convenu avec vous et, pour la position, parce que nous avons un intérêt légitime à organiser les courses et à les tenir à l’heure.',
-          `Vous pouvez demander à voir, corriger ou supprimer vos données, à en limiter l’usage, à en recevoir une copie, ou vous opposer à leur usage, en écrivant à ${PRIVACY_CONTACT}. Vous pouvez aussi adresser une réclamation à la CNIL (www.cnil.fr).`,
+          'Ces données servent à réaliser le travail convenu avec vous et, pour la position, reposent sur l’intérêt légitime de la société à organiser les courses et à les tenir à l’heure.',
+          `Vous pouvez demander à voir, corriger ou supprimer vos données, à en limiter l’usage, à en recevoir une copie, ou vous opposer à leur usage, auprès de la société qui vous envoie vos courses, ou en écrivant à ${PRIVACY_CONTACT} : nous lui transmettrons votre demande. Vous pouvez aussi adresser une réclamation à la CNIL (www.cnil.fr).`,
         ],
       },
     ],
