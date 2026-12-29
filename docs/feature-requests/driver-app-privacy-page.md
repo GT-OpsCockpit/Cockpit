@@ -13,7 +13,7 @@ Apple refuses an app without a public privacy policy, linked from its App Store 
 
 ## Who is responsible
 
-Julien, 2026-12-29: the trips come from the companies that use Cockpit; GT-Ops is Cockpit's creator and also one of its users. The policy therefore names the company that sends the trips as responsible for the data, GT-Ops as acting on its behalf, and GT-Ops as responsible for its own trips. Each client company then needs a data processing agreement with GT-Ops (GDPR, article 28).
+Julien, 2026-12-29: the trips come from the companies that use Cockpit; GT-Ops is Cockpit's creator and also one of its users. The policy therefore names the company that sends the trips as responsible for the data, GT-Ops as acting on its behalf, and GT-Ops as responsible for its own trips. Each company gets its own Cockpit on a dedicated server, fully separate from GT-Ops' (Julien, 2026-12-29), which the policy states. Each client company then needs a data processing agreement with GT-Ops (GDPR, article 28).
 
 ## Where each statement comes from
 

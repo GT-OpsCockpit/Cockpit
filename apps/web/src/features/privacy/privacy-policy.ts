@@ -56,6 +56,7 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
           'GT-Ops’ technical providers, only to run the service: OVH (hosting) and IONOS (email).',
         ],
         paragraphs: [
+          'Each company has its own Cockpit, on its own server: no company sees another’s trips, drivers or clients.',
           'We do not sell your data. The app has no advertising and does not track you across other apps or websites.',
           'When you tap a directions button, the address of the trip is passed to the app you choose (Waze, Apple Maps or Google Maps), which has its own privacy policy.',
         ],
@@ -127,6 +128,7 @@ export const PRIVACY_POLICY: Record<PrivacyLanguage, PrivacyPolicy> = {
           'Les prestataires techniques de GT-Ops, uniquement pour faire fonctionner le service : OVH (hébergement) et IONOS (e-mail).',
         ],
         paragraphs: [
+          'Chaque société a son propre Cockpit, sur son propre serveur : aucune ne voit les courses, les chauffeurs ou les clients d’une autre.',
           'Nous ne vendons pas vos données. L’app ne contient pas de publicité et ne vous suit pas dans d’autres apps ou sites.',
           'Quand vous touchez un bouton d’itinéraire, l’adresse de la course est transmise à l’app que vous choisissez (Waze, Plans ou Google Maps), qui a sa propre politique de confidentialité.',
         ],
