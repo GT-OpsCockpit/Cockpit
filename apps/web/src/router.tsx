@@ -20,6 +20,7 @@ import { VipProvidersPage } from '@/features/vip-providers/vip-providers-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { DriverPage } from '@/features/public-tracking/driver-page'
+import { PrivacyPage } from '@/features/privacy/privacy-page'
 import { TrackPage } from '@/features/public-tracking/track-page'
 import { BookingTrackRedirect } from '@/features/bookings/booking-track-redirect'
 
@@ -53,6 +54,8 @@ export const router = createBrowserRouter([
   { path: '/driver/:ref', element: <DriverPage /> },
   // The client link carries a random token, never the guessable ref.
   { path: '/track/:token', element: <TrackPage /> },
+  // Public: the driver app's privacy policy, the address given to Apple.
+  { path: '/privacy', element: <PrivacyPage /> },
   // Signed in: the Bookings board's ref, on its way to the client's page.
   { path: '/bookings/:ref/track', element: <BookingTrackRedirect />, loader: requireAuth },
   {
