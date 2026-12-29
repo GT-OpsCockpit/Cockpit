@@ -20,6 +20,7 @@ import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
 import { validatedExtras } from './trip-extras'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
 import { VipCancellationDialog, type VipCancellationTarget } from './vip-cancellation-dialog'
+import { VipEmailDialog } from './vip-email-dialog'
 import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
 
 /** What the save needs to know about the booking as it was *before* it — see submit(). */
@@ -28,6 +29,7 @@ interface SavedEdit {
   outgoingPartnerRef?: string
   outgoingDirectPartnerRef?: string
   wasFarmedOut: boolean
+  outgoingVipProviderId: string | null
 }
 
 export function BookingEditDialog({
@@ -43,6 +45,8 @@ export function BookingEditDialog({
   // comment on why this can no longer be a fire-and-forget mailto: draft.
   const [emailTarget, setEmailTarget] = useState<SubcontractEmailTarget | null>(null)
   const [vipCancellation, setVipCancellation] = useState<VipCancellationTarget | null>(null)
+  // The request to the VIP Meet & Greet company this save booked.
+  const [vipRequestRef, setVipRequestRef] = useState<string | null>(null)
   // Mirrors the legacy's openEditTripModal: whether to notify the driver via WhatsApp
   // after saving is never a user choice here — it's "yes" iff the trip already had a
   // driver assigned before this edit (hence the "Confirm and send" vs "Confirm" label).
@@ -70,11 +74,12 @@ export function BookingEditDialog({
       const outgoingPartnerRef = trip!.partner?.ref
       const outgoingDirectPartnerRef = trip!.directPartner?.ref
       const wasFarmedOut = trip!.subContractor
+      const outgoingVipProviderId = trip!.vipProviderId
       const response = await updateTrip.mutateAsync({
         ref: trip!.ref,
         data: toUpdateTripDto(values, { notifyDriver: hadDriver, adminPassword }),
       })
-      return { response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut }
+      return { response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut, outgoingVipProviderId }
     },
     success: () => `Trip ${trip?.ref} updated.`,
     error: 'Error updating booking.',
@@ -83,10 +88,13 @@ export function BookingEditDialog({
       setAdminPassword('')
       onOpenChange(false)
     },
-    onSuccess: async ({ response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut }, values) => {
+    onSuccess: async ({ response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut, outgoingVipProviderId }, values) => {
       if (response.notifyWarning) toast.warning(response.notifyWarning)
       // The Meet & Greet was taken off the company that had been asked for it.
       if (response.vipCancellation) setVipCancellation({ ref: response.trip.ref, draft: response.vipCancellation })
+      // …and a company newly booked is asked for it, as on a new booking.
+      const { vipProviderId, assignmentCancelled } = response.trip
+      if (vipProviderId && vipProviderId !== outgoingVipProviderId && !assignmentCancelled) setVipRequestRef(response.trip.ref)
       // Farmed out here: recap the mission to the partner. Taken back off
       // them: tell them it's cancelled. Both open a review-then-send dialog —
       // nothing is sent until the dispatcher clicks Send in it.
@@ -195,9 +203,10 @@ export function BookingEditDialog({
           }
         }}
       />
-      {/* One review at a time: the partner's email waits for the VIP company's. */}
+      {/* One review at a time: the former VIP company, the new one, then the partner. */}
       <VipCancellationDialog target={vipCancellation} onClose={() => setVipCancellation(null)} />
-      <SubcontractEmailDialog target={vipCancellation ? null : emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
+      <VipEmailDialog tripRef={vipCancellation ? null : vipRequestRef} onOpenChange={(open) => !open && setVipRequestRef(null)} />
+      <SubcontractEmailDialog target={vipCancellation || vipRequestRef ? null : emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
     </>
   )
 }

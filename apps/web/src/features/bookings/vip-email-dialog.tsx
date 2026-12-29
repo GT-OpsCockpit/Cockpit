@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { getVipEmail, sendVipEmail } from './vip-email-api'
 
 /**
- * Opens once a booking that uses a VIP Meet & Greet service is created: the
+ * Opens once a booking is created with a VIP Meet & Greet service, or saved
+ * with one added or moved to another company: the
  * request to the provider — service date and time, flight, lead passenger,
  * people, bags — with the welcome board attached. Like the partner email it is
  * reviewed first and only sent on an explicit click.
