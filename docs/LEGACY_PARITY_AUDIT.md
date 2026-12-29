@@ -201,7 +201,7 @@
 | 11.1 | ✅ | Le moteur de timeline est un **portage fidèle** : fenêtre 1–3 jours, largeurs, clip au passage de minuit, pile des non-assignés triée date puis heure, pas d'heure adaptatif, durée = 60 min ou `hours × 60` en ASD, couleurs par catégorie, contrôle de compatibilité au drop. |
 | 11.2 | 🔴 **corrigé** | Impacté par **B1** : naviguer sur une date passée n'affiche plus rien de ce qui était assigné. |
 | 11.3 | 🟡 | Les indisponibilités s'affichent bien en ligne de statut, mais n'excluent plus de l'assignation (cf. 8.2). |
-| 11.4 | ✅ **rectifié** | Le drag & drop passe par `assign`, qui notifie bien le POC (cf. 6.6.1) — vérifié en direct le 2026-08-30. |
+| 11.4 | ✅ **rectifié** | Le drag & drop passe par `assign`, qui notifie bien le POC (cf. 6.6.1) — vérifié en direct le 2026-08-30. Modernisation voulue (Julien, 2026-12-30) : une course passe aussi directement d'un chauffeur ou d'un véhicule à un autre, sans repasser par la pile. |
 
 ## 12. Pages publiques (chauffeur / suivi client)
 

@@ -149,6 +149,19 @@ test.describe('Planning — lifecycle (ADMIN)', () => {
 
       expect((await fetchAssignmentState(request, trip.ref)).driverId).toBe(julien.id)
 
+      // --- Dropped back on its own row, nothing is sent; on another driver's row, it goes straight to them. ---
+      const others = await request.get(`${API_BASE_URL}/api/drivers?search=Karim`)
+      const karim = ((await others.json()) as { data: DriverBody[] }).data[0]
+      let assigns = 0
+      const count = (req: { url(): string }) => void (req.url().includes('/assign') && assigns++)
+      page.on('request', count)
+      await htmlDragAndDrop(page, card, julienRow)
+      await dragAndWaitForAssign(page, card, page.locator(`[data-row-key="${karim.ref}"]`))
+      page.off('request', count)
+      expect(assigns).toBe(1)
+      expect((await fetchAssignmentState(request, trip.ref)).driverId).toBe(karim.id)
+      await expect(page.locator(`[data-row-key="${karim.ref}"]`).locator(`[data-ref="${trip.ref}"]`)).toBeVisible()
+
       // --- The day-off icon reuses the exact same dialog the /drivers vertical built. ---
       await julienRow.locator('..').getByTitle('Day off / Holidays / Sickness leave').click()
       await expect(page.getByRole('dialog', { name: `Unavailability — ${julien.ref}` })).toBeVisible()
@@ -214,10 +227,48 @@ test.describe('Planning — lifecycle (ADMIN)', () => {
 
       expect((await fetchAssignmentState(request, trip.ref)).fleetVehicleId).not.toBeNull()
 
+      // --- Moving it on to another vehicle follows the same category rule. ---
+      await htmlDragAndDrop(page, card, vanRow)
+      await expect(rejectionToast).toBeVisible()
+      await expect(businessRow.locator(`[data-ref="${trip.ref}"]`)).toBeVisible()
+
       // --- The wrench icon (Internal vehicles only) reuses the /vehicles vertical's dialog. ---
       await businessRow.locator('..').getByTitle('Repair shop / Manufacturer service / Bodywork').click()
       await expect(page.getByRole('dialog', { name: 'Unavailability — F' })).toBeVisible()
       await page.keyboard.press('Escape')
+    } finally {
+      await request.post(`${API_BASE_URL}/api/trips/${trip.ref}/cancel-assignment`, { data: { cancellationFee: 'FREE' } })
+    }
+  })
+
+  test('Timeline (Vehicles): a trip moves straight from one vehicle to another', async ({ page, request }) => {
+    const tripRes = await request.post(`${API_BASE_URL}/api/trips`, {
+      data: {
+        countryCode: 'FR',
+        pickupAt: tomorrowIso(10),
+        pickupLocation: 'Nice Airport',
+        dropoffLocation: 'Antibes',
+        service: 'TSF',
+        passengerName: `E2E Planning Move ${Date.now()}`,
+        clientRef: 'CI1',
+      },
+    })
+    expect(tripRes.ok()).toBe(true)
+    const trip = (await tripRes.json()) as TripBody
+
+    try {
+      await page.goto('/planning')
+      await page.getByRole('tab', { name: 'Vehicles' }).click()
+      await page.getByRole('tab', { name: 'Timeline' }).click()
+      await page.getByLabel('Date', { exact: true }).fill(tomorrowDateStr())
+      const card = page.locator(`[data-ref="${trip.ref}"]`)
+      await expect(card).toBeVisible()
+
+      for (const regNbr of ['AA-001-BC', 'AA-002-BC']) {
+        const row = page.locator(`[data-row-key="${regNbr}"]`)
+        await dragAndWaitForAssign(page, card, row)
+        await expect(row.locator(`[data-ref="${trip.ref}"]`)).toBeVisible()
+      }
     } finally {
       await request.post(`${API_BASE_URL}/api/trips/${trip.ref}/cancel-assignment`, { data: { cancellationFee: 'FREE' } })
     }

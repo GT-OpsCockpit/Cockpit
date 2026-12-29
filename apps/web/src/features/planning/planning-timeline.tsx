@@ -56,10 +56,9 @@ const LABEL_COL = '12rem'
 
 /**
  * React port of the legacy's renderTimeline() (common.js:2097-2344): one row
- * per driver/vehicle, native HTML5 drag&drop — pile→row assigns, block→pile
- * unassigns. No row-to-row direct drag (the legacy doesn't support it
- * either: only the pile cards and the unassign-back-to-pile gesture are
- * wired for drag).
+ * per driver/vehicle, native HTML5 drag&drop — pile→row assigns, row→row
+ * reassigns in one move (the legacy had to go through the pile), block→pile
+ * unassigns.
  */
 export function PlanningTimeline({
   trips,
@@ -247,8 +246,9 @@ export function PlanningTimeline({
                         e.preventDefault()
                         setDragOverRowKey(null)
                         const ref = e.dataTransfer.getData('text/plain')
-                        const trip = unassigned.find((t) => t.ref === ref)
-                        if (!trip) return
+                        const trip = [...unassigned, ...assignedTrips].find((t) => t.ref === ref)
+                        // Dropped back where it was: nothing to change.
+                        if (!trip || getRowKey(trip) === row.key) return
                         attemptAssign(trip, row)
                       }}
                     >
