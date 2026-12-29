@@ -1,5 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
+import type { TripEntity } from '@cockpit/shared/api'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
@@ -26,12 +37,16 @@ export function providersForAirports(lists: (VipProviderEntity[] | undefined)[])
  * drop-off is a commercial airport (it has an IATA code) for which a VIP Meet &
  * Greet provider is registered. Ticking the box brings up the menu of the
  * providers registered for that airport (the first one is already selected).
+ * Unticking a service the booking was saved with asks for a confirmation first.
  */
 export function VipServiceField({
   form,
+  trip,
   className,
 }: {
   form: UseFormReturn<TripFormValues>
+  /** The booking being edited, as saved; none on a new one. */
+  trip?: TripEntity | null
   className?: string
 }) {
   const codes = bookingAirportCodes(form.watch('pickupIata'), form.watch('dropoffIata'))
@@ -40,6 +55,11 @@ export function VipServiceField({
   const providers = providersForAirports([codes.length > 0 ? first.data : undefined, codes.length > 1 ? second.data : undefined])
   const loaded = codes.length > 0 && !first.isLoading && !second.isLoading
   const selectedId = form.watch('vipProviderId') ?? ''
+  const [confirming, setConfirming] = useState(false)
+  const untick = () => {
+    form.setValue('vipProviderId', '', { shouldDirty: true, shouldValidate: true })
+    form.setValue('luggageCount', undefined, { shouldDirty: true })
+  }
 
   // A provider chosen for an airport the booking no longer has: back to none.
   useEffect(() => {
@@ -72,8 +92,9 @@ export function VipServiceField({
                 <Checkbox
                   checked={!!field.value}
                   onCheckedChange={(checked) => {
-                    field.onChange(checked === true ? providers[0].id : '')
-                    if (checked !== true) form.setValue('luggageCount', undefined, { shouldDirty: true })
+                    if (checked === true) field.onChange(providers[0].id)
+                    else if (trip?.vipProviderId) setConfirming(true)
+                    else untick()
                   }}
                 />
               </FormControl>
@@ -122,6 +143,24 @@ export function VipServiceField({
               </>
             )}
           </div>
+          <AlertDialog open={confirming} onOpenChange={setConfirming}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Cancel the VIP M&amp;G service?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {trip?.vipEmailSentAt
+                    ? 'Once you confirm the booking, the cancellation email to the VIP M&G company opens for you to review and send.'
+                    : 'The VIP M&G company was never sent the request, so there is no email to send.'}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel type="button">No, keep it</AlertDialogCancel>
+                <AlertDialogAction type="button" onClick={untick}>
+                  Yes, cancel M&amp;G
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </FormItem>
       )}
     />

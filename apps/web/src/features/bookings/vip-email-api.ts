@@ -15,6 +15,14 @@ export interface VipEmailDraft {
 export const getVipEmail = (ref: string) =>
   fetcher<VipEmailDraft>(`/api/trips/${encodeURIComponent(ref)}/vip-email`, { method: 'GET' })
 
+/** Tells a company the booking no longer uses that its service is cancelled. */
+export const sendVipCancellation = (ref: string, data: { providerId: string; subject: string; body: string }) =>
+  fetcher<{ ok: true; to: string }>(`/api/trips/${encodeURIComponent(ref)}/vip-cancellation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+
 export const sendVipEmail = (ref: string, data: { subject: string; body: string }) =>
   fetcher<{ ok: true; to: string; attached: boolean }>(`/api/trips/${encodeURIComponent(ref)}/vip-email`, {
     method: 'POST',

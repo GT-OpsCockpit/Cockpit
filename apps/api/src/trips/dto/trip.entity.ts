@@ -1,3 +1,4 @@
+import { VipCancellationEntity } from './vip-email.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   Service,
@@ -180,6 +181,11 @@ export class UpdateTripResponseEntity {
    * the review-then-send screen with the "updated booking" email.
    */
   subcontractUpdateRequired: boolean;
+  /**
+   * The save took the booking away from a VIP Meet & Greet company that had
+   * been sent the request: the cancellation to review, then send.
+   */
+  vipCancellation?: VipCancellationEntity | null;
 }
 
 /** cancelAssignment() either deletes the trip outright (free cancellation) or keeps it with the assignment cleared. */
@@ -187,7 +193,7 @@ export class CancelAssignmentResponseEntity {
   ok: boolean;
   deleted?: boolean;
   trip?: TripEntity;
-  /** Set when the cancellation notice to the partner (email) or their driver (WhatsApp) failed to send — the cancellation itself still went through. */
+  /** Set when the cancellation notice to the partner or VIP Meet & Greet company (email) or the partner's driver (WhatsApp) failed to send — the cancellation itself still went through. */
   notifyWarning?: string | null;
 }
 

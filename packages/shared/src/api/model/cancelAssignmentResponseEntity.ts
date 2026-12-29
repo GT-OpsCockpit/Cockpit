@@ -12,7 +12,7 @@ export interface CancelAssignmentResponseEntity {
   deleted?: boolean;
   trip?: TripEntity;
   /**
-     * Set when the cancellation notice to the partner (email) or their driver (WhatsApp) failed to send — the cancellation itself still went through.
+     * Set when the cancellation notice to the partner or VIP Meet & Greet company (email) or the partner's driver (WhatsApp) failed to send — the cancellation itself still went through.
      * @nullable
      */
   notifyWarning?: string | null;

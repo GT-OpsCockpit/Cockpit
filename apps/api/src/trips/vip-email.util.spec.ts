@@ -1,4 +1,5 @@
 import {
+  buildVipCancellationEmail,
   buildVipEmail,
   vipDirection,
   vipDriverNote,
@@ -153,5 +154,23 @@ describe('driver Info note', () => {
       'Meet & Greet Service - Departure',
     );
     expect(withVipNote('Meet & Greet Service - Arrival', null)).toBeNull();
+  });
+});
+
+describe('buildVipCancellationEmail', () => {
+  it('names the cancelled service, and asks for nothing to validate', () => {
+    const draft = buildVipCancellationEmail(TRIP, PROVIDER, 'GT-Ops');
+    expect(draft.to).toBe('contact@parisvip.fr');
+    expect(draft.subject).toBe(
+      'CANCELLED - VIP MEET & GREET - R-ACME-26-0042 - CDG',
+    );
+    expect(draft.body).toContain('CANCELLED');
+    expect(draft.body).toContain('Service: Arrival - CDG');
+    expect(draft.body).toContain('Service date: 10/12/2026');
+    expect(draft.body).toContain('Pickup time: 09:30');
+    expect(draft.body).toContain('Flight: AF1234');
+    expect(draft.body).toContain('Lead passenger: Alice Martin');
+    expect(draft.body).not.toContain('validation link');
+    expect(draft.body).toContain('GT-Ops');
   });
 });

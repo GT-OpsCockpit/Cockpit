@@ -111,6 +111,44 @@ export function buildVipEmail(
   };
 }
 
+/** Tells the VIP company that a service it was asked for is no longer needed. */
+export function buildVipCancellationEmail(
+  trip: TripForVipEmail,
+  provider: VipProviderForEmail,
+  companyName: string | null,
+): VipEmailDraft {
+  const local = DateTime.fromJSDate(trip.pickupAt).setZone(
+    trip.timezone ?? 'utc',
+  );
+  const direction = vipDirection(trip, provider.airports);
+  return {
+    to: provider.email,
+    subject: `CANCELLED - VIP MEET & GREET - ${trip.ref}${direction ? ` - ${direction.airport}` : ''}`,
+    body: [
+      'Dear Team,',
+      '',
+      'Please note that the following VIP Meet & Greet service is CANCELLED :',
+      '',
+      `Ref: ${trip.ref}`,
+      ...(direction
+        ? [`Service: ${direction.kind} - ${direction.airport}`]
+        : []),
+      `Service date: ${local.toFormat('dd/MM/yyyy')}`,
+      `Pickup time: ${local.toFormat('HH:mm')} (${local.toFormat('hh:mm a')})`,
+      `Flight: ${trip.flightNumber || DASH}`,
+      `Lead passenger: ${trip.passengerName || DASH}`,
+      `Number of passengers: ${trip.paxCount ?? DASH}`,
+      '',
+      'Please do not send anyone for this service, and confirm by return that it is cancelled on your side.',
+      '',
+      'Thank you,',
+      '',
+      'Best,',
+      companyName || 'the dispatch team',
+    ].join('\n'),
+  };
+}
+
 /** The fields that, once changed, make an old validation link stop working. */
 export function vipFingerprint(trip: {
   pickupAt: Date;
