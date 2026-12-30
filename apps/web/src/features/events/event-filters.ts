@@ -18,9 +18,8 @@ export function defaultEventFilters(): EventFilters {
 
 /**
  * Mirrors the legacy's Events search block (events.html renderRideList) —
- * narrows the already server-bounded `category=event` result set. Event
- * name / Ref-PO-Other live on the linked (Events-type) client account, not
- * on the trip itself.
+ * narrows the already server-bounded `category=event` result set. Ref-PO-Other
+ * lives on the event's client, not on the trip itself.
  */
 export function applyEventFilters(trips: TripEntity[], filters: EventFilters): TripEntity[] {
   const eventName = filters.eventName.trim().toLowerCase()
@@ -32,6 +31,6 @@ export function applyEventFilters(trips: TripEntity[], filters: EventFilters): T
     .filter((t) => !filters.vehicleType || t.vehicleType?.name === filters.vehicleType)
     .filter((t) => !filters.dateStart || DateTime.fromISO(t.pickupAt).setZone(PARIS_ZONE).toISODate()! >= filters.dateStart)
     .filter((t) => !filters.dateEnd || DateTime.fromISO(t.pickupAt).setZone(PARIS_ZONE).toISODate()! <= filters.dateEnd)
-    .filter((t) => !eventName || (t.client.company ?? '').toLowerCase().includes(eventName))
+    .filter((t) => !eventName || (t.event?.name ?? '').toLowerCase().includes(eventName))
     .filter((t) => !refPoOther || (t.client.refPoOther ?? '').toLowerCase().includes(refPoOther))
 }

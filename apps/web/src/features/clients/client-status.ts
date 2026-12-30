@@ -4,7 +4,6 @@ import type { BookingPrefill } from '@/features/bookings/booking-create-dialog'
 export const CLIENT_TYPE_LABELS: Record<ClientEntity['clientType'], string> = {
   INDIVIDUAL: 'Individual',
   COMPANY: 'Company',
-  EVENT: 'Events',
 }
 
 export function clientTypeLabel(type: ClientEntity['clientType']): string {

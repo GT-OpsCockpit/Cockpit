@@ -1,4 +1,4 @@
-import { Billing, ClientType, Service } from '../../../generated/prisma/enums';
+import { Billing, Service } from '../../../generated/prisma/enums';
 import { compatibleFleetCategories } from '../constants/vehicle-compatibility';
 import { normalizePhone } from '../utils/normalize-phone';
 
@@ -76,7 +76,6 @@ export interface BookingFieldsDto {
 /** The account the booking is for, as far as these rules are concerned. */
 export interface BookingClient {
   id: string;
-  clientType: ClientType;
   pocName: string | null;
   pocPhone: string | null;
   billing: Billing | null;
@@ -95,6 +94,8 @@ export interface BookingFleetVehicle {
  */
 export interface BookingFieldsDeps<TClient extends BookingClient> {
   client: TClient | null;
+  /** The client's event the booking belongs to. */
+  event?: { id: string } | null;
   driver: { id: string } | null;
   vehicleType: { id: string; maxPax: number } | null;
   fleetVehicle: BookingFleetVehicle | null;
@@ -119,6 +120,7 @@ export interface BookingColumns {
   hours: number | null;
   instructions: string | null;
   clientId: string;
+  eventId: string | null;
   passengerName: string;
   sticker: string | null;
   pocName: string;
@@ -308,11 +310,9 @@ export function resolveBookingFields<TClient extends BookingClient>(
       instructions: resolvedInstructions,
       clientId: client.id,
       passengerName: dto.passengerName,
-      // An Event client only: moved to another one, the booking loses it.
-      sticker:
-        client.clientType === ClientType.EVENT
-          ? dto.sticker?.trim() || null
-          : null,
+      eventId: deps.event?.id ?? null,
+      // Of an event only: taken out of it, the booking loses it.
+      sticker: deps.event ? dto.sticker?.trim() || null : null,
       pocName: dto.pocName?.trim() || client.pocName || dto.passengerName,
       pocPhone: resolvedPocPhone,
       // No fallback, unlike the name and number: they only get the client

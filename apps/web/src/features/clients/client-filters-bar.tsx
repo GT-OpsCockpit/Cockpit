@@ -32,7 +32,6 @@ export function ClientFiltersBar({
             <SelectItem value={ALL_TYPES}>All types</SelectItem>
             <SelectItem value={ClientEntityClientType.INDIVIDUAL}>Individual</SelectItem>
             <SelectItem value={ClientEntityClientType.COMPANY}>Company</SelectItem>
-            <SelectItem value={ClientEntityClientType.EVENT}>Events</SelectItem>
           </SelectContent>
         </Select>
       </FilterField>

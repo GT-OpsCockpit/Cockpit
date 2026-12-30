@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { ClientEntity } from '@cockpit/shared/api'
 import { getTripsControllerListQueryKey, useTripsControllerCreate } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { Button } from '@/components/ui/button'
@@ -8,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { TripFormValues } from '../bookings/trip-form-schema'
+import type { ConfirmedEvent } from './event-select-panel'
 import { bulkLegForIndex, buildBulkTripDto, eachDateInRange } from './bulk-create'
 
 /**
@@ -19,20 +19,21 @@ import { bulkLegForIndex, buildBulkTripDto, eachDateInRange } from './bulk-creat
 export function BulkDatesDialog({
   open,
   onOpenChange,
-  confirmedEvent,
+  confirmed,
   formValues,
   onDone,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  confirmedEvent: ClientEntity
+  confirmed: ConfirmedEvent
   formValues: TripFormValues
   onDone: () => void
 }) {
-  // eventStartDate/eventEndDate are Prisma DateTime columns, serialized as full
-  // ISO instants — <input type="date"> needs just the date portion.
-  const [dateStart, setDateStart] = useState(confirmedEvent.eventStartDate?.slice(0, 10) ?? '')
-  const [dateEnd, setDateEnd] = useState(confirmedEvent.eventEndDate?.slice(0, 10) ?? '')
+  // Date columns come as full instants; <input type="date"> wants the day.
+  const firstDay = confirmed.place.startDate.slice(0, 10)
+  const lastDay = confirmed.place.endDate.slice(0, 10)
+  const [dateStart, setDateStart] = useState(firstDay)
+  const [dateEnd, setDateEnd] = useState(lastDay)
   const [reference, setReference] = useState('')
   const [instructions, setInstructions] = useState('')
   const [progress, setProgress] = useState<string | null>(null)
@@ -41,8 +42,8 @@ export function BulkDatesDialog({
   const createTrip = useTripsControllerCreate()
 
   const reset = () => {
-    setDateStart(confirmedEvent.eventStartDate?.slice(0, 10) ?? '')
-    setDateEnd(confirmedEvent.eventEndDate?.slice(0, 10) ?? '')
+    setDateStart(firstDay)
+    setDateEnd(lastDay)
     setReference('')
     setInstructions('')
     setProgress(null)
@@ -99,7 +100,7 @@ export function BulkDatesDialog({
     <Dialog open={open} onOpenChange={(next) => !submitting && (next ? onOpenChange(next) : close())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create bulk — {confirmedEvent.company || confirmedEvent.name}</DialogTitle>
+          <DialogTitle>Create bulk — {confirmed.event.name}</DialogTitle>
         </DialogHeader>
         <p className="text-muted-foreground text-sm">
           Same booking (all New booking fields above) created once per day in the range below. Day 1 uses the PU/DO

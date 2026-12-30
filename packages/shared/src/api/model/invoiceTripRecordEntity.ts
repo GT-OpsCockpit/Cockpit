@@ -5,6 +5,7 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { ClientEventBaseEntity } from './clientEventBaseEntity';
 import type { InvoiceTripRecordEntityBilling } from './invoiceTripRecordEntityBilling';
 import type { InvoiceTripRecordEntityCancellationFee } from './invoiceTripRecordEntityCancellationFee';
 import type { InvoiceTripRecordEntityService } from './invoiceTripRecordEntityService';
@@ -22,6 +23,8 @@ export interface InvoiceTripRecordEntity {
   vipVatRate: string | null;
   /** @nullable */
   vehicleType: VehicleTypeEntity | null;
+  /** @nullable */
+  event: ClientEventBaseEntity | null;
   /** Billed as lines of their own, under the booking's. */
   extras: TripExtraLineEntity[];
   id: string;
@@ -42,6 +45,8 @@ export interface InvoiceTripRecordEntity {
   /** @nullable */
   instructions: string | null;
   clientId: string;
+  /** @nullable */
+  eventId: string | null;
   passengerName: string;
   /** @nullable */
   sticker: string | null;

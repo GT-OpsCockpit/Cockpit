@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { partnerLabel } from '@cockpit/shared'
-import { ClientsControllerListType, useClientsControllerList, useDriversControllerList } from '@cockpit/shared/api'
+import { useDriversControllerList } from '@cockpit/shared/api'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
+import { EventCombobox } from '@/components/event-combobox'
 import { FilterField } from '@/components/filter-field'
 import { TripValueFilter } from '@/components/trip-value-filter'
 import { Input } from '@/components/ui/input'
@@ -32,18 +33,6 @@ export function PartnerFiltersBar({
   const partnerOptions = [
     { value: '', label: 'All partners' },
     ...(partners.data?.data ?? []).map((d) => ({ value: d.ref, label: partnerLabel(d) })),
-  ]
-
-  const [eventSearch, setEventSearch] = useState('')
-  const { debounced: debouncedEventSearch, pending: eventSearchPending } = useDebouncedSearch(eventSearch, PICKER_DEBOUNCE_MS)
-  const events = useClientsControllerList({
-    type: ClientsControllerListType.EVENT,
-    search: debouncedEventSearch || undefined,
-    limit: PICKER_LIMIT,
-  })
-  const eventOptions = [
-    { value: '', label: 'All events' },
-    ...(events.data?.data ?? []).map((c) => ({ value: c.ref, label: c.name })),
   ]
 
   const set = <K extends keyof PartnerFilters>(key: K, value: PartnerFilters[K]) => onChange({ ...filters, [key]: value })
@@ -100,17 +89,13 @@ export function PartnerFiltersBar({
       </FilterField>
 
       <FilterField label="Event" htmlFor="inv-part-event" className="w-56">
-        <SearchCombobox
+        <EventCombobox
           id="inv-part-event"
           className="w-full"
           value={filters.eventRef}
           onChange={setEvent}
-          options={eventOptions}
+          allLabel="All events"
           placeholder="All events"
-          searchPlaceholder="Search event…"
-          searchValue={eventSearch}
-          onSearchChange={setEventSearch}
-          loading={eventSearchPending || events.isFetching}
         />
       </FilterField>
     </div>

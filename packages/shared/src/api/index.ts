@@ -9,6 +9,7 @@ export * from './model';
 export * from './fetcher';
 export * from './endpoints/auth/auth';
 export * from './endpoints/client-track/client-track';
+export * from './endpoints/client-events/client-events';
 export * from './endpoints/clients/clients';
 export * from './endpoints/company/company';
 export * from './endpoints/driver-app/driver-app';

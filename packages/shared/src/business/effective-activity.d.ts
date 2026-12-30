@@ -8,8 +8,8 @@ interface UnavailabilityWindow {
 }
 
 interface EventWindow {
-  eventStartDate?: DateLike;
-  eventEndDate?: DateLike;
+  startDate?: DateLike;
+  endDate?: DateLike;
 }
 
 interface ActivityRecord {

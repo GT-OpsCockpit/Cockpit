@@ -15,7 +15,7 @@ export function driverToFormValues(driver: DriverEntity): DriverFormValues {
     eventsOnly: driver.eventsOnly,
     eventCountry: driver.eventCountry ?? '',
     eventArea: driver.eventArea ?? '',
-    eventRef: driver.eventClient?.ref ?? '',
+    eventRef: driver.eventPlace?.event.ref ?? '',
   }
 }
 

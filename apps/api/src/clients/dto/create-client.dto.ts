@@ -1,11 +1,4 @@
-import {
-  IsDateString,
-  IsEnum,
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CUSTOMER_TYPES } from '@cockpit/shared';
 import { ClientType, Billing } from '../../../generated/prisma/enums';
 import {
@@ -99,20 +92,4 @@ export class CreateClientDto {
   @IsOptional()
   @IsEmailFormat()
   pocEmail?: string;
-
-  @IsOptional()
-  @IsCountryCode()
-  eventCountry?: string;
-
-  @IsOptional()
-  @IsString()
-  eventArea?: string;
-
-  @IsOptional()
-  @IsDateString()
-  eventStartDate?: string;
-
-  @IsOptional()
-  @IsDateString()
-  eventEndDate?: string;
 }

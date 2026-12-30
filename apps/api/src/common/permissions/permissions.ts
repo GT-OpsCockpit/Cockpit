@@ -19,7 +19,7 @@ export const PERMISSIONS = {
   'user:manage': [Role.ADMIN],
   'driver:reactivate': [Role.ADMIN],
   'vehicle:reactivate': [Role.ADMIN],
-  'client:create-past-event': [Role.ADMIN],
+  'event:create-past': [Role.ADMIN],
   // Permanent hard-delete of a client / driver / fleet vehicle / vehicle
   // type. One permission for all four, mirroring the legacy: every one of
   // them went through openRecordModal's single onPermanentDelete gate

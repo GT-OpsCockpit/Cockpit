@@ -1,5 +1,5 @@
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
-import type { ClientBaseEntity, DriverBaseEntity, TripEntity, TripExtraEntity, TripStepEntity, TripStepEntityStep } from '@cockpit/shared/api'
+import type { ClientBaseEntity, ClientEventBaseEntity, DriverBaseEntity, TripEntity, TripExtraEntity, TripStepEntity, TripStepEntityStep } from '@cockpit/shared/api'
 
 /** Shared builders for Bookings tests — both pure-logic (trip-status.test.ts) and component (*.test.tsx) specs. */
 
@@ -25,11 +25,20 @@ export function baseClient(overrides: Partial<ClientBaseEntity> = {}): ClientBas
     pocName: null,
     pocPhone: null,
     pocEmail: null,
-    eventCountry: null,
-    eventArea: null,
-    eventStartDate: null,
-    eventEndDate: null,
     active: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+export function baseEvent(overrides: Partial<ClientEventBaseEntity> = {}): ClientEventBaseEntity {
+  return {
+    id: 'event-1',
+    ref: 'CC1-E001',
+    clientId: 'client-1',
+    name: 'Grand Prix',
+    validatedAt: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -51,7 +60,7 @@ export function baseDriver(overrides: Partial<DriverBaseEntity> = {}): DriverBas
     eventsOnly: false,
     eventCountry: null,
     eventArea: null,
-    eventClientId: null,
+    eventPlaceId: null,
     active: true,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -76,6 +85,8 @@ export function baseTrip(overrides: Partial<TripEntity> = {}): TripEntity {
     partnerRateEur: null,
     partnerRateIncVat: false,
     client: baseClient(),
+    event: null,
+    eventId: null,
     driver: null,
     partner: null,
     directPartner: null,

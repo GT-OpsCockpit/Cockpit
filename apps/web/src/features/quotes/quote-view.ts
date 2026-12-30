@@ -1,11 +1,10 @@
 import { DateTime } from 'luxon'
 import type { QuoteEntity } from '@cockpit/shared/api'
-import { PARIS_ZONE } from '../bookings/trip-display'
+import { PARIS_ZONE, todayParis } from '../bookings/trip-display'
 
 // docs/feature-requests/quote-page.md
 
 export interface QuoteFilters {
-  /** A customer or an Event: both are accounts. */
   clientRef: string
   dateStart: string
   dateEnd: string
@@ -13,15 +12,13 @@ export interface QuoteFilters {
 
 const VALIDITY_DAYS = 30
 
-const todayParis = () => DateTime.now().setZone(PARIS_ZONE)
-
 /** From today on: a quote is mostly for rides to come. */
-export const defaultQuoteFilters = (): QuoteFilters => ({ clientRef: '', dateStart: todayParis().toISODate()!, dateEnd: '' })
+export const defaultQuoteFilters = (): QuoteFilters => ({ clientRef: '', dateStart: todayParis(), dateEnd: '' })
 
-export const defaultValidUntil = () => todayParis().plus({ days: VALIDITY_DAYS }).toISODate()!
+export const defaultValidUntil = () => DateTime.fromISO(todayParis()).plus({ days: VALIDITY_DAYS }).toISODate()!
 
 /** The quote still holds on its last day. */
-export const isExpired = (quote: Pick<QuoteEntity, 'validUntil'>) => quote.validUntil.slice(0, 10) < todayParis().toISODate()!
+export const isExpired = (quote: Pick<QuoteEntity, 'validUntil'>) => quote.validUntil.slice(0, 10) < todayParis()
 
 /** A stored instant or day as a quote prints it: "21 Jan 2027". */
 export const quoteDay = (iso: string) =>

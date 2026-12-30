@@ -1,3 +1,4 @@
+import { ClientEventBaseEntity } from '../../client-events/dto/client-event.entity';
 import { VipCancellationEntity } from './vip-email.entity';
 import { CancelNoticeEntity } from './subcontract-email.entity';
 import { ApiProperty } from '@nestjs/swagger';
@@ -47,7 +48,7 @@ export class TripFleetVehicleEntity {
   eventsOnly: boolean;
   eventCountry: string | null;
   eventArea: string | null;
-  eventClientId: string | null;
+  eventPlaceId: string | null;
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -86,6 +87,7 @@ export class TripBaseEntity {
   hours: number | null;
   instructions: string | null;
   clientId: string;
+  eventId: string | null;
   passengerName: string;
   sticker: string | null;
   pocName: string | null;
@@ -156,6 +158,8 @@ export class TripBaseEntity {
 /** A Trip with the relations every trips-module endpoint includes (client/driver/partner/vehicleType/fleetVehicle/steps). */
 export class TripEntity extends TripBaseEntity {
   client: ClientBaseEntity;
+  /** The client's event it belongs to, if any. */
+  event: ClientEventBaseEntity | null;
   driver: DriverBaseEntity | null;
   partner: DriverBaseEntity | null;
   /** The Partner *company* this booking is farmed out to with no driver of theirs picked yet — see Trip.directPartnerId's comment. */

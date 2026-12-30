@@ -12,5 +12,4 @@ export type ClientEntityClientType = typeof ClientEntityClientType[keyof typeof 
 export const ClientEntityClientType = {
   INDIVIDUAL: 'INDIVIDUAL',
   COMPANY: 'COMPANY',
-  EVENT: 'EVENT',
 } as const;

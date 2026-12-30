@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import type { ClientEntity, TripEntity } from '@cockpit/shared/api'
-import { useTripsControllerList } from '@cockpit/shared/api'
+import type { ClientEventEntity, TripEntity } from '@cockpit/shared/api'
+import { useClientEventsControllerList, useTripsControllerList } from '@cockpit/shared/api'
 import { AdvanceStepConfirmDialog } from '../bookings/advance-step-confirm-dialog'
 import { BookingCancelDialog } from '../bookings/booking-cancel-dialog'
 import { BookingEditDialog } from '../bookings/booking-edit-dialog'
@@ -9,20 +9,43 @@ import { BookingsTable } from '../bookings/bookings-table'
 import { DispatchDialog } from '../bookings/send-booking-dialog'
 import { NameboardUploadDialog } from '../bookings/nameboard-upload-dialog'
 import { useTripEvents } from '../bookings/use-trip-events'
-import { EventCreateDialog } from './event-create-dialog'
+import { EventBookingDialog } from './event-booking-dialog'
+import { EventEditDialog, EventNewDialog } from './event-form-dialogs'
+import { EventOverviewDialog } from './event-overview-dialog'
+import { EventsTable } from './events-table'
 import { EventFiltersBar } from './event-filters-bar'
 import { applyEventFilters, defaultEventFilters } from './event-filters'
-import { EventSelectPanel } from './event-select-panel'
+import { EventSelectPanel, type ConfirmedEvent } from './event-select-panel'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { FilterCard } from '@/components/filter-card'
 import { PageTitle } from '@/components/layout/page-title'
 import { filtersChanged } from '@/lib/utils'
 
+// The most the API serves at once; validated events are only listed on demand.
+const EVENTS_LIMIT = 100
+
 export function EventsPage() {
   useTripEvents()
 
-  const [confirmedEvent, setConfirmedEvent] = useState<ClientEntity | null>(null)
+  const [confirmed, setConfirmed] = useState<ConfirmedEvent | null>(null)
+  const [showValidated, setShowValidated] = useState(false)
+  const [overviewTarget, setOverviewTarget] = useState<ClientEventEntity | null>(null)
+  const [eventEditTarget, setEventEditTarget] = useState<ClientEventEntity | null>(null)
+  const events = useClientEventsControllerList({ ...(!showValidated && { status: 'open' }), limit: EVENTS_LIMIT })
+
+  // What is on screen follows a saved event; bookings are no longer made for a validated or deleted one.
+  const onEventChanged = (ref: string, event: ClientEventEntity | null) => {
+    setOverviewTarget((shown) => (shown?.ref === ref ? event : shown))
+    setConfirmed((current) => {
+      if (current?.event.ref !== ref) return current
+      if (!event || event.validatedAt) return null
+      return { event, place: event.places.find((p) => p.id === current.place.id) ?? event.places[0] }
+    })
+  }
+
   const [createOpen, setCreateOpen] = useState(false)
   const [filters, setFilters] = useState(defaultEventFilters())
   const hasActiveFilters = filtersChanged(filters, defaultEventFilters())
@@ -45,17 +68,36 @@ export function EventsPage() {
     <div className="grid gap-6">
       <div className="flex items-center justify-between">
         <PageTitle />
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="size-4" />
-          New booking
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <EventNewDialog onCreated={(event) => setConfirmed({ event, place: event.places[0] })} />
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" />
+            New booking
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Events</h2>
+          <div className="flex items-center gap-2">
+            <Checkbox id="ev-show-validated" checked={showValidated} onCheckedChange={(c) => setShowValidated(c === true)} />
+            <Label htmlFor="ev-show-validated">Show validated</Label>
+          </div>
+        </div>
+        <EventsTable
+          events={events.data?.data ?? []}
+          loading={events.isPending}
+          onOverview={setOverviewTarget}
+          onEdit={setEventEditTarget}
+        />
       </div>
 
       {/* One card, not two: picking the event and filtering its rides are the
           same gesture — the legacy's separate "Search" heading had no content
           of its own beyond the row underneath it. */}
       <FilterCard title="Event" hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
-        <EventSelectPanel confirmedEvent={confirmedEvent} onConfirm={setConfirmedEvent} />
+        <EventSelectPanel confirmed={confirmed} onConfirm={setConfirmed} />
         <Separator className="my-4" />
         <EventFiltersBar filters={filters} onChange={setFilters} />
       </FilterCard>
@@ -75,7 +117,21 @@ export function EventsPage() {
         />
       </div>
 
-      <EventCreateDialog open={createOpen} onOpenChange={setCreateOpen} confirmedEvent={confirmedEvent} />
+      <EventBookingDialog open={createOpen} onOpenChange={setCreateOpen} confirmed={confirmed} />
+      <EventOverviewDialog
+        event={overviewTarget}
+        onOpenChange={(open) => !open && setOverviewTarget(null)}
+        onEdit={(event) => {
+          setOverviewTarget(null)
+          setEventEditTarget(event)
+        }}
+        onChanged={onEventChanged}
+      />
+      <EventEditDialog
+        event={eventEditTarget}
+        onOpenChange={(open) => !open && setEventEditTarget(null)}
+        onChanged={onEventChanged}
+      />
       <DispatchDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
       <BookingEditDialog trip={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
       <BookingCancelDialog trip={cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)} />

@@ -1,7 +1,7 @@
 import { FleetUnavailKind } from '../../../generated/prisma/enums';
 import { VehicleTypeEntity } from './vehicle-type.entity';
 import { DriverBaseEntity } from '../../drivers/dto/driver.entity';
-import { ClientBaseEntity } from '../../clients/dto/client.entity';
+import { LinkedEventPlaceEntity } from '../../client-events/dto/client-event.entity';
 
 export class FleetUnavailabilityEntity {
   id: string;
@@ -34,7 +34,7 @@ export class FleetVehicleBaseEntity {
   eventsOnly: boolean;
   eventCountry: string | null;
   eventArea: string | null;
-  eventClientId: string | null;
+  eventPlaceId: string | null;
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -45,7 +45,7 @@ export class FleetVehicleEntity extends FleetVehicleBaseEntity {
   category: VehicleTypeEntity;
   driver: DriverBaseEntity | null;
   // Lets the edit form seed its Event picker by ref/name without a second
-  // lookup — same purpose as DriverEntity.eventClient.
-  eventClient: ClientBaseEntity | null;
+  // lookup — same purpose as DriverEntity.eventPlace.
+  eventPlace: LinkedEventPlaceEntity | null;
   unavailability: FleetUnavailabilityEntity | null;
 }

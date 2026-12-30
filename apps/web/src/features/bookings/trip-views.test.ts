@@ -61,9 +61,7 @@ describe('boardView', () => {
 describe('billingView', () => {
   const june = defaultCustomerFilters({ start: '2026-06-01', end: '2026-06-30' })
 
-  // This tab is the only route to invoicing an Events booking — the Events page
-  // has no invoicing action, and the Bookings creation dialog will not offer an
-  // Events account. The API's `daily` default would drop every one of them.
+  // This tab is the only route to invoicing an event's booking. The API's `daily` default would drop every one of them.
   it("asks for every account type, or the tab's Events mode can never list a row", () => {
     expect(billingView(june).category).toBe('all')
     expect(billingView({ ...june, eventsMode: true, eventRef: 'CE1' }).category).toBe('all')
@@ -99,8 +97,11 @@ describe('billingView', () => {
     })
   })
 
-  it('sends the Event ref on the same clientRef slot in Events mode', () => {
-    expect(billingView({ ...june, eventsMode: true, clientRef: 'CI1', eventRef: 'CE1' }).clientRef).toBe('CE1')
+  it('sends the event alone in Events mode', () => {
+    expect(billingView({ ...june, eventsMode: true, clientRef: 'CI1', eventRef: 'CC1-E001' })).toMatchObject({
+      eventRef: 'CC1-E001',
+    })
+    expect(billingView({ ...june, eventsMode: true, clientRef: 'CI1', eventRef: 'CC1-E001' }).clientRef).toBeUndefined()
   })
 
   it('sends no account filter at all for "All clients"', () => {
@@ -125,7 +126,7 @@ describe('partnerLogView', () => {
   it('sends the partner, the Event and the Ref/PO rather than narrowing after the fetch', () => {
     expect(partnerLogView({ ...june, partnerRef: 'D1', eventRef: 'CE1', refPo: ' PO-1 ' })).toMatchObject({
       partnerRef: 'D1',
-      clientRef: 'CE1',
+      eventRef: 'CE1',
       refPo: 'PO-1',
     })
   })

@@ -1,4 +1,4 @@
-export type RecordKind = 'client' | 'driver' | 'fleetVehicle';
+export type RecordKind = 'client' | 'eventPlace' | 'driver' | 'fleetVehicle';
 
 /** One missing requirement, and every field it concerns. */
 export interface FieldGap {
@@ -21,8 +21,9 @@ export interface RecordValues {
   company?: unknown;
   contactFirstName?: unknown;
   contactLastName?: unknown;
-  eventStartDate?: unknown;
-  eventEndDate?: unknown;
+  // Event place
+  startDate?: unknown;
+  endDate?: unknown;
   // Driver
   eventsOnly?: unknown;
   firstName?: unknown;
@@ -34,8 +35,7 @@ export interface RecordValues {
   countryCode?: unknown;
   area?: unknown;
   partnerCompany?: unknown;
-  // The "Link to an Event" popup, shared by drivers and vehicles — and, under
-  // eventCountry/eventArea, by the Events account's own date-and-place block.
+  // The "Link to an Event" popup, shared by drivers and vehicles.
   eventCountry?: unknown;
   eventArea?: unknown;
   eventRef?: unknown;

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ClientsControllerListExcludeType, ClientsControllerListType, useClientsControllerList } from '@cockpit/shared/api'
+import { useClientsControllerList } from '@cockpit/shared/api'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
+import { EventCombobox } from '@/components/event-combobox'
 import { FilterField } from '@/components/filter-field'
 import { TripValueFilter } from '@/components/trip-value-filter'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -22,11 +23,7 @@ export function CustomerFiltersBar({
 }) {
   const [clientSearch, setClientSearch] = useState('')
   const { debounced: debouncedClientSearch, pending: clientSearchPending } = useDebouncedSearch(clientSearch, PICKER_DEBOUNCE_MS)
-  // Events have their own selector beside this one, so this is every *other*
-  // account — excluded by the query rather than dropped from the page it
-  // returns, which would just shorten a page of PICKER_LIMIT rows.
   const clients = useClientsControllerList({
-    excludeType: ClientsControllerListExcludeType.EVENT,
     search: debouncedClientSearch || undefined,
     limit: PICKER_LIMIT,
   })
@@ -35,38 +32,22 @@ export function CustomerFiltersBar({
     ...(clients.data?.data ?? []).map((c) => ({ value: c.ref, label: c.name })),
   ]
 
-  const [eventSearch, setEventSearch] = useState('')
-  const { debounced: debouncedEventSearch, pending: eventSearchPending } = useDebouncedSearch(eventSearch, PICKER_DEBOUNCE_MS)
-  const events = useClientsControllerList({
-    type: ClientsControllerListType.EVENT,
-    search: debouncedEventSearch || undefined,
-    limit: PICKER_LIMIT,
-  })
-  const eventOptions = [
-    { value: '', label: 'All events' },
-    ...(events.data?.data ?? []).map((c) => ({ value: c.ref, label: c.name })),
-  ]
-
   const set = <K extends keyof CustomerFilters>(key: K, value: CustomerFilters[K]) => onChange({ ...filters, [key]: value })
 
-  // Client and Event fields fill the same slot (trip.client.ref) — toggling clears the other so the combination never silently returns nothing.
+  // Toggling clears the other one, so the combination never silently returns nothing.
   const toggleEventsMode = (checked: boolean) => onChange({ ...filters, eventsMode: checked, clientRef: '', eventRef: '' })
 
   return (
     <div className="flex flex-wrap items-end gap-3">
       {filters.eventsMode ? (
         <FilterField label="Event" htmlFor="inv-cust-event" className="w-48">
-          <SearchCombobox
+          <EventCombobox
             id="inv-cust-event"
             className="w-full"
             value={filters.eventRef}
-            onChange={(v) => set('eventRef', v)}
-            options={eventOptions}
+            onChange={(ref) => set('eventRef', ref)}
+            allLabel="All events"
             placeholder="All events"
-            searchPlaceholder="Search event…"
-            searchValue={eventSearch}
-            onSearchChange={setEventSearch}
-            loading={eventSearchPending || events.isFetching}
           />
         </FilterField>
       ) : (

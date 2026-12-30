@@ -20,7 +20,7 @@ export function vehicleToFormValues(vehicle: FleetVehicleEntity): VehicleFormVal
     eventsOnly: vehicle.eventsOnly,
     eventCountry: vehicle.eventCountry ?? '',
     eventArea: vehicle.eventArea ?? '',
-    eventRef: vehicle.eventClient?.ref ?? '',
+    eventRef: vehicle.eventPlace?.event.ref ?? '',
   }
 }
 

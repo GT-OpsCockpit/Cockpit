@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { ClientEntityClientType } from '@cockpit/shared/api'
 
 // The Country column renders <CountryLabel>, which reads the country catalogue
 // off /meta to spell the code out. Stub just that hook (the rest of the module
@@ -104,7 +103,7 @@ describe('ClientsTable', () => {
 // The legacy's account list carried Country and POC as columns of their own
 // (common.js:3358-3375). v2 dropped both, so telling a French account from a
 // Monegasque one, or reaching the person to call, meant opening each record.
-describe('ClientsTable — Country, POC and Event dates', () => {
+describe('ClientsTable — Country and POC', () => {
   const row = () => screen.getAllByRole('row')[1]
   // Ref | Country | Name | Type | Email | POC | POC phone | Billing | Action
   const cell = (index: number) => within(row()).getAllByRole('cell')[index]
@@ -127,30 +126,5 @@ describe('ClientsTable — Country, POC and Event dates', () => {
   it('says "—" in the POC cell itself when no contact is named', () => {
     render(<ClientsTable clients={[baseClient({ pocName: null })]} {...noop} />)
     expect(cell(5)).toHaveTextContent('—')
-  })
-
-  // The dates belong in the name's own cell, in grey, as in the legacy — an
-  // Events account is booked against its dates, and a stale one is the usual
-  // reason a driver can't be assigned.
-  it("shows an Events account's dates under its name", () => {
-    render(
-      <ClientsTable
-        clients={[
-          baseClient({
-            clientType: ClientEntityClientType.EVENT,
-            name: 'Régate du Sud',
-            eventStartDate: '2026-08-25T00:00:00.000Z',
-            eventEndDate: '2026-08-30T00:00:00.000Z',
-          }),
-        ]}
-        {...noop}
-      />,
-    )
-    expect(within(row()).getByText('25/08/2026 → 30/08/2026')).toBeInTheDocument()
-  })
-
-  it('shows no date line for an account that is not an Event', () => {
-    render(<ClientsTable clients={[baseClient({ clientType: ClientEntityClientType.INDIVIDUAL })]} {...noop} />)
-    expect(within(row()).queryByText(/→/)).not.toBeInTheDocument()
   })
 })

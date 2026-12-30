@@ -18,6 +18,6 @@ export interface CreateDriverDto {
   eventsOnly?: boolean;
   eventCountry?: string;
   eventArea?: string;
-  /** Ref of the linked event Client account (e.g. "CE1"). */
+  /** Ref of the linked event (e.g. "CC8-E001"). */
   eventRef?: string;
 }

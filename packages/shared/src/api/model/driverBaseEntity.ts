@@ -30,7 +30,7 @@ export interface DriverBaseEntity {
   /** @nullable */
   eventArea: string | null;
   /** @nullable */
-  eventClientId: string | null;
+  eventPlaceId: string | null;
   active: boolean;
   createdAt: string;
   updatedAt: string;

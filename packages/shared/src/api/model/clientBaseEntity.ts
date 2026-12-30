@@ -46,14 +46,6 @@ export interface ClientBaseEntity {
   pocPhone: string | null;
   /** @nullable */
   pocEmail: string | null;
-  /** @nullable */
-  eventCountry: string | null;
-  /** @nullable */
-  eventArea: string | null;
-  /** @nullable */
-  eventStartDate: string | null;
-  /** @nullable */
-  eventEndDate: string | null;
   active: boolean;
   createdAt: string;
   updatedAt: string;

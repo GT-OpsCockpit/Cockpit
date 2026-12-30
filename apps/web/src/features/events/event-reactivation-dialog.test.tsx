@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { ClientEntity } from '@cockpit/shared/api'
+import type { ClientEventEntity } from '@cockpit/shared/api'
 
 const useCandidates = vi.fn()
 const mutateAsync = vi.fn()
-vi.mock('@cockpit/shared/api', () => ({
-  useClientsControllerListReactivationCandidates: (...args: unknown[]) => useCandidates(...(args as [])) as unknown,
-  useClientsControllerReactivate: () => ({ mutateAsync, isPending: false }),
-  getClientsControllerListQueryKey: () => ['clients'],
+vi.mock('@cockpit/shared/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cockpit/shared/api')>()),
+  useClientEventsControllerListReactivationCandidates: (...args: unknown[]) => useCandidates(...(args as [])) as unknown,
+  useClientEventsControllerReactivate: () => ({ mutateAsync, isPending: false }),
   getDriversControllerListQueryKey: () => ['drivers'],
   getFleetVehiclesControllerListQueryKey: () => ['fleet'],
 }))
@@ -21,14 +21,12 @@ afterEach(() => {
   mutateAsync.mockReset()
 })
 
-// Only the four fields the dialog reads — importing the full fixture would
-// drag in enums this file deliberately mocks away.
+// Only the fields the dialog reads.
 const EVENT = {
-  ref: 'CE2',
+  ref: 'CC1-E002',
   name: 'Grand Prix 2027',
-  eventCountry: 'MC',
-  eventArea: 'Monaco',
-} as ClientEntity
+  places: [{ countryCode: 'MC', area: 'Monaco' }],
+} as ClientEventEntity
 
 function mockCandidates(drivers: string[], fleetVehicles: string[] = []) {
   useCandidates.mockReturnValue({
@@ -36,13 +34,13 @@ function mockCandidates(drivers: string[], fleetVehicles: string[] = []) {
       drivers: drivers.map((ref) => ({
         ref,
         label: `Driver ${ref}`,
-        previousEventRef: 'CE1',
+        previousEventRef: 'CC1-E001',
         previousEventName: 'Grand Prix 2026',
       })),
       fleetVehicles: fleetVehicles.map((ref) => ({
         ref,
         label: `${ref} (Business)`,
-        previousEventRef: 'CE1',
+        previousEventRef: 'CC1-E001',
         previousEventName: 'Grand Prix 2026',
       })),
     },
@@ -51,7 +49,7 @@ function mockCandidates(drivers: string[], fleetVehicles: string[] = []) {
 
 describe('EventReactivationDialog', () => {
   // "Silently does nothing if there's no match" (common.js:3912) — an empty
-  // prompt after every single Events account creation would be noise.
+  // prompt after every single event creation would be noise.
   it('stays out of the way when there is nothing to offer', () => {
     mockCandidates([])
     render(<EventReactivationDialog event={EVENT} onClose={vi.fn()} />)
@@ -79,7 +77,7 @@ describe('EventReactivationDialog', () => {
 
     await vi.waitFor(() =>
       expect(mutateAsync).toHaveBeenCalledWith({
-        ref: 'CE2',
+        ref: 'CC1-E002',
         data: { driverRefs: ['D1'], fleetVehicleRefs: [] },
       }),
     )

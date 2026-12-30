@@ -9,8 +9,7 @@
 export interface CreateInvoiceDto {
   /** @minItems 1 */
   tripRefs: string[];
-  clientRef?: string;
-  eventRef?: string;
+  clientRef: string;
   periodStart?: string;
   periodEnd?: string;
 }

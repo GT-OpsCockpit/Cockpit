@@ -6,7 +6,7 @@ import {
   type BookingFieldsDeps,
   type BookingFieldsDto,
 } from './booking-fields';
-import { Billing, ClientType, Service } from '../../../generated/prisma/enums';
+import { Billing, Service } from '../../../generated/prisma/enums';
 
 // The booking a dispatcher types in the simplest valid case: a transfer, with
 // an account that carries its own POC. Every test below states only what it
@@ -25,7 +25,6 @@ function dto(overrides: Partial<BookingFieldsDto> = {}): BookingFieldsDto {
 
 const CLIENT: BookingClient = {
   id: 'client-1',
-  clientType: ClientType.COMPANY,
   pocName: 'Account POC',
   pocPhone: '+33611111111',
   billing: Billing.ACCOUNT,
@@ -633,23 +632,19 @@ describe('refuseIncompatibleFleetVehicle', () => {
 
 // docs/feature-requests/event-sticker.md
 describe('the sticker', () => {
-  const stickerFor = (clientType: ClientType, sticker?: string) => {
-    const result = resolveBookingFields(
-      dto({ sticker }),
-      deps({ client: { ...CLIENT, clientType } }),
-    );
+  const stickerFor = (event: { id: string } | null, sticker?: string) => {
+    const result = resolveBookingFields(dto({ sticker }), deps({ event }));
     if (result.refusal) throw new Error('refused');
     return result.data.sticker;
   };
 
-  it('is kept, trimmed, for an Event client', () => {
-    expect(stickerFor(ClientType.EVENT, ' A12 ')).toBe('A12');
-    expect(stickerFor(ClientType.EVENT, '  ')).toBeNull();
-    expect(stickerFor(ClientType.EVENT)).toBeNull();
+  it('is kept, trimmed, for the booking of an event', () => {
+    expect(stickerFor({ id: 'e1' }, ' A12 ')).toBe('A12');
+    expect(stickerFor({ id: 'e1' }, '  ')).toBeNull();
+    expect(stickerFor({ id: 'e1' })).toBeNull();
   });
 
-  it('is dropped for any other client', () => {
-    expect(stickerFor(ClientType.COMPANY, 'A12')).toBeNull();
-    expect(stickerFor(ClientType.INDIVIDUAL, 'A12')).toBeNull();
+  it('is dropped for any other booking', () => {
+    expect(stickerFor(null, 'A12')).toBeNull();
   });
 });

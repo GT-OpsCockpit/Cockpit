@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import {
-  ClientsControllerListType,
-  useClientsControllerList,
   useDriversControllerList,
   useMetaControllerGetMeta,
 } from '@cockpit/shared/api'
@@ -10,6 +8,7 @@ import type { FleetVehicleEntity } from '@cockpit/shared/api'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
 import { AreaField } from '@/components/area-field'
+import { EventCombobox, eventLabel } from '@/components/event-combobox'
 import { useCountryOptions } from '@/hooks/use-country-options'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -18,8 +17,8 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import { defaultFleetPax } from './vehicle-status'
 import type { VehicleFormValues } from './vehicle-form-schema'
 
-const EVENT_PICKER_LIMIT = 20
-const EVENT_PICKER_DEBOUNCE_MS = 300
+const PICKER_LIMIT = 20
+const PICKER_DEBOUNCE_MS = 300
 
 function makesFor(category: string, categoryModels: Record<string, Record<string, string[]>>, fleetMakes: string[]): string[] {
   const models = categoryModels[category]
@@ -51,9 +50,6 @@ export function VehicleFormFields({
 }) {
   const meta = useMetaControllerGetMeta()
 
-  const [eventSearch, setEventSearch] = useState('')
-  const { debounced: debouncedEventSearch, pending: eventSearchPending } = useDebouncedSearch(eventSearch, EVENT_PICKER_DEBOUNCE_MS)
-
   // The partner companies already on file, as the legacy suggested them
   // (partnerCompanies, common.js:4024-4033). Narrowed by the query — a driver
   // record carrying a Company is what "partner" means — and deduplicated,
@@ -61,12 +57,12 @@ export function VehicleFormFields({
   const [partnerSearch, setPartnerSearch] = useState('')
   const { debounced: debouncedPartnerSearch, pending: partnerSearchPending } = useDebouncedSearch(
     partnerSearch,
-    EVENT_PICKER_DEBOUNCE_MS,
+    PICKER_DEBOUNCE_MS,
   )
   const partners = useDriversControllerList({
     partnersOnly: true,
     search: debouncedPartnerSearch || undefined,
-    limit: EVENT_PICKER_LIMIT,
+    limit: PICKER_LIMIT,
   })
   const partnerCompanyOptions = [
     ...new Set((partners.data?.data ?? []).map((d) => d.company).filter((c): c is string => !!c)),
@@ -97,23 +93,6 @@ export function VehicleFormFields({
     form.setValue('eventRef', '')
   }, [eventsOnly, countryCode, area, form])
 
-  // Only the Events this vehicle could actually be linked to: happening where
-  // it is, and not over yet. Filtered server-side (see ListClientsQueryDto) —
-  // the listing is paginated, so narrowing the page here would hide a
-  // mismatched event without excluding it. EventLinkService rejects the same
-  // cases on save.
-  const eventClients = useClientsControllerList(
-    {
-      type: ClientsControllerListType.EVENT,
-      search: debouncedEventSearch || undefined,
-      limit: EVENT_PICKER_LIMIT,
-      eventCountry: countryCode || undefined,
-      eventArea: area || undefined,
-      eventNotEnded: true,
-    },
-    { query: { enabled: !!countryCode && !!area } },
-  )
-
   const categoryOptions = (meta.data?.vehicleTypes ?? []).map((t) => t.name)
   const categoryModels = meta.data?.categoryModels ?? {}
   const fleetModelsByMake = meta.data?.fleetModelsByMake ?? {}
@@ -126,9 +105,6 @@ export function VehicleFormFields({
   }
 
   const countryOptions = useCountryOptions()
-
-  const eventOptions = (eventClients.data?.data ?? []).map((c) => ({ value: c.ref, label: `${c.name} (${c.ref})` }))
-  const eventSelectedLabel = vehicle?.eventClient ? `${vehicle.eventClient.company} (${vehicle.eventClient.ref})` : undefined
 
   // Category -> Make -> Model are chained (same cascading-select idiom as the
   // Vehicle field in trip-form-fields.tsx): each onValueChange below recomputes
@@ -458,7 +434,7 @@ export function VehicleFormFields({
               <FormControl>
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
               </FormControl>
-              <FormLabel className="mb-0">Events-only vehicle (linked to a single Event account)</FormLabel>
+              <FormLabel className="mb-0">Events-only vehicle (linked to a single event)</FormLabel>
             </FormItem>
           )}
         />
@@ -497,17 +473,16 @@ export function VehicleFormFields({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Event</FormLabel>
+                  {/* Only what this vehicle could be linked to: happening where it is, and not over yet.
+                      EventLinkService rejects the rest on save. */}
                   <FormControl>
-                    <SearchCombobox
+                    <EventCombobox
                       value={field.value ?? ''}
                       onChange={field.onChange}
-                      options={eventOptions}
+                      query={{ countryCode, area, notEnded: true }}
+                      enabled={!!countryCode && !!area}
                       placeholder="Select event…"
-                      searchPlaceholder="Search event…"
-                      searchValue={eventSearch}
-                      onSearchChange={setEventSearch}
-                      loading={eventSearchPending || eventClients.isFetching}
-                      selectedLabel={eventSelectedLabel}
+                      selectedLabel={vehicle?.eventPlace ? eventLabel(vehicle.eventPlace.event) : undefined}
                     />
                   </FormControl>
                   <FormMessage />

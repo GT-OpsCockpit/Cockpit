@@ -56,11 +56,16 @@ export class CreateTripDto {
   @IsString()
   clientRef: string;
 
+  /** One of that client's events. On an update: left out, unchanged; empty, taken out of it. */
+  @IsOptional()
+  @IsString()
+  eventRef?: string;
+
   @IsString()
   @MinLength(1)
   passengerName: string;
 
-  /** What is stuck on the car, for the agency following it. Kept for an Event client only. */
+  /** What is stuck on the car, for the agency following it. Kept for an event's booking only. */
   @IsOptional()
   @IsString()
   @MaxLength(STICKER_MAX_LENGTH)

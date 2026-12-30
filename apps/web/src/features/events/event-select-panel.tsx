@@ -1,98 +1,83 @@
-import { useState } from 'react'
-import { ClientsControllerListType, useClientsControllerList } from '@cockpit/shared/api'
-import type { ClientEntity } from '@cockpit/shared/api'
-import { useDebouncedSearch } from '@/lib/use-debounced-value'
-import { SearchCombobox } from '@/components/search-combobox'
+import { useEffect, useState } from 'react'
+import type { ClientEventEntity, ClientEventPlaceEntity } from '@cockpit/shared/api'
+import { EventCombobox, eventLabel } from '@/components/event-combobox'
 import { FilterField } from '@/components/filter-field'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { EventClientCreateDialog } from './event-client-create-dialog'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { placeLabel } from './event-display'
 
-const PICKER_LIMIT = 20
-const PICKER_DEBOUNCE_MS = 300
-
-function formatEventDates(client: ClientEntity | null): string {
-  if (!client?.eventStartDate || !client.eventEndDate) return '—'
-  // eventStartDate/eventEndDate are Prisma DateTime columns, serialized as
-  // full ISO instants — only the date portion is meaningful here.
-  return `${client.eventStartDate.slice(0, 10)} → ${client.eventEndDate.slice(0, 10)}`
+/** The event the page's new bookings are made for, at one of its places. */
+export interface ConfirmedEvent {
+  event: ClientEventEntity
+  place: ClientEventPlaceEntity
 }
 
 /**
- * "Select event" panel (events.html:34-61 + L305-346) — pick (or create) an
- * Events-type client account, then Confirm to lock the creation bar's
- * Customer field to it. Confirming a different event later just re-targets
- * the lock (there's no "unconfirm" — same as legacy, this page is scoped to
- * event bookings).
+ * "Select event" panel (events.html:34-61 + L305-346) — pick an event and, when
+ * it happens in several places, which one; then Confirm locks the creation
+ * form's Customer to the event's client. Confirming another event later just
+ * re-targets the lock (there's no "unconfirm" — same as legacy, this page is
+ * scoped to event bookings).
  *
  * Renders its fields alone, without a card of its own: EventsPage sits them and
  * the ride filters in one <FilterCard> — choosing the event and narrowing its
  * rides are one gesture, and two stacked cards said otherwise.
  */
 export function EventSelectPanel({
-  confirmedEvent,
+  confirmed,
   onConfirm,
 }: {
-  confirmedEvent: ClientEntity | null
-  onConfirm: (client: ClientEntity) => void
+  confirmed: ConfirmedEvent | null
+  onConfirm: (confirmed: ConfirmedEvent) => void
 }) {
-  const [pendingClient, setPendingClient] = useState<ClientEntity | null>(confirmedEvent)
-  const [search, setSearch] = useState('')
-  const { debounced: debouncedSearch, pending: searchPending } = useDebouncedSearch(search, PICKER_DEBOUNCE_MS)
-  const eventClients = useClientsControllerList({
-    type: ClientsControllerListType.EVENT,
-    search: debouncedSearch || undefined,
-    limit: PICKER_LIMIT,
-  })
+  const [picked, setPicked] = useState<ConfirmedEvent | null>(confirmed)
+  // Follows what the page decides: an event just created, edited or deleted.
+  useEffect(() => setPicked(confirmed), [confirmed])
 
-  const results = eventClients.data?.data ?? []
-  const options = results.map((c) => ({ value: c.ref, label: c.name }))
-
-  const handleChange = (ref: string) => {
-    const found = results.find((c) => c.ref === ref) ?? (pendingClient?.ref === ref ? pendingClient : null)
-    setPendingClient(found ?? null)
-  }
+  const places = picked?.event.places ?? []
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-4">
+      <FilterField label="Event" htmlFor="event-select-event">
+        <EventCombobox
+          id="event-select-event"
+          value={picked?.event.ref ?? ''}
+          onChange={(_ref, event) => setPicked(event && { event, place: event.places[0] })}
+          query={{ status: 'open' }}
+          placeholder="Choose an event…"
+          selectedLabel={picked ? eventLabel(picked.event) : undefined}
+        />
+      </FilterField>
       <FilterField label="Client" htmlFor="event-select-client">
-        <SearchCombobox
-          id="event-select-client"
-          value={pendingClient?.ref ?? ''}
-          onChange={handleChange}
-          options={options}
-          placeholder="Choose an event client…"
-          searchPlaceholder="Search event client…"
-          searchValue={search}
-          onSearchChange={setSearch}
-          loading={searchPending || eventClients.isFetching}
-          selectedLabel={pendingClient?.name}
-        />
+        <Input id="event-select-client" disabled value={picked?.event.client.name ?? ''} placeholder="—" />
       </FilterField>
-      <FilterField label="Event" htmlFor="event-select-name">
-        <Input
-          id="event-select-name"
-          disabled
-          value={pendingClient?.company ?? pendingClient?.name ?? ''}
-          placeholder="—"
-        />
-      </FilterField>
-      <FilterField label="Dates" htmlFor="event-select-dates">
-        <Input id="event-select-dates" disabled value={formatEventDates(pendingClient)} placeholder="—" />
+      <FilterField label="Place and dates" htmlFor="event-select-place">
+        {places.length > 1 ? (
+          <Select
+            value={picked!.place.id}
+            onValueChange={(id) => setPicked({ event: picked!.event, place: places.find((p) => p.id === id)! })}
+          >
+            <SelectTrigger id="event-select-place" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {places.map((place) => (
+                <SelectItem key={place.id} value={place.id}>
+                  {placeLabel(place)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <Input id="event-select-place" disabled value={picked ? placeLabel(picked.place) : ''} placeholder="—" />
+        )}
       </FilterField>
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            setPendingClient(null)
-            setSearch('')
-          }}
-        >
+        <Button type="button" variant="outline" onClick={() => setPicked(null)}>
           Cancel
         </Button>
-        <EventClientCreateDialog onCreated={setPendingClient} />
-        <Button type="button" disabled={!pendingClient} onClick={() => pendingClient && onConfirm(pendingClient)}>
+        <Button type="button" disabled={!picked} onClick={() => picked && onConfirm(picked)}>
           Confirm
         </Button>
       </div>

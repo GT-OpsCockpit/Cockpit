@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { ClientBaseEntity } from './clientBaseEntity';
+import type { ClientEventBaseEntity } from './clientEventBaseEntity';
 import type { DriverBaseEntity } from './driverBaseEntity';
 import type { PartnerBaseEntity } from './partnerBaseEntity';
 import type { TripEntityBilling } from './tripEntityBilling';
@@ -26,6 +27,11 @@ export interface TripEntity {
   /** @nullable */
   vipVatRate: string | null;
   client: ClientBaseEntity;
+  /**
+     * The client's event it belongs to, if any.
+     * @nullable
+     */
+  event: ClientEventBaseEntity | null;
   /** @nullable */
   driver: DriverBaseEntity | null;
   /** @nullable */
@@ -59,6 +65,8 @@ export interface TripEntity {
   /** @nullable */
   instructions: string | null;
   clientId: string;
+  /** @nullable */
+  eventId: string | null;
   passengerName: string;
   /** @nullable */
   sticker: string | null;

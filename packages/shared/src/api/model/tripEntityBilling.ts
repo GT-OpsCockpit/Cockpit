@@ -13,7 +13,7 @@ export type TripEntityBilling = typeof TripEntityBilling[keyof typeof TripEntity
 
 
 export const TripEntityBilling = {
-  CASH: 'CASH',
   ACCOUNT: 'ACCOUNT',
+  CASH: 'CASH',
   CARD: 'CARD',
 } as const;

@@ -2,7 +2,7 @@ import type { InvoiceEntity, TripEntity } from '@cockpit/shared/api'
 import { billedAmount, extrasTotal, invoiceAmounts, isVatExempt, clientDisplayName, driverLabel, partnerTotal, NO_VAT_MENTION } from '@cockpit/shared'
 import { currentStatus, statusLabel } from '../bookings/trip-status'
 import { pickupLocalInstant } from '../bookings/trip-display'
-import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
+import { allNoVatLines, hasNoVatLines, invoiceEventNames, invoiceLineRows, round2 } from './invoice-calc'
 
 /** Strips anything but word chars/dashes so a free-text label is safe as part of a filename. */
 function slug(text: string): string {
@@ -97,7 +97,7 @@ export function invoicesExcelRows(invoices: InvoiceEntity[]) {
         Customer: clientDisplayName(inv.client),
         'Booking nbr': inv.trips.length,
         'Ref/PO': inv.refPo ?? '',
-        Event: inv.isEvent ? 'Yes' : 'No',
+        Event: invoiceEventNames(inv) || 'No',
         Created: inv.createdAt.slice(0, 10),
         'Total Net (€)': totalHT,
         'VAT (€)': round2(totalTTC - totalHT),
@@ -177,7 +177,7 @@ export async function downloadInvoiceDetailExcel(
     [],
     ['Period', `${invoice.periodStart?.slice(0, 10) ?? ''} to ${invoice.periodEnd?.slice(0, 10) ?? ''}`],
     ['Ref/PO', invoice.refPo ?? ''],
-    ...(invoice.isEvent ? [['Event', clientDisplayName(invoice.client)]] : []),
+    ...(invoiceEventNames(invoice) ? [['Event', invoiceEventNames(invoice)]] : []),
     [],
     header,
     ...rows.map(lineCells),

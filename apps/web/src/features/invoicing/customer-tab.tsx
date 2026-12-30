@@ -71,7 +71,7 @@ export function CustomerTab() {
     selectedTrips.length === 0
       ? 'Tick the trips to invoice'
       : !account
-        ? 'Tick trips of a single Client or Event'
+        ? 'Tick trips of a single client'
         : undefined
   const targetLabel = account ? clientDisplayName(account) : 'AllClients'
 
@@ -141,8 +141,7 @@ export function CustomerTab() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         pendingTrips={selectedTrips}
-        clientRef={account && account.clientType !== 'EVENT' ? account.ref : ''}
-        eventRef={account?.clientType === 'EVENT' ? account.ref : ''}
+        clientRef={account?.ref ?? ''}
         onCreated={() => select([])}
         periodStart={filters.dateStart}
         periodEnd={filters.dateEnd}

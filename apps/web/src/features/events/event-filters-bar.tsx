@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ClientsControllerListType, useClientsControllerList, useMetaControllerGetMeta } from '@cockpit/shared/api'
+import { useClientsControllerList, useMetaControllerGetMeta } from '@cockpit/shared/api'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
 import { FilterField } from '@/components/filter-field'
@@ -26,7 +26,6 @@ export function EventFiltersBar({
   const [clientSearch, setClientSearch] = useState('')
   const { debounced: debouncedClientSearch, pending: clientSearchPending } = useDebouncedSearch(clientSearch, PICKER_DEBOUNCE_MS)
   const clients = useClientsControllerList({
-    type: ClientsControllerListType.EVENT,
     search: debouncedClientSearch || undefined,
     limit: PICKER_LIMIT,
   })
@@ -50,7 +49,7 @@ export function EventFiltersBar({
           onChange={(v) => set('clientRef', v)}
           options={clientOptions}
           placeholder="All clients"
-          searchPlaceholder="Search event client…"
+          searchPlaceholder="Search client…"
           searchValue={clientSearch}
           onSearchChange={setClientSearch}
           loading={clientSearchPending || clients.isFetching}

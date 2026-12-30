@@ -43,7 +43,7 @@ export function BookingFiltersBar({
   // the user click back to "no filter") — always show this first, unfiltered.
   const clientOptions = [
     { value: '', label: 'All clients' },
-    ...(clients.data?.data ?? []).filter((c) => c.clientType !== 'EVENT').map((c) => ({ value: c.ref, label: c.name })),
+    ...(clients.data?.data ?? []).map((c) => ({ value: c.ref, label: c.name })),
   ]
 
   const [driverSearch, setDriverSearch] = useState('')

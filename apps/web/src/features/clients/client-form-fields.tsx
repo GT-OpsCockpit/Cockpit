@@ -2,7 +2,6 @@ import type { UseFormReturn } from 'react-hook-form'
 import { ClientEntityBilling, ClientEntityClientType } from '@cockpit/shared/api'
 import { CUSTOMER_TYPES } from '@cockpit/shared'
 import { SearchCombobox } from '@/components/search-combobox'
-import { AreaField } from '@/components/area-field'
 import { EmailInput } from '@/components/email-input'
 import { FormSection } from '@/components/form-section'
 import { useCountryOptions } from '@/hooks/use-country-options'
@@ -14,18 +13,12 @@ import type { ClientFormValues } from './client-form-schema'
 export function ClientFormFields({
   form,
   disabled = false,
-  typeLocked = false,
 }: {
   form: UseFormReturn<ClientFormValues>
   disabled?: boolean
-  /** Locks just the Account-type select (Events creation flow — see features/events/event-client-create-dialog.tsx). */
-  typeLocked?: boolean
 }) {
   const clientType = form.watch('clientType')
-  const eventCountry = form.watch('eventCountry') ?? ''
   const isCompany = clientType === ClientEntityClientType.COMPANY
-  const isEvent = clientType === ClientEntityClientType.EVENT
-  const isIndividual = !isCompany && !isEvent
 
   const countryOptions = useCountryOptions()
 
@@ -39,7 +32,7 @@ export function ClientFormFields({
             render={({ field }) => (
               <FormItem className="col-span-6 sm:col-span-2 lg:col-span-4">
                 <FormLabel>Account type</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange} disabled={typeLocked}>
+                <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="w-full">
                       <SelectValue />
@@ -48,7 +41,6 @@ export function ClientFormFields({
                   <SelectContent>
                     <SelectItem value={ClientEntityClientType.INDIVIDUAL}>Individual</SelectItem>
                     <SelectItem value={ClientEntityClientType.COMPANY}>Company</SelectItem>
-                    <SelectItem value={ClientEntityClientType.EVENT}>Events</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -100,7 +92,7 @@ export function ClientFormFields({
               </FormItem>
             )}
           />
-          {isIndividual && (
+          {!isCompany && (
             <>
               <FormField
                 control={form.control}
@@ -130,13 +122,13 @@ export function ClientFormFields({
               />
             </>
           )}
-          {(isCompany || isEvent) && (
+          {isCompany && (
             <FormField
               control={form.control}
               name="company"
               render={({ field }) => (
                 <FormItem className="col-span-6 sm:col-span-4 lg:col-span-8">
-                  <FormLabel>{isEvent ? 'Event name' : 'Company name'}</FormLabel>
+                  <FormLabel>Company name</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
@@ -161,76 +153,6 @@ export function ClientFormFields({
             )}
           />
         </FormSection>
-
-        {isEvent && (
-          <FormSection title="Event">
-            <FormField
-              control={form.control}
-              name="eventCountry"
-              render={({ field }) => (
-                <FormItem className="col-span-6 sm:col-span-3">
-                  <FormLabel>Event country</FormLabel>
-                  <FormControl>
-                    <SearchCombobox
-                      value={field.value ?? ''}
-                      onChange={(value) => {
-                        field.onChange(value)
-                        // "Local" is France-only and a city belongs to one country,
-                        // so an Area already on file is now invalid — force a fresh
-                        // pick rather than let it silently rot (legacy
-                        // resetAreaField, common.js:871).
-                        form.setValue('eventArea', '')
-                      }}
-                      options={countryOptions}
-                      placeholder="Country…"
-                      searchPlaceholder="Search country…"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="eventArea"
-              render={({ field }) => (
-                <FormItem className="col-span-6 sm:col-span-3">
-                  <FormLabel>Event area</FormLabel>
-                  <FormControl>
-                    <AreaField countryCode={eventCountry} value={field.value ?? ''} onChange={field.onChange} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="eventStartDate"
-              render={({ field }) => (
-                <FormItem className="col-span-6 sm:col-span-3">
-                  <FormLabel>Start date</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="eventEndDate"
-              render={({ field }) => (
-                <FormItem className="col-span-6 sm:col-span-3">
-                  <FormLabel>End date</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </FormSection>
-        )}
 
         <FormSection title="Emails">
           <FormField

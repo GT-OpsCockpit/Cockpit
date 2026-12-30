@@ -54,14 +54,14 @@ export function isWithinAvailabilityWindow(
 }
 
 /**
- * True unless the record is Events-scoped and today falls outside its linked
- * event — it is resting before the event starts, or done once it has ended. An
+ * True unless the record is Events-scoped and today falls outside the dates of
+ * the event place it is linked to — it is resting before the event starts, or done once it has ended. An
  * event with no dates on file is not evidence that it is over.
  */
 export function isWithinEventWindow(record, event, today = todayDateStr()) {
   if (!record?.eventsOnly) return true;
-  const start = dayOf(event?.eventStartDate);
-  const end = dayOf(event?.eventEndDate);
+  const start = dayOf(event?.startDate);
+  const end = dayOf(event?.endDate);
   if (!start || !end) return true;
   return today >= start && today <= end;
 }

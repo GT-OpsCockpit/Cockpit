@@ -18,7 +18,6 @@ enum Role {
 enum ClientType {
   INDIVIDUAL
   COMPANY
-  EVENT
 }
 
 enum Billing {
@@ -111,7 +110,7 @@ model Country {
 
 model Client {
   id               String          @id @default(cuid())
-  ref              String          @unique // CI/CC/CE{n}
+  ref              String          @unique // CI{n} / CC{n}
   clientType       ClientType
   contactFirstName String?
   contactLastName  String?
@@ -131,21 +130,52 @@ model Client {
   pocName          String?
   pocPhone         String?
   pocEmail         String?
-  eventCountry     String?
-  eventArea        String?
-  eventStartDate   DateTime?
-  eventEndDate     DateTime?
   active           Boolean         @default(true)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   trips            Trip[]
   invoices         Invoice[]
   quotes           Quote[]
-  drivers          Driver[]        @relation("EventDrivers")
-  fleetVehicles    FleetVehicle[]  @relation("EventFleetVehicles")
+  events           ClientEvent[]
   contacts         ClientContact[]
   passengers       Passenger[]
   priceLists       PriceList[]     @relation("ClientPriceLists")
+}
+
+/**
+ * An event run for a client, over one or more places (docs/feature-requests/client-events.md).
+ * Its bookings are numbered after it, and are held back from Invoicing until it is validated.
+ */
+model ClientEvent {
+  id          String             @id @default(cuid())
+  ref         String             @unique // {clientRef}-E{nnn}: each client counts its own
+  clientId    String
+  client      Client             @relation(fields: [clientId], references: [id])
+  name        String
+  /// Its overview was validated: the bookings can be invoiced, and no more are taken.
+  validatedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  places      ClientEventPlace[]
+  trips       Trip[]
+
+  @@index([clientId])
+}
+
+/// Where and when an event happens: each place has its own dates.
+model ClientEventPlace {
+  id            String         @id @default(cuid())
+  eventId       String
+  event         ClientEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  countryCode   String
+  area          String
+  startDate     DateTime       @db.Date
+  endDate       DateTime       @db.Date
+  position      Int            @default(0)
+  drivers       Driver[]
+  fleetVehicles FleetVehicle[]
+
+  @@index([eventId])
 }
 
 /**
@@ -173,10 +203,10 @@ model Driver {
   email          String?
   area           String                @default("Local")
   eventsOnly     Boolean               @default(false)
-  eventCountry   String? // driver's own base country/area for event linking, distinct from the linked event Client's
+  eventCountry   String? // the driver's own base, where the event place they are linked to is
   eventArea      String?
-  eventClientId  String?
-  eventClient    Client?               @relation("EventDrivers", fields: [eventClientId], references: [id])
+  eventPlaceId   String?
+  eventPlace     ClientEventPlace?     @relation(fields: [eventPlaceId], references: [id])
   // Free-text partner tag — kept for now (ref-prefix generation, search, the
   // create/update DTOs all still read it) alongside the new, structured
   // `partnerId` below. A driver attached to a real Partner from the Drivers &
@@ -409,10 +439,10 @@ model FleetVehicle {
   driverId       String?              @unique
   driver         Driver?              @relation("ReservedForDriver", fields: [driverId], references: [id])
   eventsOnly     Boolean              @default(false)
-  eventCountry   String? // vehicle's own base country/area for event linking, distinct from the linked event Client's
+  eventCountry   String? // the vehicle's own base, where the event place it is linked to is
   eventArea      String?
-  eventClientId  String?
-  eventClient    Client?              @relation("EventFleetVehicles", fields: [eventClientId], references: [id])
+  eventPlaceId   String?
+  eventPlace     ClientEventPlace?    @relation(fields: [eventPlaceId], references: [id])
   active         Boolean              @default(true)
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
@@ -431,7 +461,7 @@ model FleetUnavailability {
 
 model Trip {
   id                       String           @id @default(cuid())
-  ref                      String           @unique // R-{clientRef}-{YY}-{seq}
+  ref                      String           @unique // R-{clientRef}-{YY}-{seq}, or R-{eventRef}-{YY}-{seq}
   countryCode              String?
   area                     String?
   timezone                 String?
@@ -443,8 +473,11 @@ model Trip {
   instructions             String?
   clientId                 String
   client                   Client           @relation(fields: [clientId], references: [id])
+  /// The client's event this booking belongs to; null for an ordinary ("Daily") one.
+  eventId                  String?
+  event                    ClientEvent?     @relation(fields: [eventId], references: [id])
   passengerName            String
-  /// What is stuck on the car, for the agency behind an Event client; null for any other client.
+  /// What is stuck on the car, for the agency following an event; null outside one.
   sticker                  String?
   pocName                  String?
   pocPhone                 String?

@@ -22,10 +22,6 @@ export class ClientBaseEntity {
   pocName: string | null;
   pocPhone: string | null;
   pocEmail: string | null;
-  eventCountry: string | null;
-  eventArea: string | null;
-  eventStartDate: Date | null;
-  eventEndDate: Date | null;
   active: boolean;
   createdAt: Date;
   updatedAt: Date;

@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 import { requireAdminPassword } from '../common/auth/admin-password';
 import { PrismaService } from '../prisma/prisma.service';
-import type { Prisma } from '../../generated/prisma/client';
+import type { ClientEvent, Prisma } from '../../generated/prisma/client';
 import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
 import { TripRefService } from './trip-ref.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -188,6 +188,7 @@ const DRIVER_APP_HISTORY_MS = 30 * 24 * 60 * 60 * 1000;
 
 const TRIP_INCLUDE = {
   client: true,
+  event: true,
   driver: true,
   // Nests the real Partner (if any) this driver's roster belongs to, so
   // resolvePartnerEmail can prefer the company's own contact email over the
@@ -461,7 +462,10 @@ export class TripsService {
   }
 
   async create(dto: CreateTripDto): Promise<CreatedTripEntity> {
-    const { data, client, driverId } = await this.resolveTripInputs(dto);
+    const event = await this.eventForTrip(dto);
+    const { data, client, driverId } = await this.resolveTripInputs(dto, {
+      event,
+    });
 
     if (dto.subContractor && dto.partnerRef && dto.directPartnerRef) {
       throw new BadRequestException(
@@ -499,7 +503,7 @@ export class TripsService {
       if (existing)
         throw new ConflictException(`A trip with ref. ${ref} already exists`);
     } else {
-      ref = await this.tripRef.generate(client.ref);
+      ref = await this.tripRef.generate(event?.ref ?? client.ref);
     }
 
     const locked = !!dto.subContractor && !partner;
@@ -551,6 +555,33 @@ export class TripsService {
     };
   }
 
+  /** The event a booking is written under: one of its own client's, still open to new bookings. */
+  private async eventForTrip(
+    dto: { clientRef: string; eventRef?: string },
+    before?: TripWithRelations,
+  ): Promise<ClientEvent | null> {
+    if (dto.eventRef === undefined) {
+      return before && before.client.ref === dto.clientRef
+        ? before.event
+        : null;
+    }
+    if (!dto.eventRef) return null;
+    const event = await this.prisma.clientEvent.findFirst({
+      where: { ref: dto.eventRef, client: { ref: dto.clientRef } },
+    });
+    if (!event) {
+      throw new BadRequestException(
+        `eventRef "${dto.eventRef}" is not an event of this client`,
+      );
+    }
+    if (event.validatedAt && event.id !== before?.eventId) {
+      throw new BadRequestException(
+        `Event "${event.name}" has been validated for invoicing: reopen it to add a booking.`,
+      );
+    }
+    return event;
+  }
+
   async update(
     ref: string,
     dto: UpdateTripDto,
@@ -598,7 +629,9 @@ export class TripsService {
     const previousPartnerId = trip.partnerId;
     const previousDirectPartnerId = trip.directPartnerId;
 
+    const event = await this.eventForTrip(dto, trip);
     const { data, client, driverId } = await this.resolveTripInputs(dto, {
+      event,
       previousDriverId,
       previousVip: {
         providerId: trip.vipProviderId,
@@ -705,8 +738,8 @@ export class TripsService {
     if (decision.refusal) throw toException(decision.refusal);
 
     let newRef = trip.ref;
-    if (client.id !== trip.clientId) {
-      newRef = await this.tripRef.generate(client.ref);
+    if (client.id !== trip.clientId || data.eventId !== trip.eventId) {
+      newRef = await this.tripRef.generate(event?.ref ?? client.ref);
       await this.tripRef.release(trip.ref);
     }
 
@@ -1841,9 +1874,11 @@ export class TripsService {
   private async resolveTripInputs(
     dto: CreateTripDto | UpdateTripDto,
     {
+      event,
       previousDriverId,
       previousVip,
     }: {
+      event: ClientEvent | null;
       previousDriverId?: string | null;
       previousVip?: {
         providerId: string | null;
@@ -1851,7 +1886,7 @@ export class TripsService {
         phone: string | null;
         confirmed: boolean;
       };
-    } = {},
+    },
   ) {
     const [vehicleType, fleetVehicle, client, driver, countryInfo] =
       await Promise.all([
@@ -1899,6 +1934,7 @@ export class TripsService {
 
     const resolved = resolveBookingFields(dto, {
       client,
+      event,
       driver,
       vehicleType,
       fleetVehicle,

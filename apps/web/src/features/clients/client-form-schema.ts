@@ -20,7 +20,7 @@ import { addRequiredFieldIssues } from '@/lib/required-fields-issues'
  */
 export const clientFormSchema = z
   .object({
-    clientType: z.enum([ClientEntityClientType.INDIVIDUAL, ClientEntityClientType.COMPANY, ClientEntityClientType.EVENT]),
+    clientType: z.enum([ClientEntityClientType.INDIVIDUAL, ClientEntityClientType.COMPANY]),
     contactFirstName: z.string().optional(),
     contactLastName: z.string().optional(),
     company: z.string().optional(),
@@ -37,10 +37,6 @@ export const clientFormSchema = z
     // Invoices only; booking emails go to `email` (and the POC picked on the booking).
     accountingEmail: optionalEmail(),
     billing: z.enum([ClientEntityBilling.ACCOUNT, ClientEntityBilling.CASH, ClientEntityBilling.CARD]),
-    eventCountry: z.string().optional(),
-    eventArea: z.string().optional(),
-    eventStartDate: z.string().optional(),
-    eventEndDate: z.string().optional(),
   })
   .superRefine((data, ctx) => addRequiredFieldIssues('client', data, ctx))
 
@@ -63,9 +59,5 @@ export function clientFormDefaults(): ClientFormValues {
     email: '',
     accountingEmail: '',
     billing: ClientEntityBilling.ACCOUNT,
-    eventCountry: '',
-    eventArea: '',
-    eventStartDate: '',
-    eventEndDate: '',
   }
 }

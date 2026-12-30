@@ -28,7 +28,7 @@ describe('isWithinAvailabilityWindow', () => {
 })
 
 describe('isWithinEventWindow', () => {
-  const event = { eventStartDate: '2026-06-10', eventEndDate: '2026-06-20' }
+  const event = { startDate: '2026-06-10', endDate: '2026-06-20' }
 
   it('is true for a record that is not Events-scoped', () => {
     expect(isWithinEventWindow({ eventsOnly: false }, event, TODAY)).toBe(true)
@@ -36,7 +36,7 @@ describe('isWithinEventWindow', () => {
 
   it('is true when the linked event has no dates to gate on', () => {
     expect(isWithinEventWindow({ eventsOnly: true }, null, TODAY)).toBe(true)
-    expect(isWithinEventWindow({ eventsOnly: true }, { eventStartDate: null, eventEndDate: null }, TODAY)).toBe(true)
+    expect(isWithinEventWindow({ eventsOnly: true }, { startDate: null, endDate: null }, TODAY)).toBe(true)
   })
 
   it('is false before the event starts and after it ends', () => {
@@ -63,7 +63,7 @@ describe('effectiveActivity', () => {
     expect(
       effectiveActivity(
         { active: true, eventsOnly: true, unavailability: { date: TODAY } },
-        { eventStartDate: '2026-01-01', eventEndDate: '2026-01-02' },
+        { startDate: '2026-01-01', endDate: '2026-01-02' },
         TODAY,
       ),
     ).toEqual({ active: false, reason: 'UNAVAILABLE' })
@@ -73,7 +73,7 @@ describe('effectiveActivity', () => {
     expect(
       effectiveActivity(
         { active: true, eventsOnly: true },
-        { eventStartDate: '2026-01-01', eventEndDate: '2026-01-02' },
+        { startDate: '2026-01-01', endDate: '2026-01-02' },
         TODAY,
       ),
     ).toEqual({ active: false, reason: 'OUTSIDE_EVENT' })

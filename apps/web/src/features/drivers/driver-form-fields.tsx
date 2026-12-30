@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
-import { ClientsControllerListType, useClientsControllerList, usePartnersControllerList } from '@cockpit/shared/api'
+import { usePartnersControllerList } from '@cockpit/shared/api'
 import type { DriverEntity } from '@cockpit/shared/api'
-import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox } from '@/components/search-combobox'
 import { AreaField } from '@/components/area-field'
+import { EventCombobox, eventLabel } from '@/components/event-combobox'
 import { EmailInput } from '@/components/email-input'
 import { PhoneInput } from '@/components/phone-input'
 import { useCountryOptions } from '@/hooks/use-country-options'
@@ -12,9 +12,6 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import type { DriverFormValues } from './driver-form-schema'
-
-const EVENT_PICKER_LIMIT = 20
-const EVENT_PICKER_DEBOUNCE_MS = 300
 
 export function DriverFormFields({
   form,
@@ -26,29 +23,9 @@ export function DriverFormFields({
   driver?: DriverEntity | null
   disabled?: boolean
 }) {
-  const [eventSearch, setEventSearch] = useState('')
-  const { debounced: debouncedEventSearch, pending: eventSearchPending } = useDebouncedSearch(eventSearch, EVENT_PICKER_DEBOUNCE_MS)
-
   const eventsOnly = form.watch('eventsOnly')
   const countryCode = form.watch('countryCode') ?? ''
   const area = form.watch('area') ?? ''
-
-  // Only the Events this driver could actually be linked to: happening where
-  // it is, and not over yet. Filtered server-side (see ListClientsQueryDto) —
-  // the listing is paginated, so narrowing the page here would hide a
-  // mismatched event without excluding it. EventLinkService rejects the same
-  // cases on save.
-  const eventClients = useClientsControllerList(
-    {
-      type: ClientsControllerListType.EVENT,
-      search: debouncedEventSearch || undefined,
-      limit: EVENT_PICKER_LIMIT,
-      eventCountry: countryCode || undefined,
-      eventArea: area || undefined,
-      eventNotEnded: true,
-    },
-    { query: { enabled: !!countryCode && !!area } },
-  )
 
   // The link popup never let the operator choose where the Event was: it read
   // the record's own Country/Area and showed them greyed out (openEventLinkModal,
@@ -68,9 +45,6 @@ export function DriverFormFields({
   // (docs/feature-requests/driver-company-picker.md).
   const partners = usePartnersControllerList()
   const companies = (partners.data ?? []).filter((p) => !p.individual)
-
-  const eventOptions = (eventClients.data?.data ?? []).map((c) => ({ value: c.ref, label: `${c.name} (${c.ref})` }))
-  const eventSelectedLabel = driver?.eventClient ? `${driver.eventClient.company} (${driver.eventClient.ref})` : undefined
 
   return (
     <fieldset disabled={disabled} className="contents">
@@ -213,7 +187,7 @@ export function DriverFormFields({
               <FormControl>
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
               </FormControl>
-              <FormLabel className="mb-0">Events-only driver (linked to a single Event account)</FormLabel>
+              <FormLabel className="mb-0">Events-only driver (linked to a single event)</FormLabel>
             </FormItem>
           )}
         />
@@ -252,17 +226,16 @@ export function DriverFormFields({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Event</FormLabel>
+                  {/* Only what this driver could be linked to: happening where it is, and not over yet.
+                      EventLinkService rejects the rest on save. */}
                   <FormControl>
-                    <SearchCombobox
+                    <EventCombobox
                       value={field.value ?? ''}
                       onChange={field.onChange}
-                      options={eventOptions}
+                      query={{ countryCode, area, notEnded: true }}
+                      enabled={!!countryCode && !!area}
                       placeholder="Select event…"
-                      searchPlaceholder="Search event…"
-                      searchValue={eventSearch}
-                      onSearchChange={setEventSearch}
-                      loading={eventSearchPending || eventClients.isFetching}
-                      selectedLabel={eventSelectedLabel}
+                      selectedLabel={driver?.eventPlace ? eventLabel(driver.eventPlace.event) : undefined}
                     />
                   </FormControl>
                   <FormMessage />

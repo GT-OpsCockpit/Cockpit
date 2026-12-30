@@ -15,7 +15,6 @@ export function InvoiceCreateDialog({
   onOpenChange,
   pendingTrips,
   clientRef,
-  eventRef,
   periodStart,
   periodEnd,
   onCreated,
@@ -24,7 +23,6 @@ export function InvoiceCreateDialog({
   onOpenChange: (open: boolean) => void
   pendingTrips: TripEntity[]
   clientRef: string
-  eventRef: string
   periodStart: string
   periodEnd: string
   onCreated?: () => void
@@ -36,8 +34,7 @@ export function InvoiceCreateDialog({
       const invoice = await createInvoice.mutateAsync({
         data: {
           tripRefs: pendingTrips.map((t) => t.ref),
-          clientRef: clientRef || undefined,
-          eventRef: eventRef || undefined,
+          clientRef,
           periodStart: periodStart || undefined,
           periodEnd: periodEnd || undefined,
         },

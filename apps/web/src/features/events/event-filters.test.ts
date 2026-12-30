@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { baseClient, baseTrip } from '../bookings/test-fixtures'
+import { baseClient, baseEvent, baseTrip } from '../bookings/test-fixtures'
 import { applyEventFilters, defaultEventFilters } from './event-filters'
 
-const monaco = baseClient({ ref: 'CE1', company: 'Grand Prix', refPoOther: 'PO-2026-001', clientType: 'EVENT' })
-const cannes = baseClient({ ref: 'CE2', company: 'Cannes Gala', refPoOther: 'PO-2026-777', clientType: 'EVENT' })
+const monaco = baseClient({ ref: 'CE1', company: 'Riviera Agency', refPoOther: 'PO-2026-001' })
+const cannes = baseClient({ ref: 'CE2', company: 'Palais Agency', refPoOther: 'PO-2026-777' })
 
 describe('applyEventFilters', () => {
   it('passes everything through with the default (empty) filters', () => {
@@ -42,8 +42,8 @@ describe('applyEventFilters', () => {
     expect(result.map((t) => t.ref)).toEqual(['R2'])
   })
 
-  it('matches Event name against the linked client\'s company field, case-insensitively', () => {
-    const trips = [baseTrip({ ref: 'R1', client: monaco }), baseTrip({ ref: 'R2', client: cannes })]
+  it('matches the event\'s own name, not its client\'s, case-insensitively', () => {
+    const trips = [baseTrip({ ref: 'R1', client: monaco, event: baseEvent({ name: 'Grand Prix' }) }), baseTrip({ ref: 'R2', client: cannes, event: baseEvent({ name: 'Cannes Gala' }) })]
     const result = applyEventFilters(trips, { ...defaultEventFilters(), eventName: 'grand prix' })
     expect(result.map((t) => t.ref)).toEqual(['R1'])
   })

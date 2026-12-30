@@ -78,7 +78,7 @@ describe('DriversTable', () => {
     it('names an Events driver resting outside its event dates', () => {
       const driver = baseDriver({
         eventsOnly: true,
-        eventClient: { ...baseDriver().eventClient, eventStartDate: inDays(10), eventEndDate: inDays(20) } as never,
+        eventPlace: { startDate: inDays(10), endDate: inDays(20) } as never,
       })
       render(<DriversTable drivers={[driver]} canReactivate {...noop} />)
       expect(screen.getByText('Outside event dates')).toBeInTheDocument()
@@ -169,7 +169,7 @@ describe('DriversTable', () => {
         eventsOnly: false,
         eventCountry: null,
         eventArea: null,
-        eventClientId: null,
+        eventPlaceId: null,
         active: true,
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',

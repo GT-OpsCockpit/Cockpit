@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { baseClient } from '../bookings/test-fixtures'
+import type { InvoiceEntity } from '@cockpit/shared/api'
+import { baseClient, baseEvent, baseTrip } from '../bookings/test-fixtures'
 import { baseInvoice } from './test-fixtures'
-import { applyInvoiceFilters, customerFilterTarget, defaultCustomerFilters } from './customer-filters'
-
-describe('customerFilterTarget', () => {
-  it('reads clientRef when not in Events mode, eventRef otherwise', () => {
-    const base = defaultCustomerFilters({ start: '2026-01-01', end: '2026-01-31' })
-    expect(customerFilterTarget({ ...base, clientRef: 'CI1' })).toBe('CI1')
-    expect(customerFilterTarget({ ...base, eventsMode: true, clientRef: 'CI1', eventRef: 'CE1' })).toBe('CE1')
-  })
-})
+import { applyInvoiceFilters, defaultCustomerFilters } from './customer-filters'
 
 describe('applyInvoiceFilters', () => {
   const filters = defaultCustomerFilters({ start: '2026-06-01', end: '2026-06-30' })
@@ -32,6 +25,16 @@ describe('applyInvoiceFilters', () => {
 
     const result = applyInvoiceFilters([spanning, before, otherClient], { ...filters, clientRef: 'CI1' })
     expect(result.map((i) => i.ref)).toEqual(['INV1'])
+  })
+
+  it('in Events mode, matches the invoices holding a booking of that event', () => {
+    const invoiceOf = (ref: string, eventRef: string) => ({
+      ...baseInvoice({ ref }),
+      trips: [{ trip: { ...baseTrip({ event: baseEvent({ ref: eventRef }) }) } }],
+    }) as unknown as InvoiceEntity
+    const invoices = [invoiceOf('INV1', 'CC1-E001'), invoiceOf('INV2', 'CC1-E002')]
+    const shown = applyInvoiceFilters(invoices, { ...filters, eventsMode: true, eventRef: 'CC1-E002' })
+    expect(shown.map((i) => i.ref)).toEqual(['INV2'])
   })
 
   it('matches Ref/PO on the invoice itself', () => {

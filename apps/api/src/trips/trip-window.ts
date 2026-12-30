@@ -1,10 +1,6 @@
 import { DateTime } from 'luxon';
 import type { Prisma } from '../../generated/prisma/client';
-import {
-  ClientType,
-  Service,
-  TripStepKind,
-} from '../../generated/prisma/enums';
+import { Service, TripStepKind } from '../../generated/prisma/enums';
 import type { TripCategory, TripPeriod } from './dto/list-trips-query.dto';
 
 /**
@@ -40,6 +36,7 @@ export interface TripWindowQuery {
   board?: boolean;
   search?: string;
   clientRef?: string;
+  eventRef?: string;
   driverRef?: string;
   partnerRef?: string;
   passenger?: string;
@@ -51,6 +48,11 @@ export interface TripWindowQuery {
   unbilled?: boolean;
   quotable?: boolean;
 }
+
+/** An event's bookings reach Invoicing once its overview is validated (client-events.md). */
+export const INVOICEABLE_EVENT: Prisma.TripWhereInput = {
+  OR: [{ eventId: null }, { event: { validatedAt: { not: null } } }],
+};
 
 /** Date range for the user-facing period filter — `null` means "no bound" (period 'all'). */
 function periodDateRange(
@@ -118,6 +120,7 @@ function tripSearchFilter(
           ],
         },
       },
+      { event: { OR: [{ name: has(token) }, { ref: has(token) }] } },
       { driver: assignee(token) },
       { partner: assignee(token) },
     ],
@@ -154,12 +157,13 @@ export function tripWindow(
     : {};
 
   const client: Prisma.ClientWhereInput = {};
-  if (category === 'daily') client.clientType = { not: ClientType.EVENT };
-  else if (category === 'event') client.clientType = ClientType.EVENT;
+  if (query.eventRef) where.event = { ref: query.eventRef };
+  else if (category === 'daily') where.eventId = null;
+  else if (category === 'event') where.eventId = { not: null };
   if (query.clientRef) client.ref = query.clientRef;
   // Ref/PO is a field of the account, not of the booking — so it joins the
   // same `client` filter rather than becoming a second one (which would
-  // overwrite the clientType/ref keys built just above).
+  // overwrite the ref key built just above).
   if (query.refPo?.trim()) {
     client.refPoOther = {
       contains: query.refPo.trim(),
@@ -203,6 +207,7 @@ export function tripWindow(
     // job by hand), or cancelled with a fee. One the partner declined never is.
     const billable: Prisma.TripWhereInput[] = [
       { partnerDeclinedAt: null },
+      INVOICEABLE_EVENT,
       {
         OR: [
           { steps: { some: { step: TripStepKind.DROPPED } } },

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  getClientsControllerListQueryKey,
   getDriversControllerListQueryKey,
   getFleetVehiclesControllerListQueryKey,
-  useClientsControllerListReactivationCandidates,
-  useClientsControllerReactivate,
+  useClientEventsControllerListReactivationCandidates,
+  useClientEventsControllerReactivate,
 } from '@cockpit/shared/api'
-import type { ClientEntity, ReactivationCandidateEntity } from '@cockpit/shared/api'
+import type { ClientEventEntity, ReactivationCandidateEntity } from '@cockpit/shared/api'
+import { placeName } from './event-display'
 import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { Button } from '@/components/ui/button'
@@ -17,12 +17,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 /**
  * "Reactivate existing Events drivers/vehicles?" — offered right after an
- * Events account is created (offerEventReactivation, common.js:3912).
+ * new event is created (offerEventReactivation, common.js:3912).
  *
  * A venue or a region often hosts a returning event, and the crew set up for
  * the previous edition is still on file, scoped to it and therefore dormant.
  * Relinking them in one step beats re-entering them from scratch. Which
- * records qualify is the API's call (GET /clients/:ref/reactivation-candidates),
+ * records qualify is the API's call (GET /client-events/:ref/reactivation-candidates),
  * and it re-checks them on save — the list can go stale while the dialog is open.
  *
  * Silently absent when there is nothing to offer, exactly as in the legacy.
@@ -31,14 +31,14 @@ export function EventReactivationDialog({
   event,
   onClose,
 }: {
-  /** The freshly created Events account, or null when there is nothing to offer. */
-  event: ClientEntity | null
+  /** The freshly created event, or null when there is nothing to offer. */
+  event: ClientEventEntity | null
   onClose: () => void
 }) {
-  const candidates = useClientsControllerListReactivationCandidates(event?.ref ?? '', {
+  const candidates = useClientEventsControllerListReactivationCandidates(event?.ref ?? '', {
     query: { enabled: !!event },
   })
-  const reactivate = useClientsControllerReactivate()
+  const reactivate = useClientEventsControllerReactivate()
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
   const drivers = candidates.data?.drivers ?? []
@@ -76,7 +76,6 @@ export function EventReactivationDialog({
       )
       void queryClient.invalidateQueries({ queryKey: getDriversControllerListQueryKey() })
       void queryClient.invalidateQueries({ queryKey: getFleetVehiclesControllerListQueryKey() })
-      void queryClient.invalidateQueries({ queryKey: getClientsControllerListQueryKey() })
       onClose()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error reactivating the selected records.'))
@@ -102,7 +101,7 @@ export function EventReactivationDialog({
         <DialogHeader>
           <DialogTitle>Reactivate existing Events drivers/vehicles?</DialogTitle>
           <DialogDescription>
-            Already set up for {event?.eventCountry} / {event?.eventArea} from a previous Event. Link them to “
+            Already set up for {event?.places.map(placeName).join(', ')} from a previous event. Link them to “
             {event?.name}” now?
           </DialogDescription>
         </DialogHeader>

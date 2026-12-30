@@ -277,7 +277,7 @@ function AssignForm({ trip, onClose, onEmail, onLost }: AssignFormProps) {
     limit: PICKER_LIMIT,
     availableOnly: true,
     inHouse: true,
-    tripClientRef: trip.client.ref,
+    tripIsEvent: !!trip.event,
     tripArea: trip.area || undefined,
     tripCountryCode: trip.countryCode || undefined,
     tripPickupLocation: trip.pickupLocation || undefined,

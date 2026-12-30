@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TripEntityBilling, TripEntityService } from '@cockpit/shared/api'
 import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
-import { baseTrip } from './test-fixtures'
+import { baseEvent, baseTrip } from './test-fixtures'
 import type { TripFormValues } from './trip-form-schema'
 
 /** A saved booking reopened in the edit dialog, farmed out to a partner. */
@@ -64,6 +64,14 @@ describe('toUpdateTripDto', () => {
 
     expect(dto.subContractor).toBe(false)
     expect(dto.partnerRef).toBe('')
+  })
+
+  it('keeps a booking in its event, and takes it out explicitly', () => {
+    const trip = baseTrip({ event: baseEvent({ ref: 'CC1-E002' }) })
+    expect(tripToFormValues(trip).eventRef).toBe('CC1-E002')
+    expect(toUpdateTripDto(tripToFormValues(trip), { notifyDriver: false }).eventRef).toBe('CC1-E002')
+    // Left out, the API would leave the booking where it is.
+    expect(toUpdateTripDto(values({ eventRef: '' }), { notifyDriver: false }).eventRef).toBe('')
   })
 
   // The PUT is a full replacement: an optional field left out is cleared. The

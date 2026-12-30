@@ -33,11 +33,11 @@ partnersOnly?: boolean;
  * can filter against a draft that doesn't exist yet, exactly as the legacy
  * did with draftTripForEligibility() (common.js:4012).
  *
- * `tripClientRef` is what decides Events-vs-daily; the other four decide
+ * `tripIsEvent` is what decides Events-vs-daily; the other four decide
  * locality (isLocalTrip). Eligibility is skipped entirely when no
- * tripClientRef is given.
+ * tripIsEvent is given.
  */
-tripClientRef?: string;
+tripIsEvent?: boolean;
 tripArea?: string;
 tripCountryCode?: string;
 tripPickupLocation?: string;

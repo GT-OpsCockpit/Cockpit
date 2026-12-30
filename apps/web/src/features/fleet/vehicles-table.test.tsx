@@ -149,7 +149,7 @@ describe('VehiclesTable', () => {
         eventsOnly: false,
         eventCountry: null,
         eventArea: null,
-        eventClientId: null,
+        eventPlaceId: null,
         active: true,
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',

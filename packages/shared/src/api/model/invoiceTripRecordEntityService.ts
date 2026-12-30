@@ -10,7 +10,7 @@ export type InvoiceTripRecordEntityService = typeof InvoiceTripRecordEntityServi
 
 
 export const InvoiceTripRecordEntityService = {
-  ASD: 'ASD',
   TSF: 'TSF',
+  ASD: 'ASD',
   SPEC: 'SPEC',
 } as const;

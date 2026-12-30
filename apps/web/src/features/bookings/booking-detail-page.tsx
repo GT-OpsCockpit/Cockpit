@@ -4,7 +4,7 @@ import { ArrowLeft, Image, Pencil, Send, UserPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TripEntity } from '@cockpit/shared/api'
 import { useTripsControllerList } from '@cockpit/shared/api'
-import { isLocalTrip, partnerTotal, payoutsOf } from '@cockpit/shared'
+import { clientDisplayName, isLocalTrip, partnerTotal, payoutsOf } from '@cockpit/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdvanceStepConfirmDialog } from './advance-step-confirm-dialog'
@@ -17,7 +17,7 @@ import { StatusBadge } from './status-badge'
 import { TripTrail } from '@/features/live-map/trip-trail'
 import { StepTimeline } from './step-timeline'
 import { PickupTime } from './pickup-time'
-import { clientAccountLabel, fleetVehicleLabel, tripDriverName } from './trip-display'
+import { fleetVehicleLabel, tripDriverName } from './trip-display'
 import { dispatchButtonState, isTripCompleted } from './trip-status'
 import { useTripEvents } from './use-trip-events'
 
@@ -93,7 +93,7 @@ function Detail({
   onNameboard: (t: TripEntity) => void
 }) {
   const isLocal = isLocalTrip(trip)
-  const account = clientAccountLabel(trip)
+  const account = clientDisplayName(trip.client)
   const send = dispatchButtonState(trip, isLocal)
   const completed = isTripCompleted(trip)
   const partnerName = trip.directPartner?.companyName ?? trip.directPartner?.contactName ?? null
@@ -166,9 +166,9 @@ function Detail({
 
       <Section title="Customer">
         <Row label="Account">
-          {account.primary}
-          {account.secondary ? ` (${account.secondary})` : ''}
+          {account}
         </Row>
+        {trip.event && <Row label="Event">{`${trip.event.name} (${trip.event.ref})`}</Row>}
         <Row label="Passenger">{trip.passengerName}</Row>
         {trip.sticker && <Row label="Sticker">{trip.sticker}</Row>}
         {trip.pocName && (

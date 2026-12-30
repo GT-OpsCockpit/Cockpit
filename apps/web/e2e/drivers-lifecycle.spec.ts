@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL, dispatcherAuthFile } from './config'
-import { fillArea, fillCountry } from './helpers'
+import { createEvent, fillArea, fillCountry } from './helpers'
 
 /**
  * Covers the /drivers vertical end-to-end: the four conditional-validation
@@ -252,26 +252,20 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
     }
   })
 
-  test('creates an eventsOnly driver linked to an Event account, and the edit dialog reseeds the Event picker by ref', async ({
+  test('creates an eventsOnly driver linked to an event, and the edit dialog reseeds the Event picker by ref', async ({
     page,
     request,
   }) => {
     const stamp = Date.now()
-    const eventClientResponse = await request.post(`${API_BASE_URL}/api/clients`, {
-      data: {
-        clientType: 'EVENT',
-        company: `E2E Grand Prix ${stamp}`,
-        eventCountry: 'MC',
-        eventArea: 'Monaco',
-        // Must not have ended: openEventLinkModal only ever offered upcoming
-        // Events (common.js:3034), a rule EventLinkService now enforces.
-        eventStartDate: '2027-05-20',
-        eventEndDate: '2027-05-24',
-      },
+    // Must not have ended: openEventLinkModal only ever offered upcoming
+    // Events (common.js:3034), a rule EventLinkService now enforces.
+    const { clientRef, eventRef } = await createEvent(request, `E2E Grand Prix ${stamp}`, {
+      countryCode: 'MC',
+      area: 'Monaco',
+      startDate: '2027-05-20',
+      endDate: '2027-05-24',
     })
-    expect(eventClientResponse.ok()).toBe(true)
     await createCompany(request, `E2E Events Crew ${stamp}`)
-    const eventClientRef = ((await eventClientResponse.json()) as { ref: string }).ref
 
     await page.goto('/drivers')
     const dialog = page.getByRole('dialog')
@@ -289,7 +283,7 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
       await fillCountry(page, dialog, 'Monaco', 'MC')
       await fillArea(page, dialog, 'Monaco')
 
-      await dialog.getByLabel('Events-only driver (linked to a single Event account)').check()
+      await dialog.getByLabel('Events-only driver (linked to a single event)').check()
       await expect(dialog.getByLabel('Event country', { exact: true })).toHaveValue('MC')
       await expect(dialog.getByLabel('Event area', { exact: true })).toHaveValue('Monaco')
 
@@ -314,15 +308,16 @@ test.describe('Drivers — lifecycle (ADMIN)', () => {
     await expect(row(page, driverRef)).toBeVisible()
 
     // Editing without touching anything must round-trip cleanly — this is
-    // exactly the case DriverEntity.eventClient exists to support (seeding
-    // the Event picker by ref on edit, not just the opaque eventClientId).
+    // exactly the case DriverEntity.eventPlace exists to support (seeding
+    // the Event picker by ref on edit, not just the opaque eventPlaceId).
     await row(page, driverRef).getByRole('button', { name: 'Edit' }).click()
     await expect(dialog.getByLabel('Event', { exact: true })).toHaveText(new RegExp(`E2E Grand Prix ${stamp}`))
     await dialog.getByRole('button', { name: 'Confirm' }).click()
     await expect(toast(page, `Driver ${driverRef} updated.`)).toBeVisible()
 
     await request.delete(`${API_BASE_URL}/api/drivers/${driverRef}`)
-    await request.delete(`${API_BASE_URL}/api/clients/${eventClientRef}`)
+    await request.delete(`${API_BASE_URL}/api/client-events/${eventRef}`)
+    await request.delete(`${API_BASE_URL}/api/clients/${clientRef}`)
   })
 
   test('"Ind." opens the Link-a-vehicle popup right after creating a partner, and the vehicle shows up on /vehicles', async ({

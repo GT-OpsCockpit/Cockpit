@@ -13,7 +13,7 @@ export type InvoiceTripRecordEntityBilling = typeof InvoiceTripRecordEntityBilli
 
 
 export const InvoiceTripRecordEntityBilling = {
-  CASH: 'CASH',
   ACCOUNT: 'ACCOUNT',
+  CASH: 'CASH',
   CARD: 'CARD',
 } as const;

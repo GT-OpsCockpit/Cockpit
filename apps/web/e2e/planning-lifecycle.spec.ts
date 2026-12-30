@@ -297,7 +297,7 @@ test.describe('Planning — lifecycle (ADMIN)', () => {
       // Default category is "All" — visible regardless of Daily/Event.
       await expect(row).toBeVisible()
       await page.getByRole('tab', { name: 'Daily', exact: true }).click()
-      await expect(row).toBeVisible() // CI1 is not an Events-type client
+      await expect(row).toBeVisible() // booked outside any event
       await page.getByRole('tab', { name: 'Event', exact: true }).click()
       await expect(row).toHaveCount(0)
       await page.getByRole('tab', { name: 'All', exact: true }).click()

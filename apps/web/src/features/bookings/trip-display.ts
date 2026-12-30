@@ -17,6 +17,9 @@ import { currentStatus, STEP_ORDER } from './trip-status'
 // local timezone (shown separately, see pickupLocalInstant).
 export const PARIS_ZONE = 'Europe/Paris'
 
+/** The desk's day, as yyyy-MM-dd. */
+export const todayParis = () => DateTime.now().setZone(PARIS_ZONE).toISODate()!
+
 /**
  * A cancellation fee as a dispatcher reads it, not as Prisma stores it.
  *
@@ -36,10 +39,15 @@ export function cancellationFeeLabel(fee: TripEntityCancellationFee): string | n
   return fee ? CANCELLATION_FEE_LABELS[fee] : null
 }
 
-/** "Cust / Pax" column's account label: the acronym when set, name as a plain clarifier — falls back to the name alone. */
+/**
+ * "Cust / Pax" column's account label: the acronym when set, name as a plain clarifier — falls back to the name
+ * alone. For an event's booking the clarifier is the event: a client can have several.
+ */
 export function clientAccountLabel(trip: TripEntity): { primary: string; secondary?: string } {
-  if (trip.client.acronym) return { primary: trip.client.acronym, secondary: clientDisplayName(trip.client) }
-  return { primary: clientDisplayName(trip.client) }
+  const name = clientDisplayName(trip.client)
+  const primary = trip.client.acronym || name
+  if (trip.event) return { primary, secondary: trip.event.name }
+  return trip.client.acronym ? { primary, secondary: name } : { primary }
 }
 
 /** Full account label for the hover title when the cell is truncated. */

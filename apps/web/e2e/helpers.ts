@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { API_BASE_URL } from './config'
 
 /**
  * A local yyyy-MM-dd date `days` from today, for <input type="date">. Use it
@@ -213,4 +214,47 @@ export async function createdTripRef(page: Page, form: Locator, pattern: RegExp)
   const ref = (await onScreen()).match(/Trip (R-[\w-]+) created/)?.[1]
   if (!ref) throw new Error('Could not read the created trip ref off the toast.')
   return ref
+}
+
+/** A client with one event at one place, for the specs that only need it to exist. */
+export async function createEvent(
+  request: APIRequestContext,
+  name: string,
+  place: { countryCode: string; area: string; startDate: string; endDate: string },
+): Promise<{ clientRef: string; eventRef: string }> {
+  const client = await request.post(`${API_BASE_URL}/api/clients`, {
+    data: { clientType: 'COMPANY', company: `${name} Agency` },
+  })
+  if (!client.ok()) throw new Error(`Client creation failed: ${client.status()} ${await client.text()}`)
+  const clientRef = ((await client.json()) as { ref: string }).ref
+  const event = await request.post(`${API_BASE_URL}/api/client-events`, { data: { clientRef, name, places: [place] } })
+  if (!event.ok()) throw new Error(`Event creation failed: ${event.status()} ${await event.text()}`)
+  return { clientRef, eventRef: ((await event.json()) as { ref: string }).ref }
+}
+
+/** A booking of that event at 100 € net, on `day` (yyyy-MM-dd) in Nice. */
+export async function createEventBooking(
+  request: APIRequestContext,
+  { clientRef, eventRef, day }: { clientRef: string; eventRef: string; day: string },
+): Promise<string> {
+  const created = await request.post(`${API_BASE_URL}/api/trips`, {
+    data: {
+      clientRef,
+      eventRef,
+      countryCode: 'FR',
+      area: 'Nice',
+      pickupAt: `${day}T10:00:00.000Z`,
+      pickupTimezone: 'Europe/Paris',
+      pickupLocation: 'Place Masséna',
+      dropoffLocation: 'Hotel Negresco',
+      service: 'TSF',
+      passengerName: 'E2E Event Passenger',
+      pocPhone: '+33612345678',
+      paxCount: 1,
+      vehicleType: 'Business',
+      priceEur: 100,
+    },
+  })
+  if (!created.ok()) throw new Error(`Trip creation failed: ${created.status()} ${await created.text()}`)
+  return ((await created.json()) as { ref: string }).ref
 }

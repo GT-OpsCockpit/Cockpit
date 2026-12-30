@@ -12,5 +12,4 @@ export type ClientsControllerListType = typeof ClientsControllerListType[keyof t
 export const ClientsControllerListType = {
   INDIVIDUAL: 'INDIVIDUAL',
   COMPANY: 'COMPANY',
-  EVENT: 'EVENT',
 } as const;

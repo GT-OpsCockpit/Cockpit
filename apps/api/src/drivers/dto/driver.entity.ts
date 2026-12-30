@@ -1,5 +1,5 @@
 import { DriverUnavailKind } from '../../../generated/prisma/enums';
-import { ClientBaseEntity } from '../../clients/dto/client.entity';
+import { LinkedEventPlaceEntity } from '../../client-events/dto/client-event.entity';
 import { FleetVehicleBaseEntity } from '../../fleet/dto/fleet-vehicle.entity';
 import { PartnerBaseEntity } from '../../partners/dto/partner.entity';
 
@@ -29,7 +29,7 @@ export class DriverBaseEntity {
   eventsOnly: boolean;
   eventCountry: string | null;
   eventArea: string | null;
-  eventClientId: string | null;
+  eventPlaceId: string | null;
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -38,17 +38,17 @@ export class DriverBaseEntity {
 /** A Driver record, plus the derived display `name` driverDisplayName() adds on every read. */
 export class DriverEntity extends DriverBaseEntity {
   name: string;
-  // The linked Event Client (eventsOnly=true only) — lets the edit form seed
+  // The linked event place (eventsOnly=true only) — lets the edit form seed
   // its Event picker by ref/name without a second lookup, same purpose as
   // TripEntity nesting client/driver/partner instead of just their refs.
-  eventClient: ClientBaseEntity | null;
+  eventPlace: LinkedEventPlaceEntity | null;
   // Lets the drivers table show current unavailability at a glance without a
-  // per-row follow-up request — same include as eventClient above.
+  // per-row follow-up request — same include as eventPlace above.
   unavailability: DriverUnavailabilityEntity | null;
   // The External vehicle reserved for this partner chauffeur, if any (see
   // FleetVehicle.driverId) — lets the Partners table render the "unlink"
   // padlock (legacy common.js:3538 linkedVehicleLine/unlinkVehicleFromDriver)
-  // without a second lookup, same purpose as eventClient above.
+  // without a second lookup, same purpose as eventPlace above.
   fleetReserved: FleetVehicleBaseEntity | null;
   // The real Partner this driver is attached to (partnerId), if any — see
   // DRIVER_INCLUDE's comment in drivers.service.ts.
