@@ -5,6 +5,7 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { CancelNoticeEntity } from './cancelNoticeEntity';
 import type { TripEntity } from './tripEntity';
 import type { VipCancellationEntity } from './vipCancellationEntity';
 
@@ -25,4 +26,11 @@ export interface UpdateTripResponseEntity {
      * @nullable
      */
   vipCancellation?: VipCancellationEntity | null;
+  /**
+     * Whoever this save took the booking away from.
+     * @nullable
+     */
+  cancelNotice?: CancelNoticeEntity | null;
+  /** An own driver had been sent this job, and it has changed (or changed hands): it is to be sent again. */
+  driverSendRequired?: boolean;
 }

@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { usePermission } from '@/features/auth/use-permission'
 import { PermissionWarning } from '@/components/permission-warning'
 import { CANCELLATION_FEE_LABELS, clientAccountLabel, tripDriverName } from './trip-display'
+import { CancelNoticeDialog, type CancelNoticeTarget } from './cancel-notice-dialog'
 import { Itinerary } from './itinerary'
 import { PickupTime } from './pickup-time'
 
@@ -57,6 +58,7 @@ export function BookingCancelDialog({
   const [fee, setFee] = useState<CancelAssignmentDtoCancellationFee>(CancelAssignmentDtoCancellationFee.FREE)
   const [feeLoadedFor, setFeeLoadedFor] = useState<string | null>(null)
   const [adminPassword, setAdminPassword] = useState('')
+  const [cancelNotice, setCancelNotice] = useState<CancelNoticeTarget | null>(null)
   const cancelAssignment = useTripsControllerCancelAssignment()
 
   // UX-layer mirror of the server-side gate (TripsController.cancelAssignment,
@@ -99,6 +101,7 @@ export function BookingCancelDialog({
           partnerNote,
       )
       if (result.notifyWarning) toast.warning(result.notifyWarning)
+      if (result.cancelNotice) setCancelNotice({ title: `Booking ${trip.ref} cancelled`, notice: result.cancelNotice })
       void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
       close(false)
     } catch (error) {
@@ -110,77 +113,80 @@ export function BookingCancelDialog({
   const completed = !!trip && isTripCompleted(trip)
 
   return (
-    <Dialog open={!!trip} onOpenChange={close}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Cancel booking{trip ? ` — ${trip.ref}` : ''}</DialogTitle>
-        </DialogHeader>
-        {trip && (
-          <div className="grid gap-4">
-            {!canCancel && <PermissionWarning>Cancelling a booking requires the Admin role.</PermissionWarning>}
-            <div className="text-muted-foreground grid gap-1 text-sm">
-              <div>
-                {account?.primary}
-                {account?.secondary && <span> ({account.secondary})</span>} — {trip.passengerName}
+    <>
+      <Dialog open={!!trip} onOpenChange={close}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel booking{trip ? ` — ${trip.ref}` : ''}</DialogTitle>
+          </DialogHeader>
+          {trip && (
+            <div className="grid gap-4">
+              {!canCancel && <PermissionWarning>Cancelling a booking requires the Admin role.</PermissionWarning>}
+              <div className="text-muted-foreground grid gap-1 text-sm">
+                <div>
+                  {account?.primary}
+                  {account?.secondary && <span> ({account.secondary})</span>} — {trip.passengerName}
+                </div>
+                <div>
+                  <PickupTime trip={trip} />
+                </div>
+                <div>
+                  <Itinerary trip={trip} />
+                </div>
+                <div>Driver: {tripDriverName(trip) ?? '—'}</div>
               </div>
-              <div>
-                <PickupTime trip={trip} />
-              </div>
-              <div>
-                <Itinerary trip={trip} />
-              </div>
-              <div>Driver: {tripDriverName(trip) ?? '—'}</div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="cancellation-fee">Cancellation fee</Label>
-              <Select
-                value={fee}
-                onValueChange={(v) => setFee(v as CancelAssignmentDtoCancellationFee)}
-                disabled={!canCancel}
-              >
-                <SelectTrigger id="cancellation-fee">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FEE_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {completed && (
               <div className="grid gap-2">
-                <Label htmlFor="cancel-admin-password">
-                  Admin code (your login password) — required to cancel a completed trip
-                </Label>
-                <Input
-                  id="cancel-admin-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                />
+                <Label htmlFor="cancellation-fee">Cancellation fee</Label>
+                <Select
+                  value={fee}
+                  onValueChange={(v) => setFee(v as CancelAssignmentDtoCancellationFee)}
+                  disabled={!canCancel}
+                >
+                  <SelectTrigger id="cancellation-fee">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FEE_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-            )}
-          </div>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => close(false)}>
-            Close
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={cancelAssignment.isPending || !canCancel || (completed && !adminPassword)}
-            onClick={() => void confirm()}
-          >
-            {cancelAssignment.isPending && <Spinner />}
-            Cancel booking
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              {completed && (
+                <div className="grid gap-2">
+                  <Label htmlFor="cancel-admin-password">
+                    Admin code (your login password) — required to cancel a completed trip
+                  </Label>
+                  <Input
+                    id="cancel-admin-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => close(false)}>
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={cancelAssignment.isPending || !canCancel || (completed && !adminPassword)}
+              onClick={() => void confirm()}
+            >
+              {cancelAssignment.isPending && <Spinner />}
+              Cancel booking
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <CancelNoticeDialog target={cancelNotice} onClose={() => setCancelNotice(null)} />
+    </>
   )
 }

@@ -52,7 +52,7 @@ export class PartnerMailerService implements OnModuleInit {
   ): Promise<void> {
     if (!this.transporter) {
       throw new ServiceUnavailableException(
-        'Email sending is not configured on this server (missing SMTP_HOST) — the partner was not notified.',
+        'Email sending is not configured on this server (missing SMTP_HOST) — nothing was sent.',
       );
     }
     const bcc = this.config.get('PARTNER_MAILER_BCC', { infer: true });

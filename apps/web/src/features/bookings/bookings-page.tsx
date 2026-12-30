@@ -9,7 +9,7 @@ import { BookingAssignDialog } from './booking-assign-dialog'
 import { BookingEditDialog } from './booking-edit-dialog'
 import { BookingFiltersBar } from './booking-filters-bar'
 import { BookingsTable } from './bookings-table'
-import { DispatchConfirmDialog } from './dispatch-confirm-dialog'
+import { DispatchDialog } from './send-booking-dialog'
 import { NameboardUploadDialog } from './nameboard-upload-dialog'
 import { useTripEvents } from './use-trip-events'
 import { isLocalTrip } from '@cockpit/shared'
@@ -104,7 +104,7 @@ export function BookingsPage() {
       </div>
 
       <BookingCreateDialog open={createOpen} onOpenChange={setCreateOpen} draftKey="newBookingDraft" />
-      <DispatchConfirmDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
+      <DispatchDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
       <BookingEditDialog trip={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
       <BookingAssignDialog trip={assignTarget} onOpenChange={(open) => !open && setAssignTarget(null)} />
       <BookingCancelDialog trip={cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)} />

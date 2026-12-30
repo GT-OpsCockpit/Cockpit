@@ -84,8 +84,12 @@ test.describe('Farm-out sub-contractor', () => {
     await expect(assignedRow.getByRole('button', { name: 'Send ?', exact: true })).toBeVisible()
 
     await assignedRow.getByTitle('Dispatch to the driver').click()
-    await page.getByRole('alertdialog', { name: 'Dispatch to the driver?' }).getByRole('button', { name: 'Yes' }).click()
-    await expect(page.getByText(`Trip ${assignedTrip.ref} dispatched to the driver.`).first()).toBeVisible()
+    // The partner's email opens for review; this server has no SMTP, so it is marked Sent through the API.
+    const review = page.getByRole('dialog', { name: 'Notify partner' })
+    await expect(review.getByLabel('Subject')).toHaveValue(`NEW BOOKING - ${assignedTrip.ref}`)
+    await review.getByRole('button', { name: 'Discard' }).click()
+    await expect(assignedRow.getByRole('button', { name: 'Send ?', exact: true })).toBeVisible()
+    expect((await request.post(`${API_BASE_URL}/api/trips/${assignedTrip.ref}/dispatch-driver`)).ok()).toBe(true)
 
     await expect(assignedRow.getByRole('button', { name: 'Sent', exact: true })).toBeVisible()
     await markConfirmed(assignedRow, assignedTrip.ref)

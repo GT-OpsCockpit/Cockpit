@@ -5,13 +5,19 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { WhatsappTargetEntity } from './whatsappTargetEntity';
 
 export interface SubcontractEmailEntity {
   /**
-     * The partner's email on file, or null when there is none and no draft can be written.
+     * The recipient's email on file, or null when there is none and no draft can be written.
      * @nullable
      */
   to: string | null;
   subject: string;
   body: string;
+  /**
+     * Null without a mobile number, or while the server sends WhatsApp itself.
+     * @nullable
+     */
+  whatsapp: WhatsappTargetEntity | null;
 }

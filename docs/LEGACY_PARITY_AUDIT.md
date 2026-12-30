@@ -142,6 +142,7 @@
 |---|------|-------|
 | 6.5.1 | 🔴 **B2 — corrigé** | `buildTripMessageContext` extrait la date/heure via `toISOString()` (UTC) alors que `pickupAt` est un **instant réel** (le front convertit wall-clock + timezone du PU → UTC dans `toPickupAt`). Tous les templates qui affichent l'heure (`updated`, `accepted`, `driverDispatch`) annoncent donc **l'heure UTC** en la libellant « (local time) ». Le legacy envoyait la vraie heure locale. |
 | 6.5.2 | ✅ | Les 7 templates sont repris **verbatim**, anglais uniquement, envoyés au POC (sauf `driverDispatch` → chauffeur/partenaire). |
+| 6.5.3 | 🟢 **voulu** (2026-12-30) | WhatsApp automatique coupé : l'envoi, la mise à jour et l'annulation partent par email depuis le serveur, et le WhatsApp du dispatcher s'ouvre avec le message prêt, **sans le tarif partenaire**. Un chauffeur interne qui perd une course déjà envoyée est prévenu. Voir `docs/feature-requests/email-and-whatsapp.md`. |
 
 ### 6.6 Assignation & endpoints nouveaux
 

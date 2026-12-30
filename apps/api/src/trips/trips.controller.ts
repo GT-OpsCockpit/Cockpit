@@ -52,6 +52,10 @@ import {
   SubcontractEmailEntity,
   SubcontractEmailSentEntity,
 } from './dto/subcontract-email.entity';
+import {
+  DispatchDriverDto,
+  DispatchDriverQueryDto,
+} from './dto/dispatch-driver.dto';
 import { SendSubcontractEmailDto } from './dto/send-subcontract-email.dto';
 import { SendVipCancellationDto } from './dto/send-vip-cancellation.dto';
 import { SendVipEmailDto } from './dto/send-vip-email.dto';
@@ -90,7 +94,7 @@ export class TripsController {
 
   // Lightweight counterpart to update() (PUT) above — the Planning Gantt's
   // drag&drop patches only driverRef/fleetRegNbr, not the whole booking form.
-  // A pre-filled mailto: draft, not a send — see TripsService.subcontractEmail.
+  // The draft to review, not a send — see TripsService.subcontractEmail.
   @Get(':ref/subcontract-email')
   subcontractEmail(
     @Param('ref') ref: string,
@@ -195,9 +199,21 @@ export class TripsController {
     return this.tripsService.trail(ref);
   }
 
+  // The own driver's counterpart of subcontract-email: review, then send.
+  @Get(':ref/dispatch-driver')
+  driverEmail(
+    @Param('ref') ref: string,
+    @Query() query: DispatchDriverQueryDto,
+  ): Promise<SubcontractEmailEntity> {
+    return this.tripsService.driverEmail(ref, query.kind);
+  }
+
   @Post(':ref/dispatch-driver')
-  dispatchDriver(@Param('ref') ref: string): Promise<TripEntity> {
-    return this.tripsService.dispatchDriver(ref);
+  dispatchDriver(
+    @Param('ref') ref: string,
+    @Body() dto: DispatchDriverDto,
+  ): Promise<TripEntity> {
+    return this.tripsService.dispatchDriver(ref, dto);
   }
 
   // File upload (multipart) endpoint — not a good REST-codegen candidate

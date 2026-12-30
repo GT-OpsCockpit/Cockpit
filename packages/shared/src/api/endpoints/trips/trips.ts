@@ -32,6 +32,7 @@ import type {
   CompleteSubcontractDto,
   CreateTripDto,
   CreatedTripEntity,
+  DispatchDriverDto,
   NotifyStepDto,
   PositionEntity,
   PublicTripActionResponseEntity,
@@ -43,6 +44,7 @@ import type {
   TripActionResponseEntity,
   TripEntity,
   TripFilterValuesEntity,
+  TripsControllerDriverEmailParams,
   TripsControllerFilterValuesParams,
   TripsControllerListParams,
   TripsControllerSubcontractEmailParams,
@@ -1362,6 +1364,115 @@ export function useTripsControllerPositions<TData = Awaited<ReturnType<typeof tr
 
 
 
+export const getTripsControllerDriverEmailUrl = (ref: string,
+    params: TripsControllerDriverEmailParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/trips/${ref}/dispatch-driver?${stringifiedParams}` : `/api/trips/${ref}/dispatch-driver`
+}
+
+export const tripsControllerDriverEmail = async (ref: string,
+    params: TripsControllerDriverEmailParams, options?: Parameters<typeof fetcher>[1]): Promise<SubcontractEmailEntity> => {
+
+  return fetcher<SubcontractEmailEntity>(getTripsControllerDriverEmailUrl(ref,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTripsControllerDriverEmailQueryKey = (ref: string,
+    params?: TripsControllerDriverEmailParams,) => {
+    return [
+    `/api/trips/${ref}/dispatch-driver`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTripsControllerDriverEmailQueryOptions = <TData = Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError = unknown>(ref: string,
+    params: TripsControllerDriverEmailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTripsControllerDriverEmailQueryKey(ref,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tripsControllerDriverEmail>>> = ({ signal }) => tripsControllerDriverEmail(ref,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TripsControllerDriverEmailQueryResult = NonNullable<Awaited<ReturnType<typeof tripsControllerDriverEmail>>>
+export type TripsControllerDriverEmailQueryError = unknown
+
+
+export function useTripsControllerDriverEmail<TData = Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError = unknown>(
+ ref: string,
+    params: TripsControllerDriverEmailParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerDriverEmail>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerDriverEmail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerDriverEmail<TData = Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError = unknown>(
+ ref: string,
+    params: TripsControllerDriverEmailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerDriverEmail>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerDriverEmail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTripsControllerDriverEmail<TData = Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError = unknown>(
+ ref: string,
+    params: TripsControllerDriverEmailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTripsControllerDriverEmail<TData = Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError = unknown>(
+ ref: string,
+    params: TripsControllerDriverEmailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerDriverEmail>>, TError, TData>>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTripsControllerDriverEmailQueryOptions(ref,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export const getTripsControllerDispatchDriverUrl = (ref: string,) => {
 
 
@@ -1370,14 +1481,21 @@ export const getTripsControllerDispatchDriverUrl = (ref: string,) => {
   return `/api/trips/${ref}/dispatch-driver`
 }
 
-export const tripsControllerDispatchDriver = async (ref: string, options?: Parameters<typeof fetcher>[1]): Promise<TripEntity> => {
+export const tripsControllerDispatchDriver = async (ref: string,
+    dispatchDriverDto: DispatchDriverDto, options?: Parameters<typeof fetcher>[1]): Promise<TripEntity> => {
 
-  return fetcher<TripEntity>(getTripsControllerDispatchDriverUrl(ref),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return fetcher<TripEntity>(getTripsControllerDispatchDriverUrl(ref),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dispatchDriverDto)
   }
 );}
 
@@ -1400,9 +1518,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof tripsControllerDispatchDriver>>, TripsControllerDispatchDriverMutationVariables> = (props) => {
-          const {ref} = props ?? {};
+          const {ref,data} = props ?? {};
 
-          return  tripsControllerDispatchDriver(ref,requestOptions)
+          return  tripsControllerDispatchDriver(ref,data,requestOptions)
         }
 
 
@@ -1413,9 +1531,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type TripsControllerDispatchDriverMutationResult = NonNullable<Awaited<ReturnType<typeof tripsControllerDispatchDriver>>>
-
+    export type TripsControllerDispatchDriverMutationBody = DispatchDriverDto
     export type TripsControllerDispatchDriverMutationError = unknown
-    export type TripsControllerDispatchDriverMutationVariables = {ref: string}
+    export type TripsControllerDispatchDriverMutationVariables = {ref: string;data: DispatchDriverDto}
 
     export const useTripsControllerDispatchDriver = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tripsControllerDispatchDriver>>, TError,TripsControllerDispatchDriverMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}

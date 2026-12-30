@@ -21,11 +21,13 @@ import { validatedExtras } from './trip-extras'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
 import { VipCancellationDialog, type VipCancellationTarget } from './vip-cancellation-dialog'
 import { VipEmailDialog } from './vip-email-dialog'
-import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
+import { CancelNoticeDialog, lostJob, type CancelNoticeTarget } from './cancel-notice-dialog'
+import { SendBookingDialog, type SendBookingTarget } from './send-booking-dialog'
 
 /** What the save needs to know about the booking as it was *before* it — see submit(). */
 interface SavedEdit {
   response: UpdateTripResponseEntity
+  outgoingDriverRef?: string
   outgoingPartnerRef?: string
   outgoingDirectPartnerRef?: string
   wasFarmedOut: boolean
@@ -40,10 +42,10 @@ export function BookingEditDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const updateTrip = useTripsControllerUpdate()
-  // Outlives the edit dialog closing (RecordFormDialog's `open` toggles off
-  // right after a successful save) — see SubcontractEmailDialog's doc
-  // comment on why this can no longer be a fire-and-forget mailto: draft.
-  const [emailTarget, setEmailTarget] = useState<SubcontractEmailTarget | null>(null)
+  // Both outlive the edit dialog closing (RecordFormDialog's `open` toggles off
+  // right after a successful save).
+  const [emailTarget, setEmailTarget] = useState<SendBookingTarget | null>(null)
+  const [cancelNotice, setCancelNotice] = useState<CancelNoticeTarget | null>(null)
   const [vipCancellation, setVipCancellation] = useState<VipCancellationTarget | null>(null)
   // The request to the VIP Meet & Greet company this save booked.
   const [vipRequestRef, setVipRequestRef] = useState<string | null>(null)
@@ -71,6 +73,7 @@ export function BookingEditDialog({
       // Captured BEFORE the save, because the cancellation notice goes to the
       // partner the booking is being taken away from — by the time the PUT
       // returns, partnerRef no longer names them (common.js:2686).
+      const outgoingDriverRef = trip!.driver?.ref
       const outgoingPartnerRef = trip!.partner?.ref
       const outgoingDirectPartnerRef = trip!.directPartner?.ref
       const wasFarmedOut = trip!.subContractor
@@ -79,7 +82,7 @@ export function BookingEditDialog({
         ref: trip!.ref,
         data: toUpdateTripDto(values, { notifyDriver: hadDriver, adminPassword }),
       })
-      return { response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut, outgoingVipProviderId }
+      return { response, outgoingDriverRef, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut, outgoingVipProviderId }
     },
     success: () => `Trip ${trip?.ref} updated.`,
     error: 'Error updating booking.',
@@ -88,7 +91,7 @@ export function BookingEditDialog({
       setAdminPassword('')
       onOpenChange(false)
     },
-    onSuccess: async ({ response, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut, outgoingVipProviderId }, values) => {
+    onSuccess: async ({ response, outgoingDriverRef, outgoingPartnerRef, outgoingDirectPartnerRef, wasFarmedOut, outgoingVipProviderId }, values) => {
       if (response.notifyWarning) toast.warning(response.notifyWarning)
       // The Meet & Greet was taken off the company that had been asked for it.
       if (response.vipCancellation) setVipCancellation({ ref: response.trip.ref, draft: response.vipCancellation })
@@ -103,19 +106,22 @@ export function BookingEditDialog({
         !!values.directPartnerRef && values.directPartnerRef !== outgoingDirectPartnerRef
       const partnerDriverChanged =
         !values.subContractorNoDriver && !!values.partnerRef && values.partnerRef !== outgoingPartnerRef
-      // The server has already emailed whoever lost the job — an automatic notice, so there
-      // is nothing left to review (a Discard here would only pretend to stop it).
+      // The server has already emailed whoever lost the job: only their WhatsApp is left to offer.
+      setCancelNotice(lostJob(trip!.ref, response.cancelNotice))
       const partnerLost =
         (!!outgoingPartnerRef && (!values.subContractor || values.subContractorNoDriver || partnerDriverChanged)) ||
         (!!outgoingDirectPartnerRef && (!values.subContractor || !values.subContractorNoDriver || directPartnerChanged))
-      if (partnerLost && !response.notifyWarning) toast.info('The previous partner was notified of the cancellation by email.')
+      if (partnerLost && !response.notifyWarning && !response.cancelNotice) toast.info('The previous partner was notified of the cancellation by email.')
       if (values.subContractor && (!wasFarmedOut || directPartnerChanged || partnerDriverChanged)) {
-        setEmailTarget({ ref: trip!.ref, kind: 'assigned' })
+        setEmailTarget({ ref: response.trip.ref, to: 'partner', kind: 'assigned' })
       } else if (response.subcontractUpdateRequired) {
         // Same partner, but the job they were sent has changed: the status went
         // back to Sent and they get the updated recap, with fresh Confirm/Decline
         // buttons (the old email's links no longer work).
-        setEmailTarget({ ref: trip!.ref, kind: 'updated' })
+        setEmailTarget({ ref: response.trip.ref, to: 'partner', kind: 'updated' })
+      } else if (response.driverSendRequired) {
+        const sameDriver = response.trip.driver?.ref === outgoingDriverRef
+        setEmailTarget({ ref: response.trip.ref, to: 'driver', kind: sameDriver ? 'updated' : 'assigned' })
       }
     },
     disabled: !trip || pastLockout,
@@ -203,10 +209,14 @@ export function BookingEditDialog({
           }
         }}
       />
-      {/* One review at a time: the former VIP company, the new one, then the partner. */}
+      {/* One window at a time: the former VIP company, the new one, who lost the job, then who has it. */}
       <VipCancellationDialog target={vipCancellation} onClose={() => setVipCancellation(null)} />
       <VipEmailDialog tripRef={vipCancellation ? null : vipRequestRef} onOpenChange={(open) => !open && setVipRequestRef(null)} />
-      <SubcontractEmailDialog target={vipCancellation || vipRequestRef ? null : emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
+      <CancelNoticeDialog target={vipCancellation || vipRequestRef ? null : cancelNotice} onClose={() => setCancelNotice(null)} />
+      <SendBookingDialog
+        target={vipCancellation || vipRequestRef || cancelNotice ? null : emailTarget}
+        onOpenChange={(open) => !open && setEmailTarget(null)}
+      />
     </>
   )
 }

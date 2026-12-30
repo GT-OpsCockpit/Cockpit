@@ -10,7 +10,6 @@ import {
   usePartnersControllerList,
   useTripsControllerAssign,
   useTripsControllerUpdate,
-  useTripsControllerDispatchDriver,
 } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
@@ -22,8 +21,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SearchCombobox } from '@/components/search-combobox'
 import { toUpdateTripDto, tripToFormValues } from './trip-form-mapping'
-import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
-import { toastDispatched, useWhatsappEnabled } from './whatsapp-off'
+import { CancelNoticeDialog, lostJob, type CancelNoticeTarget } from './cancel-notice-dialog'
+import { SendBookingDialog, type SendBookingTarget } from './send-booking-dialog'
 
 const PICKER_LIMIT = 20
 const PICKER_DEBOUNCE_MS = 300
@@ -42,8 +41,9 @@ export function BookingAssignDialog({
   trip: TripEntity | null
   onOpenChange: (open: boolean) => void
 }) {
-  // The partner email review outlives the popup closing (it opens right after the save).
-  const [emailTarget, setEmailTarget] = useState<SubcontractEmailTarget | null>(null)
+  // Both outlive the popup closing (they open right after the save).
+  const [emailTarget, setEmailTarget] = useState<SendBookingTarget | null>(null)
+  const [cancelNotice, setCancelNotice] = useState<CancelNoticeTarget | null>(null)
   // Farm-out (or already sub-contracted) bookings are handed to a partner, not to an own driver.
   const toPartner = !!trip && (!isLocalTrip(trip) || trip.subContractor)
   return (
@@ -58,15 +58,31 @@ export function BookingAssignDialog({
                 trip={trip}
                 onClose={() => onOpenChange(false)}
                 onEmail={setEmailTarget}
+                onLost={setCancelNotice}
               />
             ) : (
-              <AssignForm key={trip.ref} trip={trip} onClose={() => onOpenChange(false)} />
+              <AssignForm
+                key={trip.ref}
+                trip={trip}
+                onClose={() => onOpenChange(false)}
+                onEmail={setEmailTarget}
+                onLost={setCancelNotice}
+              />
             ))}
         </DialogContent>
       </Dialog>
-      <SubcontractEmailDialog target={emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
+      <CancelNoticeDialog target={cancelNotice} onClose={() => setCancelNotice(null)} />
+      <SendBookingDialog target={cancelNotice ? null : emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
     </>
   )
+}
+
+interface AssignFormProps {
+  trip: TripEntity
+  onClose: () => void
+  onEmail: (target: SendBookingTarget) => void
+  /** Whoever had the job until this save. */
+  onLost: (target: CancelNoticeTarget | null) => void
 }
 
 type PartnerKind = 'driver' | 'company'
@@ -77,15 +93,7 @@ type PartnerKind = 'driver' | 'company'
  * has a vehicle linked in the fleet, the vehicle. Saves through the full update
  * (the only route that handles partners), then opens the partner email for review.
  */
-function PartnerAssignForm({
-  trip,
-  onClose,
-  onEmail,
-}: {
-  trip: TripEntity
-  onClose: () => void
-  onEmail: (target: SubcontractEmailTarget) => void
-}) {
+function PartnerAssignForm({ trip, onClose, onEmail, onLost }: AssignFormProps) {
   const [kind, setKind] = useState<PartnerKind>(trip.directPartner ? 'company' : 'driver')
   const [partnerRef, setPartnerRef] = useState(trip.partner?.ref ?? '')
   const [directPartnerRef, setDirectPartnerRef] = useState(trip.directPartner?.ref ?? '')
@@ -146,13 +154,14 @@ function PartnerAssignForm({
         data: toUpdateTripDto(values, { notifyDriver: !!trip.driver }),
       })
       if (response.notifyWarning) toast.warning(response.notifyWarning)
+      onLost(lostJob(trip.ref, response.cancelNotice))
       void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
       toast.success(`Booking ${trip.ref} updated.`)
       onClose()
       const changedPartner =
         kind === 'company' ? directPartnerRef !== outgoingDirectPartnerRef : partnerRef !== outgoingPartnerRef
-      if (!wasFarmedOut || changedPartner) onEmail({ ref: trip.ref, kind: 'assigned' })
-      else if (response.subcontractUpdateRequired) onEmail({ ref: trip.ref, kind: 'updated' })
+      if (!wasFarmedOut || changedPartner) onEmail({ ref: trip.ref, to: 'partner', kind: 'assigned' })
+      else if (response.subcontractUpdateRequired) onEmail({ ref: trip.ref, to: 'partner', kind: 'updated' })
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error updating the assignment.'))
     }
@@ -252,7 +261,7 @@ function PartnerAssignForm({
   )
 }
 
-function AssignForm({ trip, onClose }: { trip: TripEntity; onClose: () => void }) {
+function AssignForm({ trip, onClose, onEmail, onLost }: AssignFormProps) {
   const [driverRef, setDriverRef] = useState(trip.driver?.ref ?? '')
   const [regNbr, setRegNbr] = useState(trip.fleetVehicle?.regNbr ?? '')
   const [driverSearch, setDriverSearch] = useState('')
@@ -260,8 +269,6 @@ function AssignForm({ trip, onClose }: { trip: TripEntity; onClose: () => void }
   const { debounced: debouncedDriverSearch, pending: driverPending } = useDebouncedSearch(driverSearch, PICKER_DEBOUNCE_MS)
   const { debounced: debouncedRegNbrSearch, pending: regNbrPending } = useDebouncedSearch(regNbrSearch, PICKER_DEBOUNCE_MS)
   const assign = useTripsControllerAssign()
-  const dispatchDriver = useTripsControllerDispatchDriver()
-  const whatsappEnabled = useWhatsappEnabled()
 
   // Same eligibility the booking form asks the API for (who is free today, which
   // cars fit this category).
@@ -294,7 +301,7 @@ function AssignForm({ trip, onClose }: { trip: TripEntity; onClose: () => void }
   const changed = driverRef !== initialDriver || regNbr !== initialRegNbr
 
   // Confirm saves the assignment; Confirm & Send saves it (when something
-  // changed) and then sends the job to the driver on WhatsApp.
+  // changed) and then opens the message to the driver.
   const submit = async (send: boolean) => {
     try {
       if (changed) {
@@ -306,34 +313,21 @@ function AssignForm({ trip, onClose }: { trip: TripEntity; onClose: () => void }
           },
         })
         if (result.notifyWarning) toast.warning(result.notifyWarning)
+        onLost(lostJob(trip.ref, result.cancelNotice))
       }
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error updating the assignment.'))
       return
     }
     void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
-    if (!send) {
-      toast.success(`Booking ${trip.ref} updated.`)
-      onClose()
-      return
-    }
-    try {
-      await dispatchDriver.mutateAsync({ ref: trip.ref })
-      toastDispatched(
-        trip.ref,
-        whatsappEnabled,
-        `Booking ${trip.ref} updated and sent to the driver.`,
-        `Booking ${trip.ref} updated and marked as sent to the driver.`,
-      )
-      void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
-      onClose()
-    } catch (error) {
-      // The assignment itself went through — only the send failed.
-      toast.error(getApiErrorMessage(error, 'Assignment saved, but sending to the driver failed.'))
-      onClose()
+    toast.success(`Booking ${trip.ref} updated.`)
+    onClose()
+    if (send) {
+      const wasSent = trip.steps.some((s) => s.step === 'TRANSMITTED')
+      onEmail({ ref: trip.ref, to: 'driver', kind: wasSent && driverRef === initialDriver ? 'updated' : 'assigned' })
     }
   }
-  const pending = assign.isPending || dispatchDriver.isPending
+  const pending = assign.isPending
 
   return (
     <>

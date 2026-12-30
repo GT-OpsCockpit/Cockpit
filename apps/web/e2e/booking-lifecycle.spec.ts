@@ -84,7 +84,13 @@ test.describe('Booking lifecycle', () => {
     await expect(createAndDispatch).toBeEnabled()
     await createAndDispatch.click()
 
-    const ref = await createdTripRef(page, form, /^Trip (R-[\w-]+) created and dispatched\.$/)
+    const ref = await createdTripRef(page, form, /^Trip (R-[\w-]+) created \(account .+\)\.$/)
+
+    // --- The message to the driver is reviewed before it leaves. ---
+    const send = page.getByRole('dialog', { name: 'Send to the driver' })
+    await expect(send.getByLabel('Message')).toHaveValue(new RegExp(`booking ${ref} details:[\\s\\S]*/driver/${ref}`))
+    await send.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(send).toBeHidden()
 
     const row = page.getByRole('row').filter({ hasText: ref })
     await expect(row).toBeVisible()

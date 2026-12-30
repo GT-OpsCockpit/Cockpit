@@ -1,4 +1,5 @@
 import { VipCancellationEntity } from './vip-email.entity';
+import { CancelNoticeEntity } from './subcontract-email.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   Service,
@@ -186,6 +187,10 @@ export class UpdateTripResponseEntity {
    * been sent the request: the cancellation to review, then send.
    */
   vipCancellation?: VipCancellationEntity | null;
+  /** Whoever this save took the booking away from. */
+  cancelNotice?: CancelNoticeEntity | null;
+  /** An own driver had been sent this job, and it has changed (or changed hands): it is to be sent again. */
+  driverSendRequired?: boolean;
 }
 
 /** cancelAssignment() either deletes the trip outright (free cancellation) or keeps it with the assignment cleared. */
@@ -195,6 +200,8 @@ export class CancelAssignmentResponseEntity {
   trip?: TripEntity;
   /** Set when the cancellation notice to the partner or VIP Meet & Greet company (email) or the partner's driver (WhatsApp) failed to send — the cancellation itself still went through. */
   notifyWarning?: string | null;
+  /** Whoever had the job. */
+  cancelNotice?: CancelNoticeEntity | null;
 }
 
 /** Shared response shape for advanceStep()/notify() — `skipped` is only present when tracking is off. */
