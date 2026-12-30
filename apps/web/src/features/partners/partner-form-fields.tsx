@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { Car } from 'lucide-react'
 import { useMetaControllerGetMeta } from '@cockpit/shared/api'
@@ -58,6 +59,14 @@ export function PartnerFormFields({
   const fleetMakes = meta.data?.fleetMakes ?? []
   const makeOptions = makesFor(category, categoryModels, fleetMakes)
   const modelOptions = modelsFor(category, make, categoryModels, fleetModelsByMake)
+
+  // The default colour is put in the form, not just shown: the schema requires
+  // one, and picking the option already on screen fires no change to save it.
+  const color = form.watch('vehicleColor')
+  const defaultColor = meta.data?.fleetDefaultColor
+  useEffect(() => {
+    if (individual && !color && defaultColor) form.setValue('vehicleColor', defaultColor)
+  }, [individual, color, defaultColor, form])
 
   // Same cascading Category -> Make -> Model idiom as vehicle-form-fields.tsx
   // (Fleet's own "New vehicle" popup) — each change snaps the next select to
@@ -170,6 +179,7 @@ export function PartnerFormFields({
               <FormControl>
                 <AreaField countryCode={countryCode} value={field.value ?? ''} onChange={field.onChange} />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -315,7 +325,7 @@ export function PartnerFormFields({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Color</FormLabel>
-                <Select value={field.value || meta.data?.fleetDefaultColor || ''} onValueChange={field.onChange}>
+                <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="Color…" />
@@ -332,6 +342,7 @@ export function PartnerFormFields({
                     ))}
                   </SelectContent>
                 </Select>
+                <FormMessage />
               </FormItem>
             )}
           />
