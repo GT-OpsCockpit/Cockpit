@@ -5,6 +5,7 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
+import type { CancelNoticeEntity } from './cancelNoticeEntity';
 import type { TripEntity } from './tripEntity';
 
 export interface CancelAssignmentResponseEntity {
@@ -16,4 +17,9 @@ export interface CancelAssignmentResponseEntity {
      * @nullable
      */
   notifyWarning?: string | null;
+  /**
+     * Whoever had the job.
+     * @nullable
+     */
+  cancelNotice?: CancelNoticeEntity | null;
 }

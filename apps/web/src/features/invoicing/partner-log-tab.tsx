@@ -7,7 +7,7 @@ import { AdvanceStepConfirmDialog } from '../bookings/advance-step-confirm-dialo
 import { BookingCancelDialog } from '../bookings/booking-cancel-dialog'
 import { BookingEditDialog } from '../bookings/booking-edit-dialog'
 import { BookingsTable } from '../bookings/bookings-table'
-import { DispatchConfirmDialog } from '../bookings/dispatch-confirm-dialog'
+import { DispatchDialog } from '../bookings/send-booking-dialog'
 import { NameboardUploadDialog } from '../bookings/nameboard-upload-dialog'
 import { downloadPartnerExcel } from './invoice-excel'
 import { PartnerFiltersBar } from './partner-filters-bar'
@@ -81,7 +81,7 @@ export function PartnerLogTab() {
         />
       </div>
 
-      <DispatchConfirmDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
+      <DispatchDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
       <BookingEditDialog trip={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
       <BookingCancelDialog trip={cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)} />
       <AdvanceStepConfirmDialog trip={advanceTarget} onOpenChange={(open) => !open && setAdvanceTarget(null)} />

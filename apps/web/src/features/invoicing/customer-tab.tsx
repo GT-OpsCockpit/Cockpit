@@ -10,7 +10,7 @@ import { FileSpreadsheet, ReceiptText } from 'lucide-react'
 import { AdvanceStepConfirmDialog } from '../bookings/advance-step-confirm-dialog'
 import { BookingCancelDialog } from '../bookings/booking-cancel-dialog'
 import { BookingEditDialog } from '../bookings/booking-edit-dialog'
-import { DispatchConfirmDialog } from '../bookings/dispatch-confirm-dialog'
+import { DispatchDialog } from '../bookings/send-booking-dialog'
 import { clientDisplayName } from '@cockpit/shared'
 import { CustomerFiltersBar } from './customer-filters-bar'
 import { applyInvoiceFilters, defaultCustomerFilters } from './customer-filters'
@@ -150,7 +150,7 @@ export function CustomerTab() {
       <InvoiceCorrectDialog invoice={correctTarget} onOpenChange={(open) => !open && setCorrectTarget(null)} />
       <BookingEditDialog trip={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
       <BookingCancelDialog trip={cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)} />
-      <DispatchConfirmDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
+      <DispatchDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
       <AdvanceStepConfirmDialog trip={advanceTarget} onOpenChange={(open) => !open && setAdvanceTarget(null)} />
     </div>
   )

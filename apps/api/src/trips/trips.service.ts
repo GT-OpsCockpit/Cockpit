@@ -76,10 +76,13 @@ import {
   SubcontractEmailQueryDto,
 } from './dto/subcontract-email-query.dto';
 import {
+  CancelNoticeEntity,
   SubcontractEmailEntity,
   SubcontractEmailSentEntity,
+  WhatsappTargetEntity,
 } from './dto/subcontract-email.entity';
 import { SendSubcontractEmailDto } from './dto/send-subcontract-email.dto';
+import { DispatchDriverDto } from './dto/dispatch-driver.dto';
 import { compatibleFleetCategories } from '../common/constants/vehicle-compatibility';
 import {
   fleetVehicleEffectivelyActiveFilter,
@@ -107,6 +110,7 @@ import {
   TRIP_STEP_ORDER,
   isBeforeArrival,
   sameExtras,
+  whatsappText,
 } from '@cockpit/shared';
 import {
   buildTripMessageContext,
@@ -201,6 +205,18 @@ const TRIP_INCLUDE = {
 type TripWithRelations = Prisma.TripGetPayload<{
   include: typeof TRIP_INCLUDE;
 }>;
+
+/** What telling someone they lost a job came to: what failed, and the WhatsApp left to send by hand. */
+interface CancelOutcome {
+  warning: string | null;
+  notice: CancelNoticeEntity | null;
+}
+const NOBODY_TOLD: CancelOutcome = { warning: null, notice: null };
+
+/** The job was sent to its driver, and is not over. */
+const isSentAndLive = (steps: { step: TripStepKind }[]) =>
+  steps.some((s) => s.step === TripStepKind.TRANSMITTED) &&
+  !steps.some((s) => s.step === TripStepKind.DROPPED);
 
 const FLEET_VEHICLE_INCLUDE = { category: true } as const;
 
@@ -786,27 +802,19 @@ export class TripsService {
     // automatically. Gaining one (a partner driver or a bare partner company)
     // never emails on its own: the form opens the review-then-send screen and
     // nothing leaves until the dispatcher clicks Send.
-    const partnerWarnings: string[] = [];
-    if (previousPartnerId && previousPartnerId !== finalPartnerIdResolved) {
-      const warning = await this.notifyPartnerDriverCancelled(
-        trip.partner,
-        full,
-      );
-      if (warning) partnerWarnings.push(warning);
-    }
-    if (
-      previousDirectPartnerId &&
-      previousDirectPartnerId !== finalDirectPartnerIdResolved
-    ) {
-      const warning = await this.notifyDirectPartnerCancelled(
-        trip.directPartner,
-        full,
-      );
-      if (warning) partnerWarnings.push(warning);
-    }
-    if (partnerWarnings.length > 0) {
-      const joined = partnerWarnings.join(' ');
-      notifyWarning = notifyWarning ? `${notifyWarning} ${joined}` : joined;
+    const lost =
+      previousPartnerId && previousPartnerId !== finalPartnerIdResolved
+        ? await this.notifyPartnerDriverCancelled(trip.partner, full)
+        : previousDirectPartnerId &&
+            previousDirectPartnerId !== finalDirectPartnerIdResolved
+          ? await this.notifyDirectPartnerCancelled(trip.directPartner, full)
+          : previousDriverId && previousDriverId !== driverId
+            ? await this.notifyOwnDriverCancelled(trip)
+            : NOBODY_TOLD;
+    if (lost.warning) {
+      notifyWarning = notifyWarning
+        ? `${notifyWarning} ${lost.warning}`
+        : lost.warning;
     }
 
     // A booking moved to another customer is no longer the former one's: they
@@ -885,6 +893,12 @@ export class TripsService {
       // told (and confirm again) — the form opens the review-then-send screen.
       subcontractUpdateRequired,
       vipCancellation,
+      cancelNotice: lost.notice,
+      driverSendRequired:
+        statusReset &&
+        !!full.driverId &&
+        !full.subContractor &&
+        isSentAndLive(trip.steps),
     };
   }
 
@@ -1049,6 +1063,15 @@ export class TripsService {
         notifyWarning = `Assignment saved, but the ${pocKind === 'assigned' ? 'assignment' : 'update'} WhatsApp message to the POC failed to send: ${failure}`;
       }
     }
+    const lost =
+      trip.driverId && trip.driverId !== driverId
+        ? await this.notifyOwnDriverCancelled(trip)
+        : NOBODY_TOLD;
+    if (lost.warning) {
+      notifyWarning = notifyWarning
+        ? `${notifyWarning} ${lost.warning}`
+        : lost.warning;
+    }
     // Same as update(): a cancelled booking given a driver again is back on.
     const clientKind = clientEmailAfterEdit(trip, updated);
     if (clientKind) {
@@ -1065,6 +1088,7 @@ export class TripsService {
       trip: await this.findByRefOrThrow(ref),
       notifyWarning,
       subcontractUpdateRequired: false,
+      cancelNotice: lost.notice,
     };
   }
 
@@ -1085,9 +1109,11 @@ export class TripsService {
     // whoever had the job stops expecting it. A partner's own driver gets
     // both channels (they have a WhatsApp number); a bare partner company
     // gets the email only.
-    const partnerWarning =
-      (await this.notifyPartnerDriverCancelled(trip.partner, trip)) ??
-      (await this.notifyDirectPartnerCancelled(trip.directPartner, trip));
+    const lost = trip.partner
+      ? await this.notifyPartnerDriverCancelled(trip.partner, trip)
+      : trip.directPartner
+        ? await this.notifyDirectPartnerCancelled(trip.directPartner, trip)
+        : await this.notifyOwnDriverCancelled(trip);
     // So does the VIP Meet & Greet company, once it was sent the request.
     const vipFailure = await this.notifyVipCancelled(trip);
     // A client who was sent a confirmation is told it is cancelled — before a
@@ -1098,7 +1124,7 @@ export class TripsService {
         : null;
     const notifyWarning =
       [
-        partnerWarning,
+        lost.warning,
         vipFailure && `Booking cancelled, but ${vipFailure}`,
         clientFailure && `Booking cancelled, but ${clientFailure}`,
       ]
@@ -1148,7 +1174,12 @@ export class TripsService {
       ]);
       await this.tripRef.release(trip.ref);
       this.realtime.emitTripChanged(trip.ref);
-      return { ok: true, deleted: true, notifyWarning };
+      return {
+        ok: true,
+        deleted: true,
+        notifyWarning,
+        cancelNotice: lost.notice,
+      };
     }
 
     await this.prisma.$transaction([
@@ -1169,7 +1200,12 @@ export class TripsService {
       }),
     ]);
     this.realtime.emitTripChanged(ref);
-    return { ok: true, trip: await this.findByRefOrThrow(ref), notifyWarning };
+    return {
+      ok: true,
+      trip: await this.findByRefOrThrow(ref),
+      notifyWarning,
+      cancelNotice: lost.notice,
+    };
   }
 
   /**
@@ -1527,15 +1563,63 @@ export class TripsService {
     }
   }
 
-  async dispatchDriver(ref: string): Promise<TripEntity> {
+  /** The own driver's message to review, with their link — see dispatchDriver. */
+  async driverEmail(
+    ref: string,
+    kind: SubcontractEmailKind,
+  ): Promise<SubcontractEmailEntity> {
+    const trip = await this.findByRefOrThrow(ref);
+    if (!trip.driver)
+      throw new BadRequestException('No driver assigned to this trip.');
+    const name = driverDisplayName(trip.driver);
+    const updated = kind === SubcontractEmailKind.UPDATED;
+    const base = this.config
+      .get('PUBLIC_API_URL', { infer: true })
+      .replace(/\/+$/, '');
+    const details = MESSAGES.driverDispatch(
+      buildTripMessageContext(trip),
+      { name },
+      updated,
+    );
+    return {
+      to: trip.driver.email,
+      subject: `${updated ? 'UPDATED' : 'NEW'} BOOKING - ${trip.ref}`,
+      body: `${details}\n\nYour booking: ${base}/driver/${encodeURIComponent(trip.ref)}`,
+      whatsapp: this.whatsappTarget(name, trip.driver.phone),
+    };
+  }
+
+  /** Null without a number, or when the server sends WhatsApp itself. */
+  private whatsappTarget(
+    name: string,
+    phone: string | null,
+    linksText = '',
+  ): WhatsappTargetEntity | null {
+    return phone && !this.notifications.enabled
+      ? { name, phone, linksText }
+      : null;
+  }
+
+  async dispatchDriver(
+    ref: string,
+    dto: DispatchDriverDto = {},
+  ): Promise<TripEntity> {
     const trip = await this.findByRefOrThrow(ref);
     const assignee = trip.driver ?? trip.partner;
     if (!assignee)
       throw new BadRequestException(
         'No driver or partner assigned to this trip.',
       );
-    // WhatsApp off: the trip is still marked as sent, and the dispatcher
-    // gives the driver their link themselves (the screen says so).
+    // What was reviewed goes to an own driver by email first: a failure there
+    // leaves the trip unsent. A partner's goes through sendSubcontractEmail.
+    if (dto.subject && dto.body && trip.driver?.email) {
+      try {
+        await this.partnerMailer.send(trip.driver.email, dto.subject, dto.body);
+      } catch (err) {
+        throw new InternalServerErrorException((err as Error).message);
+      }
+    }
+    // WhatsApp off: the dispatcher's own WhatsApp takes over (driverEmail).
     if (this.notifications.enabled) {
       if (!assignee.phone)
         throw new BadRequestException(
@@ -1569,22 +1653,76 @@ export class TripsService {
    * assignment notice above; there's no driver to WhatsApp here either.
    */
   private async notifyDirectPartnerCancelled(
-    partner: { email: string } | null,
+    partner: {
+      email: string;
+      mobile: string | null;
+      companyName: string | null;
+      contactName: string;
+    } | null,
     trip: TripForSubcontractEmail,
-  ): Promise<string | null> {
-    if (!partner?.email) return null;
+  ): Promise<CancelOutcome> {
+    if (!partner?.email) return NOBODY_TOLD;
     const company = await this.company.get();
     const draft = buildCanceledSubcontractEmail(
       trip,
       partner.email,
       company.name ?? null,
     );
+    let warning: string | null = null;
     try {
       await this.partnerMailer.send(partner.email, draft.subject, draft.body);
-      return null;
     } catch (err) {
-      return `the cancellation email to the partner failed to send: ${(err as Error).message}`;
+      warning = `the cancellation email to the partner failed to send: ${(err as Error).message}`;
     }
+    return {
+      warning,
+      notice: this.cancelNotice(
+        partner.companyName || partner.contactName,
+        warning ? null : partner.email,
+        partner.mobile,
+        whatsappText(draft.subject, draft.body),
+      ),
+    };
+  }
+
+  /** Null when the server sends WhatsApp itself: nothing is left to do by hand. */
+  private cancelNotice(
+    name: string,
+    email: string | null,
+    phone: string | null,
+    text: string,
+  ): CancelNoticeEntity | null {
+    return this.notifications.enabled ? null : { name, email, phone, text };
+  }
+
+  /** An own driver lost a job they had been sent: emailed at once. Nothing to say of one they never got. */
+  private async notifyOwnDriverCancelled(
+    trip: TripWithRelations,
+  ): Promise<CancelOutcome> {
+    const { driver } = trip;
+    if (!driver || !isSentAndLive(trip.steps)) return NOBODY_TOLD;
+    const name = driverDisplayName(driver);
+    const subject = `CANCELED BOOKING - ${trip.ref}`;
+    const body = MESSAGES.driverCancellation(buildTripMessageContext(trip), {
+      name,
+    });
+    let warning: string | null = null;
+    if (driver.email) {
+      try {
+        await this.partnerMailer.send(driver.email, subject, body);
+      } catch (err) {
+        warning = `Change saved, but the cancellation email to the driver failed to send: ${(err as Error).message}`;
+      }
+    }
+    return {
+      warning,
+      notice: this.cancelNotice(
+        name,
+        warning ? null : driver.email,
+        driver.phone,
+        whatsappText(subject, body),
+      ),
+    };
   }
 
   /**
@@ -1599,12 +1737,12 @@ export class TripsService {
       | ({
           phone: string | null;
           email: string | null;
-          partner: { email: string } | null;
+          partner: { email: string; mobile: string | null } | null;
         } & Parameters<typeof driverDisplayName>[0])
       | null,
     trip: TripForSubcontractEmail & TripForMessage,
-  ): Promise<string | null> {
-    if (!driver) return null;
+  ): Promise<CancelOutcome> {
+    if (!driver) return NOBODY_TOLD;
     const warnings: string[] = [];
     if (driver.phone && this.notifications.enabled) {
       try {
@@ -1621,15 +1759,13 @@ export class TripsService {
       }
     }
     const to = driver.partner?.email ?? driver.email;
+    const company = await this.company.get();
+    const draft = buildCanceledSubcontractEmail(trip, to, company.name ?? null);
+    let emailed: string | null = null;
     if (to) {
-      const company = await this.company.get();
-      const draft = buildCanceledSubcontractEmail(
-        trip,
-        to,
-        company.name ?? null,
-      );
       try {
         await this.partnerMailer.send(to, draft.subject, draft.body);
+        emailed = to;
       } catch (err) {
         warnings.push(
           `the cancellation email to the partner failed to send: ${(err as Error).message}`,
@@ -1640,9 +1776,17 @@ export class TripsService {
         'the partner has no email address on file, so no cancellation email was sent',
       );
     }
-    return warnings.length
-      ? `Assignment change saved, but ${warnings.join(' and ')}.`
-      : null;
+    return {
+      warning: warnings.length
+        ? `Assignment change saved, but ${warnings.join(' and ')}.`
+        : null,
+      notice: this.cancelNotice(
+        driverDisplayName(driver),
+        emailed,
+        driver.phone ?? driver.partner?.mobile ?? null,
+        whatsappText(draft.subject, draft.body),
+      ),
+    };
   }
 
   async setNameboard(
@@ -1953,16 +2097,79 @@ export class TripsService {
   ): Promise<SubcontractEmailEntity> {
     const trip = await this.findByRefOrThrow(ref);
     const to = await this.resolvePartnerEmail(trip, query.partnerRef);
+    const recipient = await this.resolvePartnerWhatsapp(trip, query.partnerRef);
+    const whatsapp = this.whatsappTarget(
+      recipient?.name ?? '',
+      recipient?.phone ?? null,
+      this.partnerLinks(trip, query)?.text,
+    );
 
     if (query.kind === SubcontractEmailKind.CANCELLED) {
       const company = await this.company.get();
-      return buildCanceledSubcontractEmail(trip, to, company.name ?? null);
+      return {
+        ...buildCanceledSubcontractEmail(trip, to, company.name ?? null),
+        whatsapp,
+      };
     }
-    return buildSubcontractEmail(
-      trip,
-      to,
-      query.kind === SubcontractEmailKind.UPDATED ? 'updated' : 'assigned',
+    return {
+      ...buildSubcontractEmail(
+        trip,
+        to,
+        query.kind === SubcontractEmailKind.UPDATED ? 'updated' : 'assigned',
+      ),
+      whatsapp,
+    };
+  }
+
+  /**
+   * The mission recap carries two buttons — "Confirm booking" (one click moves
+   * the booking to Confirmed) and "Decline" (marks it Declined and opens a
+   * pre-filled reply in the partner's own mail client) — and the chauffeur's
+   * tracking page. Only on the assignment / updated messages, and only when a
+   * link secret is configured. The first two are signed with the booking's
+   * current details, so they die with the next edit — the update carries fresh
+   * ones.
+   */
+  private partnerLinks(
+    trip: TripWithRelations,
+    { kind, partnerRef }: SubcontractEmailQueryDto,
+  ) {
+    const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
+    const partnerKey = this.partnerKeyFor(trip, partnerRef);
+    if (
+      !secret ||
+      !partnerKey ||
+      kind === SubcontractEmailKind.CANCELLED ||
+      trip.assignmentCancelled
+    ) {
+      return null;
+    }
+    const base = this.config
+      .get('PUBLIC_API_URL', { infer: true })
+      .replace(/\/+$/, '');
+    const token = signPartnerLink(
+      secret,
+      trip.ref,
+      partnerKey,
+      driverFingerprint(trip),
     );
+    const link = (action: 'confirm' | 'decline') =>
+      `${base}/api/partner-links/${encodeURIComponent(trip.ref)}/${action}?t=${token}`;
+    const trackToken = signPartnerLink(
+      secret,
+      trip.ref,
+      `${partnerKey}:track`,
+      '',
+    );
+    const urls = {
+      confirmUrl: link('confirm'),
+      declineUrl: link('decline'),
+      trackUrl: `${base}/api/partner-links/${encodeURIComponent(trip.ref)}/track?t=${trackToken}`,
+    };
+    return {
+      urls,
+      text: `\n\nConfirm this booking: ${urls.confirmUrl}\nDecline this booking: ${urls.declineUrl}\nChauffeur booking status tracking: ${urls.trackUrl}`,
+    };
   }
 
   /**
@@ -1984,60 +2191,21 @@ export class TripsService {
         'No email address on file for this partner — nothing was sent.',
       );
     }
-    // The mission recap carries two buttons — "Confirm booking" (one click
-    // moves the booking to Confirmed) and "Decline" (marks it Declined and
-    // opens a pre-filled reply in the partner's own mail client). Only on the
-    // assignment / updated emails, and only when a link secret is configured.
-    // Both links are signed with the booking's current details, so they die
-    // with the next edit — the update email carries fresh ones.
-    const secret = this.config.get('PARTNER_LINK_SECRET', { infer: true });
-    const partnerKey = this.partnerKeyFor(trip, dto.partnerRef);
-    let html: string | undefined;
-    let linksText = '';
-    let emailText = '';
-    if (
-      secret &&
-      partnerKey &&
-      dto.kind !== SubcontractEmailKind.CANCELLED &&
-      !trip.assignmentCancelled
-    ) {
-      const base = this.config
-        .get('PUBLIC_API_URL', { infer: true })
-        .replace(/\/+$/, '');
-      const token = signPartnerLink(
-        secret,
-        trip.ref,
-        partnerKey,
-        driverFingerprint(trip),
-      );
-      const link = (action: 'confirm' | 'decline') =>
-        `${base}/api/partner-links/${encodeURIComponent(trip.ref)}/${action}?t=${token}`;
-      const trackToken = signPartnerLink(
-        secret,
-        trip.ref,
-        `${partnerKey}:track`,
-        '',
-      );
-      const trackUrl = `${base}/api/partner-links/${encodeURIComponent(trip.ref)}/track?t=${trackToken}`;
-      html = buildPartnerEmailHtml(
-        dto.body,
-        {
-          confirmUrl: link('confirm'),
-          declineUrl: link('decline'),
-          trackUrl,
-        },
-        dto.kind === SubcontractEmailKind.UPDATED
-          ? changedEmailLines(trip.partnerEmailBody, dto.body)
-          : [],
-      );
-      linksText = `\n\nConfirm this booking: ${link('confirm')}\nDecline this booking: ${link('decline')}`;
-      emailText = `${linksText}\nChauffeur booking status tracking: ${trackUrl}`;
-    }
+    const links = this.partnerLinks(trip, dto);
+    const linksText = links?.text ?? '';
     await this.partnerMailer.send(
       to,
       dto.subject,
-      `${dto.body}${emailText || linksText}`,
-      html,
+      `${dto.body}${linksText}`,
+      links
+        ? buildPartnerEmailHtml(
+            dto.body,
+            links.urls,
+            dto.kind === SubcontractEmailKind.UPDATED
+              ? changedEmailLines(trip.partnerEmailBody, dto.body)
+              : [],
+          )
+        : undefined,
     );
     // What this email said, to highlight what differs in the next update.
     if (dto.kind !== SubcontractEmailKind.CANCELLED) {
@@ -2415,11 +2583,12 @@ export class TripsService {
 
   /** The WhatsApp copy of a partner email: who it reached, or why it did not. */
   private async sendPartnerWhatsapp(
-    trip: Parameters<TripsService['resolvePartnerPhone']>[0],
+    trip: Parameters<TripsService['resolvePartnerWhatsapp']>[0],
     dto: SendSubcontractEmailDto,
     linksText: string,
   ): Promise<{ whatsappTo: string | null; whatsappWarning: string | null }> {
-    const phone = await this.resolvePartnerPhone(trip, dto.partnerRef);
+    const phone = (await this.resolvePartnerWhatsapp(trip, dto.partnerRef))
+      ?.phone;
     if (!phone || !this.notifications.enabled)
       return { whatsappTo: null, whatsappWarning: null };
     try {
@@ -2437,32 +2606,33 @@ export class TripsService {
   }
 
   /**
-   * The number a partner is reached on: their driver's own phone, else their
-   * company's mobile, else its landline — the counterpart of resolvePartnerEmail.
+   * Who a partner is reached through on WhatsApp: their driver, on their own
+   * phone else the company's mobile; without a driver, the company's mobile.
+   * Never the landline. The counterpart of resolvePartnerEmail.
    */
-  private async resolvePartnerPhone(
-    trip: {
-      partner: {
-        phone: string | null;
-        partner: { mobile: string | null; phone: string | null } | null;
-      } | null;
-      directPartner: { mobile: string | null; phone: string | null } | null;
-    },
+  private async resolvePartnerWhatsapp(
+    trip: Pick<TripWithRelations, 'partner' | 'directPartner'>,
     partnerRefOverride?: string,
-  ): Promise<string | null> {
+  ): Promise<{ name: string; phone: string | null } | null> {
     const driver = partnerRefOverride
       ? await this.prisma.driver.findUnique({
           where: { ref: partnerRefOverride },
           include: { partner: true },
         })
       : trip.partner;
-    const fromDriver =
-      driver?.phone ?? driver?.partner?.mobile ?? driver?.partner?.phone;
-    if (fromDriver) return fromDriver;
-    if (!partnerRefOverride) {
-      return trip.directPartner?.mobile ?? trip.directPartner?.phone ?? null;
+    if (driver) {
+      return {
+        name: driverDisplayName(driver),
+        phone: driver.phone ?? driver.partner?.mobile ?? null,
+      };
     }
-    return null;
+    const company = partnerRefOverride ? null : trip.directPartner;
+    return (
+      company && {
+        name: company.companyName || company.contactName,
+        phone: company.mobile,
+      }
+    );
   }
 
   /** Who an assignment email is for, as the signed link names them: the partner driver, else the partner company. */

@@ -15,3 +15,4 @@ export * from './business/record-requirements.js';
 export * from './business/sticker.js';
 export * from './business/trip-progress.js';
 export * from './business/driver-tracking.js';
+export * from './business/whatsapp.js';

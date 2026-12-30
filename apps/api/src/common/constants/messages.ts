@@ -97,10 +97,16 @@ export const MESSAGES = {
       '',
       'Thank you for your trust. It was a pleasure to have had the opportunity to transport your guest.',
     ].join('\n'),
-  driverDispatch: (t: TripMessageContext, d: DriverDispatchContext) => {
+  driverDispatch: (
+    t: TripMessageContext,
+    d: DriverDispatchContext,
+    updated = false,
+  ) => {
     const lines = [
       `Dear ${d.name},`,
-      `Please see below booking ${t.ref} details:`,
+      updated
+        ? `Booking ${t.ref} has been updated, please see below the new details:`
+        : `Please see below booking ${t.ref} details:`,
       '',
       `Date: ${t.pickupDate}`,
       `Pickup time: ${t.pickupTime} (local time)`,
@@ -135,10 +141,9 @@ export const MESSAGES = {
     return lines.join('\n');
   },
   /**
-   * A partner's own driver, told a job they were dispatched is off — either
-   * cancelled outright or taken back in-house. Sent automatically alongside
-   * (never instead of) the cancellation email to their company, unlike the
-   * dispatch/update messages above which are the only channel for the POC.
+   * A driver, told a job they were dispatched is off — cancelled outright or
+   * given to someone else. A partner's driver gets it alongside the
+   * cancellation email to their company; an own driver, by email.
    */
   driverCancellation: (t: TripMessageContext, d: DriverDispatchContext) =>
     `Dear ${d.name}, booking ${t.ref} (${t.pickupDate} at ${t.pickupTime}, pickup: ${t.pickupLocation}) has been cancelled. You no longer need to run this job.`,

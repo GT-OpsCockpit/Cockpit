@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 import {
   getTripsControllerListQueryKey,
   useTripsControllerCreate,
-  useTripsControllerDispatchDriver,
 } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
@@ -18,7 +17,7 @@ import { TripFormFields } from './trip-form-fields'
 import { uploadNameboard } from './nameboard-upload-dialog'
 import { tripFormDefaults, tripFormSchema, type TripFormValues } from './trip-form-schema'
 import { dispatchReadiness } from './booking-draft'
-import { SubcontractEmailDialog, type SubcontractEmailTarget } from './subcontract-email-dialog'
+import { SendBookingDialog, type SendBookingTarget } from './send-booking-dialog'
 import { VipEmailDialog } from './vip-email-dialog'
 import { toCreateTripDto } from './trip-form-mapping'
 import { DuplicateReturnDialog, useCreateCopies } from './booking-duplicate-dialog'
@@ -127,9 +126,8 @@ export function BookingCreateDialog({
   }
 
   const createTrip = useTripsControllerCreate()
-  const dispatchDriver = useTripsControllerDispatchDriver()
-  // Outlives afterCreate()'s onOpenChange(false) — see SubcontractEmailDialog.
-  const [emailTarget, setEmailTarget] = useState<SubcontractEmailTarget | null>(null)
+  // Outlives afterCreate()'s onOpenChange(false) — see SendBookingDialog.
+  const [emailTarget, setEmailTarget] = useState<SendBookingTarget | null>(null)
   // The request to the booking's VIP Meet & Greet company, once it is created.
   const [vipEmailRef, setVipEmailRef] = useState<string | null>(null)
 
@@ -145,44 +143,25 @@ export function BookingCreateDialog({
     void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
   }
 
-  const onCreate = form.handleSubmit(async (values) => {
+  const create = async (values: TripFormValues, dispatch: boolean) => {
     try {
-      const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values, { dispatch: false }) })
+      const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values, { dispatch }) })
       await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
       if (trip.notifyWarning) toast.warning(trip.notifyWarning)
-      if (values.subContractor) {
-        setEmailTarget({ ref: trip.ref, kind: 'assigned' })
+      if (values.subContractor || dispatch) {
+        setEmailTarget({ ref: trip.ref, to: values.subContractor ? 'partner' : 'driver', kind: 'assigned' })
       }
       if (values.vipProviderId) setVipEmailRef(trip.ref)
       afterCreate()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error during creation.'))
     }
-  })
+  }
 
-  const onCreateAndDispatch = form.handleSubmit(async (values) => {
-    try {
-      const trip = await createTrip.mutateAsync({ data: toCreateTripDto(values, { dispatch: true }) })
-      await attachNameboard(trip.ref)
-      try {
-        await dispatchDriver.mutateAsync({ ref: trip.ref })
-        toast.success(`Trip ${trip.ref} created and dispatched.`)
-      } catch (dispatchError) {
-        toast.error(`Trip ${trip.ref} created, but dispatch failed: ${getApiErrorMessage(dispatchError, 'unknown error')}`)
-      }
-      if (trip.notifyWarning) toast.warning(trip.notifyWarning)
-      // Independent of whether the WhatsApp dispatch above succeeded — the
-      // email is its own notification channel (common.js:4400).
-      if (values.subContractor) {
-        setEmailTarget({ ref: trip.ref, kind: 'assigned' })
-      }
-      if (values.vipProviderId) setVipEmailRef(trip.ref)
-      afterCreate()
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Error during creation.'))
-    }
-  })
+  const onCreate = form.handleSubmit((values) => create(values, false))
+  // Dispatching opens the message to the driver: the booking is Sent once that is.
+  const onCreateAndDispatch = form.handleSubmit((values) => create(values, true))
 
   // Duplicate / Return: the booking being typed is created, then its copies.
   const { createCopies, pending: copying } = useCreateCopies()
@@ -197,7 +176,7 @@ export function BookingCreateDialog({
       await attachNameboard(trip.ref)
       toast.success(`Trip ${trip.ref} created (account ${trip.client.ref}).`)
       if (trip.notifyWarning) toast.warning(trip.notifyWarning)
-      if (copySource.subContractor) setEmailTarget({ ref: trip.ref, kind: 'assigned' })
+      if (copySource.subContractor) setEmailTarget({ ref: trip.ref, to: 'partner', kind: 'assigned' })
       if (copySource.vipProviderId) setVipEmailRef(trip.ref)
       try {
         const refs = await createCopies(copySource, options)
@@ -212,7 +191,7 @@ export function BookingCreateDialog({
     }
   }
 
-  const submitting = createTrip.isPending || dispatchDriver.isPending
+  const submitting = createTrip.isPending
 
   // Wipes both the live form and the localStorage draft (loadDraft would
   // otherwise bring the just-cleared values right back the next time this
@@ -285,7 +264,7 @@ export function BookingCreateDialog({
       onOpenChange={(open) => !open && setCopySource(null)}
       onConfirm={onCreateWithCopies}
     />
-    <SubcontractEmailDialog target={emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
+    <SendBookingDialog target={emailTarget} onOpenChange={(open) => !open && setEmailTarget(null)} />
     <VipEmailDialog tripRef={vipEmailRef} onOpenChange={(open) => !open && setVipEmailRef(null)} />
     </>
   )

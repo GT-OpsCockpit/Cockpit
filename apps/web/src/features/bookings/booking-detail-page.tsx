@@ -11,7 +11,7 @@ import { AdvanceStepConfirmDialog } from './advance-step-confirm-dialog'
 import { BookingAssignDialog } from './booking-assign-dialog'
 import { BookingCancelDialog } from './booking-cancel-dialog'
 import { BookingEditDialog } from './booking-edit-dialog'
-import { DispatchConfirmDialog } from './dispatch-confirm-dialog'
+import { DispatchDialog } from './send-booking-dialog'
 import { NameboardUploadDialog } from './nameboard-upload-dialog'
 import { StatusBadge } from './status-badge'
 import { TripTrail } from '@/features/live-map/trip-trail'
@@ -65,7 +65,7 @@ export function BookingDetailPage() {
         />
       )}
 
-      <DispatchConfirmDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
+      <DispatchDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
       <BookingEditDialog trip={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
       <BookingAssignDialog trip={assignTarget} onOpenChange={(open) => !open && setAssignTarget(null)} />
       <BookingCancelDialog trip={cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)} />

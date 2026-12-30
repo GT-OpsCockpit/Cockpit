@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { formatHours } from '@cockpit/shared';
+import { formatHours, PARTNER_RATE_LABEL, whatsappBody } from '@cockpit/shared';
 import {
   travelInfo,
   travelInfoText,
@@ -129,7 +129,7 @@ export function buildSubcontractEmail(
       ? `Duration: ${formatHours(trip.hours)}`
       : `Drop-off: ${trip.dropoffLocation || DASH}`,
     `Info: ${trip.instructions || DASH}`,
-    `Partner rate: ${rate ? `${rate.toNumber().toFixed(2)}€ VAT ${trip.partnerRateIncVat === false ? 'Excl.' : 'Incl.'}` : DASH}`,
+    `${PARTNER_RATE_LABEL}: ${rate ? `${rate.toNumber().toFixed(2)}€ VAT ${trip.partnerRateIncVat === false ? 'Excl.' : 'Incl.'}` : DASH}`,
   ];
 
   return {
@@ -185,7 +185,7 @@ export const WHATSAPP_MAX_LENGTH = 1500;
 
 /**
  * The WhatsApp copy of a partner email: its subject, then its message, then the
- * Confirm/Decline links. When it is too long the message is cut, never the
+ * links, without the partner rate (see whatsappBody). When it is too long the message is cut, never the
  * links — they are what the partner acts on.
  */
 export function buildPartnerWhatsapp(
@@ -195,8 +195,9 @@ export function buildPartnerWhatsapp(
   max = WHATSAPP_MAX_LENGTH,
 ): string {
   const room = max - subject.length - linksText.length - 2;
+  const full = whatsappBody(body);
   const message =
-    body.length > room ? `${body.slice(0, Math.max(room - 1, 0))}…` : body;
+    full.length > room ? `${full.slice(0, Math.max(room - 1, 0))}…` : full;
   return `${subject}\n\n${message}${linksText}`;
 }
 

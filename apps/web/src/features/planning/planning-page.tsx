@@ -18,7 +18,7 @@ import { usePermission } from '../auth/use-permission'
 import { AdvanceStepConfirmDialog } from '../bookings/advance-step-confirm-dialog'
 import { BookingCancelDialog } from '../bookings/booking-cancel-dialog'
 import { BookingEditDialog } from '../bookings/booking-edit-dialog'
-import { DispatchConfirmDialog } from '../bookings/dispatch-confirm-dialog'
+import { DispatchDialog } from '../bookings/send-booking-dialog'
 import { NameboardUploadDialog } from '../bookings/nameboard-upload-dialog'
 import { driverLabel } from '@cockpit/shared'
 import { useTripEvents } from '../bookings/use-trip-events'
@@ -33,6 +33,7 @@ import { PlanningTimeline, type TimelineRow } from './planning-timeline'
 import { farmOutRowKey, farmOutRows, isOnFarmOutBoard } from './farm-out-board'
 import { computeTimelineWindow } from './planning-timeline-math'
 import { shortMake } from './vehicle-label'
+import { CancelNoticeDialog, lostJob, type CancelNoticeTarget } from '../bookings/cancel-notice-dialog'
 import { planningListView, planningTimelineView } from '../bookings/trip-views'
 import { FilterCard } from '@/components/filter-card'
 import { PageTitle } from '@/components/layout/page-title'
@@ -57,6 +58,7 @@ export function PlanningPage() {
   const [dispatchTarget, setDispatchTarget] = useState<TripEntity | null>(null)
   const [nameboardTarget, setNameboardTarget] = useState<TripEntity | null>(null)
   const [advanceTarget, setAdvanceTarget] = useState<TripEntity | null>(null)
+  const [cancelNotice, setCancelNotice] = useState<CancelNoticeTarget | null>(null)
   const [driverAvailabilityTarget, setDriverAvailabilityTarget] = useState<DriverEntity | null>(null)
   const [vehicleAvailabilityTarget, setVehicleAvailabilityTarget] = useState<FleetVehicleEntity | null>(null)
 
@@ -90,6 +92,7 @@ export function PlanningPage() {
       // it (see TripsService.assign) — non-blocking, so surface a message
       // that didn't go out rather than letting it pass silently.
       if (result.notifyWarning) toast.warning(result.notifyWarning)
+      setCancelNotice(lostJob(trip.ref, result.cancelNotice))
       void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Error reassigning the booking.'))
@@ -255,7 +258,8 @@ export function PlanningPage() {
       )}
 
       <BookingEditDialog trip={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
-      <DispatchConfirmDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
+      <DispatchDialog trip={dispatchTarget} onOpenChange={(open) => !open && setDispatchTarget(null)} />
+      <CancelNoticeDialog target={cancelNotice} onClose={() => setCancelNotice(null)} />
       <BookingCancelDialog trip={cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)} />
       <NameboardUploadDialog trip={nameboardTarget} onOpenChange={(open) => !open && setNameboardTarget(null)} />
       <AdvanceStepConfirmDialog trip={advanceTarget} onOpenChange={(open) => !open && setAdvanceTarget(null)} />
