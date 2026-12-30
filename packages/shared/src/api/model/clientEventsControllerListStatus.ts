@@ -12,4 +12,5 @@ export type ClientEventsControllerListStatus = typeof ClientEventsControllerList
 export const ClientEventsControllerListStatus = {
   open: 'open',
   'to-validate': 'to-validate',
+  validated: 'validated',
 } as const;

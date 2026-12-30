@@ -103,13 +103,14 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     await expect(toast(page, `Event ${eventRef} created.`)).toBeVisible()
     await expect(page.getByRole('row').filter({ hasText: eventRef })).toContainText('Upcoming')
 
-    // Chosen for the next bookings at once, at its first place; the other one can be picked.
-    await expect(page.getByLabel('Event', { exact: true })).toHaveText(`${eventName} (${eventRef})`)
-    const placeField = page.getByRole('combobox', { name: 'Place and dates' })
-    await expect(placeField).toHaveText('Nice (FR) · 01/06/2027 → 03/06/2027')
+    // Ticked at once for the next bookings; without a tick there is nothing to book for.
+    const newBooking = page.getByRole('button', { name: 'New booking' })
+    const tick = page.getByRole('checkbox', { name: `Select ${eventRef}` })
+    await expect(tick).toBeChecked()
+    await tick.uncheck()
+    await expect(newBooking).toBeDisabled()
+    await tick.check()
 
-    // Since the UI refresh the creation bar is a dialog (EventCreateDialog),
-    // so the booking form only exists while it is open.
     const bookingDialog = page.getByRole('dialog', { name: `New booking — ${eventName}` })
     await page.getByRole('button', { name: 'New booking' }).click()
     const customerField = bookingDialog.getByLabel('Customer', { exact: true })
@@ -180,10 +181,11 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     await expect(page.getByText('No results for these filters')).toBeVisible()
 
     // --- The other country: its own dates follow ---
+    await newBooking.click()
+    const placeField = bookingDialog.getByRole('combobox', { name: 'Place and dates' })
+    await expect(placeField).toHaveText('Nice (FR) · 01/06/2027 → 03/06/2027')
     await placeField.click()
     await page.getByRole('option', { name: /^Milan \(IT\)/ }).click()
-    await page.getByRole('button', { name: 'Confirm', exact: true }).click()
-    await page.getByRole('button', { name: 'New booking' }).click()
     await expect(bookingDialog.getByLabel('Country', { exact: true })).toHaveText('Italy (IT)')
     await expect(bookingDialog.locator('input[type="date"]')).toHaveValue('2027-06-10')
     await page.keyboard.press('Escape')

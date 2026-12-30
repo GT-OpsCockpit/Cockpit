@@ -17,7 +17,7 @@ search?: string;
  */
 clientRef?: string;
 /**
- * `open`: not validated yet. `to-validate`: those of them that are over.
+ * `open`: not validated yet. `to-validate`: those of them that are over. `validated`: in Invoicing.
  */
 status?: ClientEventsControllerListStatus;
 /**

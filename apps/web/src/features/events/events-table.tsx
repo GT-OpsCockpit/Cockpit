@@ -5,6 +5,7 @@ import { MobileViewCell, MobileViewHead, RefButton } from '@/components/mobile-v
 import { TableCard } from '@/components/table-card'
 import { TableSkeletonRows } from '@/components/table-skeleton-rows'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -26,19 +27,25 @@ export function EventStatusBadge({ event }: { event: ClientEventEntity }) {
 export function EventsTable({
   events,
   loading,
+  activeRef,
+  onActivate,
   onOverview,
   onEdit,
 }: {
   events: ClientEventEntity[]
   loading: boolean
+  /** The one new bookings are made for: a single tick at a time. */
+  activeRef: string | null
+  onActivate: (event: ClientEventEntity | null) => void
   onOverview: (event: ClientEventEntity) => void
   onEdit: (event: ClientEventEntity) => void
 }) {
   return (
     <TableCard>
-      <Table className="min-w-0 max-md:[&_:is(th,td):is(:nth-child(1),:nth-child(3),:nth-child(4),:nth-child(6))]:hidden">
+      <Table className="min-w-0 max-md:[&_:is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(7))]:hidden">
         <TableHeader>
           <TableRow>
+            <TableHead className="w-8" aria-label="Active event" />
             <TableHead>Ref</TableHead>
             <TableHead>Event</TableHead>
             <TableHead>Client</TableHead>
@@ -50,16 +57,25 @@ export function EventsTable({
         </TableHeader>
         <TableBody>
           {loading ? (
-            <TableSkeletonRows columns={6} />
+            <TableSkeletonRows columns={7} />
           ) : events.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="p-0 whitespace-normal">
+              <TableCell colSpan={8} className="p-0 whitespace-normal">
                 <EmptyState icon={CalendarDays} title="No events to display" description="Events created will appear here." />
               </TableCell>
             </TableRow>
           ) : (
             sortEvents(events).map((event) => (
-              <TableRow key={event.ref}>
+              <TableRow key={event.ref} data-state={event.ref === activeRef ? 'selected' : undefined}>
+                <TableCell>
+                  {!event.validatedAt && (
+                    <Checkbox
+                      aria-label={`Select ${event.ref}`}
+                      checked={event.ref === activeRef}
+                      onCheckedChange={(checked) => onActivate(checked === true ? event : null)}
+                    />
+                  )}
+                </TableCell>
                 <TableCell className="text-xs font-medium whitespace-nowrap">{event.ref}</TableCell>
                 <TableCell className="text-xs whitespace-normal">
                   <RefButton onClick={() => onOverview(event)}>{event.name}</RefButton>

@@ -17,12 +17,14 @@ now a record of its own, attached to an ordinary client, which can have several.
 3. **Numbers** (Julien): each client counts its own events (`CC8-E001`, `CC8-E002`), and each event counts its own
    bookings: `R-CC8-E001-26-1`, `R-CC8-E001-26-2`. The usual `R-` in front is kept, like every booking.
    A number is never reused for another event.
-4. **Bookings**: an event is confirmed on the Events page, the client follows. With several places, the place is
-   chosen for the booking; it proposes the country, the area and the dates (Create bulk included).
+4. **Bookings** (Julien, on seeing the first screens): one event is ticked in the list of the Events page, and "New
+   booking" takes over its client, place and dates. It replaces the "choose an event, then Confirm" row. With several
+   places, the place is chosen at the top of the booking; it proposes the country, the area and the dates (Create bulk included).
    "Event" in Planning and in the filters now means: attached to an event. Another booking of that client is Daily.
 5. **Overview** (Julien): once its last date is over, an event waits "To validate" on the Events page. Its overview
    shows its places, its bookings, what is unfinished, and the total. **Only once validated do its bookings appear in
-   Invoicing**, under Pending, where the invoice is made as usual, in the client's name.
+   Invoicing**, under Pending, where the invoice is made as usual, in the client's name. Its "Events" tick turns the
+   Client filter into an Event one, which offers the validated events.
    - Unfinished bookings are pointed out, not blocking: they reach Invoicing when completed.
    - A validated event takes no new booking. "Reopen" takes it back, as long as nothing in it is invoiced.
 6. Drivers and vehicles reserved for an event are linked to the event place where they are based.

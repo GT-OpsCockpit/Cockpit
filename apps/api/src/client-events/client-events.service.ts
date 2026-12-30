@@ -101,7 +101,8 @@ export class ClientEventsService {
       });
     }
     if (query.clientRef) and.push({ client: { ref: query.clientRef } });
-    if (query.status) and.push({ validatedAt: null });
+    if (query.status === 'validated') and.push({ validatedAt: { not: null } });
+    else if (query.status) and.push({ validatedAt: null });
     if (query.status === 'to-validate') {
       and.push({ places: { none: { endDate: { gte: today } } } });
     }

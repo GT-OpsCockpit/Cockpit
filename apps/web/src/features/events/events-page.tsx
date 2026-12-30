@@ -15,11 +15,11 @@ import { EventOverviewDialog } from './event-overview-dialog'
 import { EventsTable } from './events-table'
 import { EventFiltersBar } from './event-filters-bar'
 import { applyEventFilters, defaultEventFilters } from './event-filters'
-import { EventSelectPanel, type ConfirmedEvent } from './event-select-panel'
+import type { ActiveEvent } from './event-prefill'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
+import { eventLabel } from '@/components/event-combobox'
 import { FilterCard } from '@/components/filter-card'
 import { PageTitle } from '@/components/layout/page-title'
 import { filtersChanged } from '@/lib/utils'
@@ -30,7 +30,7 @@ const EVENTS_LIMIT = 100
 export function EventsPage() {
   useTripEvents()
 
-  const [confirmed, setConfirmed] = useState<ConfirmedEvent | null>(null)
+  const [active, setActive] = useState<ActiveEvent | null>(null)
   const [showValidated, setShowValidated] = useState(false)
   const [overviewTarget, setOverviewTarget] = useState<ClientEventEntity | null>(null)
   const [eventEditTarget, setEventEditTarget] = useState<ClientEventEntity | null>(null)
@@ -39,7 +39,7 @@ export function EventsPage() {
   // What is on screen follows a saved event; bookings are no longer made for a validated or deleted one.
   const onEventChanged = (ref: string, event: ClientEventEntity | null) => {
     setOverviewTarget((shown) => (shown?.ref === ref ? event : shown))
-    setConfirmed((current) => {
+    setActive((current) => {
       if (current?.event.ref !== ref) return current
       if (!event || event.validatedAt) return null
       return { event, place: event.places.find((p) => p.id === current.place.id) ?? event.places[0] }
@@ -69,8 +69,8 @@ export function EventsPage() {
       <div className="flex items-center justify-between">
         <PageTitle />
         <div className="flex flex-wrap justify-end gap-2">
-          <EventNewDialog onCreated={(event) => setConfirmed({ event, place: event.places[0] })} />
-          <Button onClick={() => setCreateOpen(true)}>
+          <EventNewDialog onCreated={(event) => setActive({ event, place: event.places[0] })} />
+          <Button disabled={!active} onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
             New booking
           </Button>
@@ -79,7 +79,12 @@ export function EventsPage() {
 
       <div className="grid gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Events</h2>
+          <div>
+            <h2 className="text-lg font-semibold">Events</h2>
+            <p className="text-muted-foreground text-sm">
+              {active ? `New bookings are for ${eventLabel(active.event)}.` : 'Tick an event to make a new booking for it.'}
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <Checkbox id="ev-show-validated" checked={showValidated} onCheckedChange={(c) => setShowValidated(c === true)} />
             <Label htmlFor="ev-show-validated">Show validated</Label>
@@ -88,17 +93,14 @@ export function EventsPage() {
         <EventsTable
           events={events.data?.data ?? []}
           loading={events.isPending}
+          activeRef={active?.event.ref ?? null}
+          onActivate={(event) => setActive(event && { event, place: event.places[0] })}
           onOverview={setOverviewTarget}
           onEdit={setEventEditTarget}
         />
       </div>
 
-      {/* One card, not two: picking the event and filtering its rides are the
-          same gesture — the legacy's separate "Search" heading had no content
-          of its own beyond the row underneath it. */}
-      <FilterCard title="Event" hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
-        <EventSelectPanel confirmed={confirmed} onConfirm={setConfirmed} />
-        <Separator className="my-4" />
+      <FilterCard hasActiveFilters={hasActiveFilters} onReset={resetFilters}>
         <EventFiltersBar filters={filters} onChange={setFilters} />
       </FilterCard>
 
@@ -117,7 +119,12 @@ export function EventsPage() {
         />
       </div>
 
-      <EventBookingDialog open={createOpen} onOpenChange={setCreateOpen} confirmed={confirmed} />
+      <EventBookingDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        active={active}
+        onPlaceChange={(place) => setActive((current) => current && { ...current, place })}
+      />
       <EventOverviewDialog
         event={overviewTarget}
         onOpenChange={(open) => !open && setOverviewTarget(null)}

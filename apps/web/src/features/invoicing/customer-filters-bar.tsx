@@ -46,6 +46,8 @@ export function CustomerFiltersBar({
             className="w-full"
             value={filters.eventRef}
             onChange={(ref) => set('eventRef', ref)}
+            // The others have nothing in Invoicing yet.
+            query={{ status: 'validated' }}
             allLabel="All events"
             placeholder="All events"
           />

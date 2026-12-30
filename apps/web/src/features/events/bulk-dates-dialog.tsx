@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { TripFormValues } from '../bookings/trip-form-schema'
-import type { ConfirmedEvent } from './event-select-panel'
+import type { ActiveEvent } from './event-prefill'
 import { bulkLegForIndex, buildBulkTripDto, eachDateInRange } from './bulk-create'
 
 /**
@@ -19,19 +19,19 @@ import { bulkLegForIndex, buildBulkTripDto, eachDateInRange } from './bulk-creat
 export function BulkDatesDialog({
   open,
   onOpenChange,
-  confirmed,
+  active,
   formValues,
   onDone,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  confirmed: ConfirmedEvent
+  active: ActiveEvent
   formValues: TripFormValues
   onDone: () => void
 }) {
   // Date columns come as full instants; <input type="date"> wants the day.
-  const firstDay = confirmed.place.startDate.slice(0, 10)
-  const lastDay = confirmed.place.endDate.slice(0, 10)
+  const firstDay = active.place.startDate.slice(0, 10)
+  const lastDay = active.place.endDate.slice(0, 10)
   const [dateStart, setDateStart] = useState(firstDay)
   const [dateEnd, setDateEnd] = useState(lastDay)
   const [reference, setReference] = useState('')
@@ -100,7 +100,7 @@ export function BulkDatesDialog({
     <Dialog open={open} onOpenChange={(next) => !submitting && (next ? onOpenChange(next) : close())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create bulk — {confirmed.event.name}</DialogTitle>
+          <DialogTitle>Create bulk — {active.event.name}</DialogTitle>
         </DialogHeader>
         <p className="text-muted-foreground text-sm">
           Same booking (all New booking fields above) created once per day in the range below. Day 1 uses the PU/DO

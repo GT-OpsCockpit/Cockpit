@@ -281,6 +281,10 @@ describe('Client events (e2e)', () => {
     expect(await refs('notEnded=true')).toEqual([next.ref]);
     expect(await refs(`clientRef=${client}&status=open`)).toHaveLength(2);
     expect(await refs('clientRef=CC999')).toEqual([]);
+    expect(await refs('status=validated')).toEqual([]);
+    await post(`client-events/${over.ref}/validate`).expect(201);
+    expect(await refs('status=validated')).toEqual([over.ref]);
+    expect(await refs('status=open')).toEqual([next.ref]);
     expect(await refs('countryCode=IT&area=%20milan%20&notEnded=true')).toEqual(
       [next.ref],
     );

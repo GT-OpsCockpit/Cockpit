@@ -9,7 +9,11 @@ import {
   Min,
 } from 'class-validator';
 
-export const CLIENT_EVENT_STATUSES = ['open', 'to-validate'] as const;
+export const CLIENT_EVENT_STATUSES = [
+  'open',
+  'to-validate',
+  'validated',
+] as const;
 
 export class ListClientEventsQueryDto {
   /** Event name or number, client name or number. */
@@ -22,7 +26,7 @@ export class ListClientEventsQueryDto {
   @IsString()
   clientRef?: string;
 
-  /** `open`: not validated yet. `to-validate`: those of them that are over. */
+  /** `open`: not validated yet. `to-validate`: those of them that are over. `validated`: in Invoicing. */
   @IsOptional()
   @IsIn(CLIENT_EVENT_STATUSES)
   status?: (typeof CLIENT_EVENT_STATUSES)[number];
