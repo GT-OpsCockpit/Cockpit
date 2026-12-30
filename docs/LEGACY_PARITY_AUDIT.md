@@ -68,7 +68,7 @@
 | 3.5 | 🟠 | Le `PUT` **efface** les champs événement quand le type n'est plus `EVENT`. Le legacy les conservait. |
 | 3.6 | 🟠 | La liste est **paginée (20/page)** et **masque les inactifs par défaut** (bascule « show inactive »). Le legacy renvoyait tout, inactifs grisés en bas de liste. |
 | 3.7 | ✅ / 🟠 | Séries `CI/CC/CE{n}` indépendantes, `name` dérivé (company → contact → `Account {ref}`), `pocName` retombant sur le nom du contact, `pocPhone` normalisé chiffres, champs événement forcés `null` hors type Event à la création : conformes. **Rectification 2026-08-29 :** le tri ne l'est pas — legacy actifs puis `ref`, v2 actifs puis `createdAt` (idem chauffeurs, véhicules, comptes). Écart réel, **assumé** (§15). |
-| 3.8 | ✅ | Porte « créer un événement dans le passé » (`clients.html:474` / `events.html:439`, mot de passe Owner) → `client:create-past-event`. Portée. |
+| 3.8 | ✅ | Porte « créer un événement dans le passé » (`clients.html:474` / `events.html:439`, mot de passe Owner) → `event:create-past`. Portée. Un événement n'est plus un compte client mais une fiche rattachée à un client (`docs/feature-requests/client-events.md`). |
 
 ## 4. Chauffeurs & partenaires
 

@@ -79,6 +79,10 @@ refPo?: string;
 fleetRegNbr?: string;
 service?: TripsControllerListService;
 /**
+ * Only the bookings of that event.
+ */
+eventRef?: string;
+/**
  * Only bookings still to be billed — the Invoicing Customer tab's Pending
  * table, which shows nothing else.
  */

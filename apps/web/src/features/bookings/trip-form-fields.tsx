@@ -7,6 +7,7 @@ import {
   geoControllerFlightCheck,
   geoControllerGeocodeTz,
   TripEntityService,
+  useClientEventsControllerList,
   useClientsControllerList,
   useDriversControllerList,
   useFleetVehiclesControllerList,
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { useDebouncedSearch } from '@/lib/use-debounced-value'
 import { SearchCombobox, type ComboboxOption } from '@/components/search-combobox'
 import { AreaField } from '@/components/area-field'
+import { eventLabel } from '@/components/event-combobox'
 import { PhoneInput } from '@/components/phone-input'
 import { useCountryOptions } from '@/hooks/use-country-options'
 import { Input } from '@/components/ui/input'
@@ -82,6 +84,7 @@ const REQUIRED_MARK = "after:text-destructive after:-ml-1 after:content-['*']"
 const HOURS_OPTIONS = Array.from({ length: 47 }, (_, i) => i + 2) // 2..48
 const POC_LOCKED_REASON = 'The driver is already in position — the on-site contact can no longer be changed.'
 
+const NO_EVENT = '__none__'
 const PICKER_LIMIT = 20
 const PICKER_DEBOUNCE_MS = 300
 // The address suggestions go out to Nominatim, so they wait longer than the
@@ -99,7 +102,6 @@ export function TripFormFields({
   clientFieldDisabled = false,
   hideVatMode = false,
   clientSeedOption = null,
-  eventClientRef = null,
   driverSeedOption = null,
   partnerSeedOption = null,
   regNbrSeedOption = null,
@@ -125,14 +127,11 @@ export function TripFormFields({
   /** Hides the Net / Gross switches of the prices (Events bulk creation: not relevant there). */
   hideVatMode?: boolean
   /**
-   * Seeds the Customer combobox with an option outside the normal (non-Event)
-   * client search — the Events creation dialog's confirmed event is an
-   * Events-type client, deliberately excluded from that search. Ignored once
-   * `trip` is set (the edit dialog's own seed takes priority).
+   * Seeds the Customer combobox with a customer no search has returned yet: the
+   * confirmed event's, or a row-level prefill's. Ignored once `trip` is set (the
+   * edit dialog's own seed takes priority).
    */
   clientSeedOption?: { value: string; label: string; email?: string | null } | null
-  /** The Events page's confirmed event: its bookings carry a sticker. Ignored once `trip` is set. */
-  eventClientRef?: string | null
   /** Seeds the Driver/Partner/Reg Nbr comboboxes the same way — used by BookingCreateDialog's row-level prefill (Drivers/Vehicles pages). Ignored once `trip` is set. */
   driverSeedOption?: { value: string; label: string } | null
   partnerSeedOption?: { value: string; label: string } | null
@@ -181,8 +180,19 @@ export function TripFormFields({
   const countryCode = form.watch('countryCode')
   const vehicleType = form.watch('vehicleType')
   const clientRef = form.watch('clientRef')
-  // Only an Event client has stickers (docs/feature-requests/event-sticker.md).
-  const isEventBooking = !!clientRef && clientRef === (trip ? (trip.client.clientType === 'EVENT' ? trip.client.ref : null) : eventClientRef)
+  // Only an event's booking has a sticker (docs/feature-requests/event-sticker.md).
+  const eventRef = form.watch('eventRef') ?? ''
+  const isEventBooking = !!eventRef
+  // A saved booking can be moved into one of its customer's open events, or out.
+  const customerEvents = useClientEventsControllerList(
+    { clientRef, status: 'open', limit: 100 },
+    { query: { enabled: !!trip && !!clientRef } },
+  )
+  const eventOptions = (customerEvents.data?.data ?? []).map((e) => ({ ref: e.ref, name: e.name }))
+  // Its own event stays offered once validated, while the booking is still its customer's.
+  if (trip?.event && trip.client.ref === clientRef && !eventOptions.some((e) => e.ref === trip.event!.ref)) {
+    eventOptions.push({ ref: trip.event.ref, name: trip.event.name })
+  }
   // Where the client confirmation email goes: the account's main email (the
   // customer just picked, else the one the booking already has, else the
   // prefilled one), and the POC picked below, if any.
@@ -470,7 +480,8 @@ export function TripFormFields({
     // Our own chauffeurs only: a partner's driver (individual or not) is
     // assigned through the sub-contracting fields, ranked by country and zone.
     inHouse: true,
-    tripClientRef: clientRef || undefined,
+    // No customer yet: nothing to decide on.
+    tripIsEvent: clientRef ? isEventBooking : undefined,
     tripArea: area || undefined,
     tripCountryCode: countryCode || undefined,
     tripPickupLocation: pickupLocation || undefined,
@@ -517,7 +528,7 @@ export function TripFormFields({
   }, [draftIsLocal, hasPlace])
 
   const clientResults = (clients.data?.data ?? [])
-    .filter((c) => c.active && c.clientType !== 'EVENT')
+    .filter((c) => c.active)
     .map((c) => ({ value: c.ref, label: `${c.name} (${c.ref})` }))
   const clientOptions = clientResults
   const clientSelectedLabel = trip?.client
@@ -716,6 +727,7 @@ export function TripFormFields({
                       // effect below.
                       form.setValue('passengerName', '')
                       form.setValue('passengerRef', '')
+                      form.setValue('eventRef', '')
                       form.setValue('sticker', '')
                       form.setValue('pocName', '')
                       form.setValue('pocPhone', '')
@@ -738,6 +750,36 @@ export function TripFormFields({
               </FormItem>
             )}
           />
+          {eventOptions.length > 0 && (
+            <FormField
+              control={form.control}
+              name="eventRef"
+              render={({ field }) => (
+                <FormItem className="col-span-6 lg:col-span-5">
+                  <FormLabel>Event</FormLabel>
+                  <Select value={field.value || NO_EVENT} onValueChange={(v) => field.onChange(v === NO_EVENT ? '' : v)}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={NO_EVENT}>No event</SelectItem>
+                      {eventOptions.map((e) => (
+                        <SelectItem key={e.ref} value={e.ref}>
+                          {eventLabel(e)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {(field.value ?? '') !== (trip?.event?.ref ?? '') && (
+                    <FormDescription>The booking gets a new number when it changes event.</FormDescription>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </FormSection>
 
         {/* Who is actually travelling — typed as a name, narrowed live against

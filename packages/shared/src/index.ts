@@ -4,6 +4,7 @@ export * from './brand/company.js';
 export * from './business/airports.js';
 export * from './business/billing-lines.js';
 export * from './business/client-emails.js';
+export * from './business/client-events.js';
 export * from './business/country-code.js';
 export * from './business/customer-types.js';
 export * from './business/vip-pricing.js';

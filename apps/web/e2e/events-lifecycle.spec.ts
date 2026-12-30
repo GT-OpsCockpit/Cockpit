@@ -1,16 +1,18 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { createdTripRef, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
+import { API_BASE_URL } from './config'
+import { completeTrip } from './driver-session'
+import { createEvent, createEventBooking, createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
 
 /**
- * Covers the /events vertical: create an Events-type client via the page's
- * own "New" flow, confirm it
- * (locking the Customer field), create a plain booking, then Create bulk
+ * Covers the /events vertical: create an event of a client, in two
+ * countries, through "New event" (which locks the Customer field), create a
+ * plain booking, then Create bulk
  * over a 3-day range and verify the chaining rule from bulk-create.ts (day 1
  * uses the typed PU/DO, middle days stay put at day 1's drop-off, the last
  * day is forced to ASD with no drop-off), plus the Event name filter.
  *
  * Runs against `cockpit_test` (see playwright.config.ts) — not truncated
- * between runs, so this test creates its own Events client and reads back
+ * between runs, so this test creates its own client and event and reads back
  * every ref from toasts rather than assuming fixed values.
  */
 
@@ -66,45 +68,57 @@ async function fillBookingForm(page: Page, dialog: Locator, passengerName: strin
 test.describe('Events — select/create event, bulk-create bookings', () => {
   test.beforeEach(async ({ page }) => stubGeocoder(page))
 
-  test('creates an Events account, confirms it, creates a booking, then bulk-creates a chained range', async ({
+  test('creates an event in two countries, creates a booking, then bulk-creates a chained range', async ({
     page,
+    request,
   }) => {
     const stamp = Date.now()
     const eventName = `E2E Gala ${stamp}`
+    const clientName = `E2E Luxe Agency ${stamp}`
+    const client = await request.post(`${API_BASE_URL}/api/clients`, { data: { clientType: 'COMPANY', company: clientName } })
+    expect(client.ok()).toBe(true)
+    const { ref: clientRef } = (await client.json()) as { ref: string }
     await page.goto('/events')
 
-    // --- "New": create a brand-new Events account without leaving the page ---
-    await page.getByRole('button', { name: 'New', exact: true }).click()
-    const newDialog = page.getByRole('dialog', { name: 'New Events account' })
-    await expect(newDialog.getByLabel('Account type', { exact: true })).toHaveText('Events')
+    // --- "New event": attached to a client, one line per country ---
+    await page.getByRole('button', { name: 'New event' }).click()
+    const newDialog = page.getByRole('dialog', { name: 'New event' })
     await newDialog.getByLabel('Event name', { exact: true }).fill(eventName)
-    await newDialog.getByLabel('Event country', { exact: true }).click()
-    await page.getByPlaceholder('Search country…').fill('Fra')
-    await page.getByRole('option', { name: 'France (FR)' }).click()
-    await fillArea(page, newDialog, 'Monte-Carlo', 'Event area')
-    await newDialog.getByLabel('Start date', { exact: true }).fill('2027-06-01')
-    await newDialog.getByLabel('End date', { exact: true }).fill('2027-06-03')
-    await newDialog.getByRole('button', { name: 'Create' }).click()
+    await selectSearchCombobox(page, newDialog, 'Client', clientRef, `${clientName} (${clientRef})`)
+    const first = newDialog.getByRole('group', { name: 'Place 1' })
+    await selectSearchCombobox(page, first, 'Country', 'Fra', 'France (FR)')
+    await fillArea(page, first, 'Nice')
+    await first.getByLabel('Start date', { exact: true }).fill('2027-06-01')
+    await first.getByLabel('End date', { exact: true }).fill('2027-06-03')
+    await newDialog.getByRole('button', { name: 'Add', exact: true }).click()
+    const second = newDialog.getByRole('group', { name: 'Place 2' })
+    await selectSearchCombobox(page, second, 'Country', 'Ita', 'Italy (IT)')
+    await fillArea(page, second, 'Milan')
+    await second.getByLabel('Start date', { exact: true }).fill('2027-06-10')
+    await second.getByLabel('End date', { exact: true }).fill('2027-06-11')
+    await newDialog.getByRole('button', { name: 'Create', exact: true }).click()
 
-    const createdToast = toast(page, /^Event account (\w+) created\.$/)
-    await expect(createdToast).toBeVisible()
-    const eventRef = (await createdToast.textContent())?.match(/Event account (\w+) created/)?.[1]
-    if (!eventRef) throw new Error('Could not read the created event account ref off the toast.')
+    // Numbered from its client's own count.
+    const eventRef = `${clientRef}-E001`
+    await expect(toast(page, `Event ${eventRef} created.`)).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: eventRef })).toContainText('Upcoming')
 
-    // Auto-selected (not auto-confirmed) — mirrors the legacy's "New" flow.
-    await expect(page.getByLabel('Client', { exact: true })).toHaveText(eventName)
-    await expect(page.getByLabel('Dates', { exact: true })).toHaveValue('2027-06-01 → 2027-06-03')
+    // Ticked at once for the next bookings; without a tick there is nothing to book for.
+    const newBooking = page.getByRole('button', { name: 'New booking' })
+    const tick = page.getByRole('checkbox', { name: `Select ${eventRef}` })
+    await expect(tick).toBeChecked()
+    await tick.uncheck()
+    await expect(newBooking).toBeDisabled()
+    await tick.check()
 
-    // --- Confirm: locks the Customer field in the New booking dialog ---
-    await page.getByRole('button', { name: 'Confirm' }).click()
-
-    // Since the UI refresh the creation bar is a dialog (EventCreateDialog),
-    // so the booking form only exists while it is open.
     const bookingDialog = page.getByRole('dialog', { name: `New booking — ${eventName}` })
     await page.getByRole('button', { name: 'New booking' }).click()
     const customerField = bookingDialog.getByLabel('Customer', { exact: true })
     await expect(customerField).toBeDisabled()
-    await expect(customerField).toHaveText(eventName)
+    await expect(customerField).toHaveText(`${clientName} (${clientRef})`)
+    // The place comes with the event.
+    await expect(bookingDialog.getByLabel('Country', { exact: true })).toHaveText('France (FR)')
+    await expect(bookingDialog.locator('input[type="date"]')).toHaveValue('2027-06-01')
 
     // --- Plain "Create": a single booking tied to the confirmed event ---
     await fillBookingForm(page, bookingDialog, 'E2E Playwright Passenger')
@@ -113,12 +127,14 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     await expect(bookingDialog.getByLabel('Sticker', { exact: true })).toHaveAttribute('maxlength', '12')
     await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
     const singleRef = await createdTripRef(page, bookingDialog, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
+    // Counted from 1 within the event; the year is the one it is booked in, as for any booking.
+    expect(singleRef).toBe(`R-${eventRef}-${dateFromToday(0).slice(2, 4)}-1`)
     await expect(page.getByRole('row').filter({ hasText: singleRef }).getByLabel('Sticker A12')).toBeVisible()
 
     // --- "Create bulk": reopen the dialog, refill it, then a 3-day chained range ---
     await page.getByRole('button', { name: 'New booking' }).click()
     // The form resets after Create, but the Customer lock survives (re-set from confirmedEvent).
-    await expect(customerField).toHaveText(eventName)
+    await expect(customerField).toHaveText(`${clientName} (${clientRef})`)
     await fillBookingForm(page, bookingDialog, 'E2E Bulk Passenger')
     await expect(bookingDialog.getByLabel('Sticker', { exact: true })).toHaveValue('')
     await bookingDialog.getByLabel('Sticker', { exact: true }).fill('B7')
@@ -157,11 +173,22 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     const editDialog = page.getByRole('dialog', { name: /^Edit booking/ })
     await expect(editDialog.getByLabel('Info', { exact: true })).toHaveValue('Ref: PO-E2E-001')
     await expect(editDialog.getByLabel('Sticker', { exact: true })).toHaveValue('B7')
+    await expect(editDialog.getByRole('combobox', { name: 'Event', exact: true })).toHaveText(`${eventName} (${eventRef})`)
     await editDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 
     // --- A non-matching event name filters everything out ---
     await page.getByPlaceholder('Search event name…').fill('definitely not a real event name')
     await expect(page.getByText('No results for these filters')).toBeVisible()
+
+    // --- The other country: its own dates follow ---
+    await newBooking.click()
+    const placeField = bookingDialog.getByRole('combobox', { name: 'Place and dates' })
+    await expect(placeField).toHaveText('Nice (FR) · 01/06/2027 → 03/06/2027')
+    await placeField.click()
+    await page.getByRole('option', { name: /^Milan \(IT\)/ }).click()
+    await expect(bookingDialog.getByLabel('Country', { exact: true })).toHaveText('Italy (IT)')
+    await expect(bookingDialog.locator('input[type="date"]')).toHaveValue('2027-06-10')
+    await page.keyboard.press('Escape')
 
     // --- No sticker outside Events ---
     await page.goto('/bookings')
@@ -169,5 +196,35 @@ test.describe('Events — select/create event, bulk-create bookings', () => {
     const plain = page.getByRole('dialog', { name: 'New booking' })
     await expect(plain.getByLabel('Pax nb', { exact: true })).toBeVisible()
     await expect(plain.getByLabel('Sticker', { exact: true })).toHaveCount(0)
+  })
+  test('an event that is over is validated, and only then are its bookings in Invoicing', async ({ page, request }) => {
+    const stamp = Date.now()
+    const name = `E2E Over ${stamp}`
+    const day = dateFromToday(-3)
+    const { eventRef, clientRef } = await createEvent(request, name, { countryCode: 'FR', area: 'Nice', startDate: day, endDate: day })
+    const tripRef = await createEventBooking(request, { clientRef, eventRef, day })
+    await completeTrip(request, tripRef)
+
+    const pendingIn = async () => {
+      // Waited for: an empty table could just as well be one still loading.
+      const loaded = page.waitForResponse((r) => r.url().includes('/api/trips?') && r.url().includes('unbilled=true') && r.ok())
+      await page.goto('/invoicing')
+      await loaded
+      return page.getByRole('row').filter({ hasText: tripRef })
+    }
+    await expect(await pendingIn()).toHaveCount(0)
+
+    await page.goto('/events')
+    const row = page.getByRole('row').filter({ hasText: eventRef }).first()
+    await expect(row).toContainText('To validate')
+    await row.getByRole('button', { name: 'Overview' }).click()
+    const overview = page.getByRole('dialog', { name: `${name} — ${eventRef}` })
+    await expect(overview.getByText('110.00 €')).toBeVisible()
+    await expect(overview.getByText(tripRef)).toBeVisible()
+    await overview.getByRole('button', { name: 'Validate for Invoicing' }).click()
+    await expect(toast(page, /validated: its bookings are now in Invoicing/)).toBeVisible()
+    await expect(overview.getByRole('link', { name: 'Open Invoicing' })).toBeVisible()
+
+    await expect(await pendingIn()).toHaveCount(1)
   })
 })

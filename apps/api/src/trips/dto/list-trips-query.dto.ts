@@ -17,7 +17,7 @@ export const TRIP_PERIODS = [
 ] as const;
 export type TripPeriod = (typeof TRIP_PERIODS)[number];
 
-// 'daily' (default) = every non-Event-client trip, same as before this param
+// 'daily' (default) = every trip outside an event, same as before this param
 // existed — Bookings never sends it and keeps its current behavior. 'event'/
 // 'all' exist for the Planning Gantt's Daily/Event/All toggle.
 export const TRIP_CATEGORIES = ['daily', 'event', 'all'] as const;
@@ -122,6 +122,11 @@ export class ListTripsQueryDto {
   @IsOptional()
   @IsIn(Object.values(Service))
   service?: Service;
+
+  /** Only the bookings of that event. */
+  @IsOptional()
+  @IsString()
+  eventRef?: string;
 
   /**
    * Only bookings still to be billed — the Invoicing Customer tab's Pending

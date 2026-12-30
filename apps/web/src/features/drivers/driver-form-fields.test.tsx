@@ -3,10 +3,9 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useForm, type UseFormReturn } from 'react-hook-form'
 import { Form } from '@/components/ui/form'
 
-const useClients = vi.fn(() => ({ data: { data: [] }, isFetching: false }))
+const useEvents = vi.fn(() => ({ data: { data: [] }, isFetching: false }))
 vi.mock('@cockpit/shared/api', () => ({
-  ClientsControllerListType: { EVENT: 'EVENT' },
-  useClientsControllerList: (...args: unknown[]) => useClients(...(args as [])) as unknown,
+  useClientEventsControllerList: (...args: unknown[]) => useEvents(...(args as [])) as unknown,
   usePartnersControllerList: () => ({
     data: [
       { ref: 'P1', companyName: 'Riviera Cars', contactName: 'Dispatch', individual: false },
@@ -32,7 +31,7 @@ import { baseDriver } from './test-fixtures'
 
 afterEach(() => {
   cleanup()
-  useClients.mockClear()
+  useEvents.mockClear()
 })
 
 function Harness({
@@ -84,7 +83,7 @@ describe('DriverFormFields', () => {
       render(
         <Harness
           onValues={(values) => (latest = values)}
-          defaults={{ eventsOnly: true, eventCountry: 'MC', eventArea: 'Monaco', eventRef: 'C-MC-1' }}
+          defaults={{ eventsOnly: true, eventCountry: 'MC', eventArea: 'Monaco', eventRef: 'CC1-E001' }}
         />,
       )
 
@@ -99,8 +98,8 @@ describe('DriverFormFields', () => {
     it('asks the API for the Events happening there, and only those', () => {
       render(<Harness onValues={vi.fn()} defaults={{ eventsOnly: true }} />)
 
-      expect(useClients).toHaveBeenCalledWith(
-        expect.objectContaining({ eventCountry: 'FR', eventArea: 'Nice', eventNotEnded: true }),
+      expect(useEvents).toHaveBeenCalledWith(
+        expect.objectContaining({ countryCode: 'FR', area: 'Nice', notEnded: true }),
         expect.objectContaining({ query: { enabled: true } }),
       )
     })
@@ -108,8 +107,8 @@ describe('DriverFormFields', () => {
     it('asks for nothing while the driver has no location of its own', () => {
       render(<Harness onValues={vi.fn()} defaults={{ eventsOnly: true, countryCode: '', area: '' }} />)
 
-      expect(useClients).toHaveBeenLastCalledWith(
-        expect.objectContaining({ eventCountry: undefined, eventArea: undefined }),
+      expect(useEvents).toHaveBeenLastCalledWith(
+        expect.anything(),
         expect.objectContaining({ query: { enabled: false } }),
       )
     })

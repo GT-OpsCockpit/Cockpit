@@ -34,6 +34,12 @@ interface SavedEdit {
   outgoingVipProviderId: string | null
 }
 
+/** A validated event takes no more bookings: the copy of one of its bookings is an ordinary one. */
+const copySourceOf = (trip: TripEntity): TripFormValues => ({
+  ...tripToFormValues(trip),
+  ...(trip.event?.validatedAt && { eventRef: '', sticker: '' }),
+})
+
 export function BookingEditDialog({
   trip,
   onOpenChange,
@@ -155,7 +161,7 @@ export function BookingEditDialog({
         submitLabel={hadDriver ? 'Confirm and send' : 'Confirm'}
         submitDisabled={pastLockout || (priceChanged && !adminPassword)}
         actions={
-          <Button type="button" variant="outline" disabled={!trip || copying} onClick={() => trip && setCopySource(tripToFormValues(trip))}>
+          <Button type="button" variant="outline" disabled={!trip || copying} onClick={() => trip && setCopySource(copySourceOf(trip))}>
             <Copy />
             Duplicate / Return
           </Button>

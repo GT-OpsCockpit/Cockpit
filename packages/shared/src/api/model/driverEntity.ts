@@ -5,15 +5,15 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
-import type { ClientBaseEntity } from './clientBaseEntity';
 import type { DriverUnavailabilityEntity } from './driverUnavailabilityEntity';
 import type { FleetVehicleBaseEntity } from './fleetVehicleBaseEntity';
+import type { LinkedEventPlaceEntity } from './linkedEventPlaceEntity';
 import type { PartnerBaseEntity } from './partnerBaseEntity';
 
 export interface DriverEntity {
   name: string;
   /** @nullable */
-  eventClient: ClientBaseEntity | null;
+  eventPlace: LinkedEventPlaceEntity | null;
   /** @nullable */
   unavailability: DriverUnavailabilityEntity | null;
   /** @nullable */
@@ -43,7 +43,7 @@ export interface DriverEntity {
   /** @nullable */
   eventArea: string | null;
   /** @nullable */
-  eventClientId: string | null;
+  eventPlaceId: string | null;
   active: boolean;
   createdAt: string;
   updatedAt: string;

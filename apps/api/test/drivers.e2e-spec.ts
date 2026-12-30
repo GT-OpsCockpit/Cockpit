@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { createTestEvent } from './utils/client-event';
 import { createTestApp } from './utils/test-app';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
@@ -37,10 +38,6 @@ interface DriverListBody {
   limit: number;
 }
 
-interface ClientBody {
-  ref: string;
-}
-
 /**
  * An Events driver based in MC / Monaco. Its own Country + Area are what the
  * "Link to an Event" popup shows read-only and sends back as
@@ -58,25 +55,6 @@ const EVENTS_DRIVER = {
   eventCountry: 'MC',
   eventArea: 'Monaco',
 };
-
-/** Defaults to a range in the future — a linkable Event is one that hasn't ended. */
-async function createEvent(
-  server: Parameters<typeof request>[0],
-  cookie: string,
-  overrides: Record<string, unknown>,
-): Promise<ClientBody> {
-  const res = await request(server)
-    .post('/api/clients')
-    .set('Cookie', cookie)
-    .send({
-      clientType: 'EVENT',
-      eventStartDate: '2027-05-20',
-      eventEndDate: '2027-05-24',
-      ...overrides,
-    })
-    .expect(201);
-  return res.body as ClientBody;
-}
 
 describe('Drivers (e2e)', () => {
   let app: INestApplication;
@@ -332,10 +310,10 @@ describe('Drivers (e2e)', () => {
       })
       .expect(400); // no eventRef
 
-    const eventClient = await createEvent(server(), cookie, {
-      company: 'Grand Prix',
-      eventCountry: 'MC',
-      eventArea: 'Monaco',
+    const event = await createTestEvent(server(), cookie, {
+      name: 'Grand Prix',
+      countryCode: 'MC',
+      area: 'Monaco',
     });
 
     await request(server())
@@ -350,23 +328,23 @@ describe('Drivers (e2e)', () => {
     await request(server())
       .post('/api/drivers')
       .set('Cookie', cookie)
-      .send({ ...EVENTS_DRIVER, eventRef: eventClient.ref })
+      .send({ ...EVENTS_DRIVER, eventRef: event.ref })
       .expect(201);
   });
 
   // openEventLinkModal (common.js:3034) only ever offered an Event that had
   // not ended yet, happening in the driver's own Country + Area — and showed
   // that Country/Area read-only, straight off the driver's record, precisely
-  // so the two could not disagree. v2 offered every Events account instead,
+  // so the two could not disagree. v2 offered every event instead,
   // which made an incoherent link a couple of clicks away.
   describe('linking a driver to an Event', () => {
     it('refuses an Event that has already ended', async () => {
-      const past = await createEvent(server(), cookie, {
-        company: 'Last Year Gala',
-        eventCountry: 'MC',
-        eventArea: 'Monaco',
-        eventStartDate: '2026-05-20',
-        eventEndDate: '2026-05-24',
+      const past = await createTestEvent(server(), cookie, {
+        name: 'Last Year Gala',
+        countryCode: 'MC',
+        area: 'Monaco',
+        startDate: '2026-05-20',
+        endDate: '2026-05-24',
       });
 
       await request(server())
@@ -377,10 +355,10 @@ describe('Drivers (e2e)', () => {
     });
 
     it('refuses an Event happening in another country or another area', async () => {
-      const elsewhere = await createEvent(server(), cookie, {
-        company: 'Cannes Festival',
-        eventCountry: 'FR',
-        eventArea: 'Cannes',
+      const elsewhere = await createTestEvent(server(), cookie, {
+        name: 'Cannes Festival',
+        countryCode: 'FR',
+        area: 'Cannes',
       });
 
       // The driver is based in MC/Monaco; the event is in FR/Cannes.
@@ -391,10 +369,10 @@ describe('Drivers (e2e)', () => {
         .expect(400);
 
       // Same country, different area.
-      const otherArea = await createEvent(server(), cookie, {
-        company: 'Nice Carnival',
-        eventCountry: 'MC',
-        eventArea: 'Larvotto',
+      const otherArea = await createTestEvent(server(), cookie, {
+        name: 'Nice Carnival',
+        countryCode: 'MC',
+        area: 'Larvotto',
       });
       await request(server())
         .post('/api/drivers')
@@ -404,10 +382,10 @@ describe('Drivers (e2e)', () => {
     });
 
     it('matches the area case- and whitespace-insensitively', async () => {
-      const event = await createEvent(server(), cookie, {
-        company: 'Yacht Show',
-        eventCountry: 'MC',
-        eventArea: '  monaco ',
+      const event = await createTestEvent(server(), cookie, {
+        name: 'Yacht Show',
+        countryCode: 'MC',
+        area: '  monaco ',
       });
 
       await request(server())
@@ -420,10 +398,10 @@ describe('Drivers (e2e)', () => {
     // The popup's Country/Area are the record's own, shown read-only — they
     // are not a second, independent choice.
     it("refuses an Event location that isn't the driver's own", async () => {
-      const event = await createEvent(server(), cookie, {
-        company: 'Grand Prix',
-        eventCountry: 'MC',
-        eventArea: 'Monaco',
+      const event = await createTestEvent(server(), cookie, {
+        name: 'Grand Prix',
+        countryCode: 'MC',
+        area: 'Monaco',
       });
 
       await request(server())
@@ -440,10 +418,10 @@ describe('Drivers (e2e)', () => {
     });
 
     it('refuses to link a driver that has no location of its own', async () => {
-      const event = await createEvent(server(), cookie, {
-        company: 'Grand Prix',
-        eventCountry: 'MC',
-        eventArea: 'Monaco',
+      const event = await createTestEvent(server(), cookie, {
+        name: 'Grand Prix',
+        countryCode: 'MC',
+        area: 'Monaco',
       });
 
       await request(server())
@@ -776,35 +754,12 @@ describe('Drivers (e2e)', () => {
       return d.toISOString().slice(0, 10);
     }
 
-    async function createEventClient(): Promise<ClientBody> {
-      const res = await request(server())
-        .post('/api/clients')
-        .set('Cookie', cookie)
-        .send({
-          clientType: 'EVENT',
-          company: 'Grand Prix',
-          eventCountry: 'MC',
-          eventArea: 'Monaco',
-          eventStartDate: isoOffsetDays(-1),
-          eventEndDate: isoOffsetDays(3),
-          pocPhone: '+33611111111',
-        })
-        .expect(201);
-      return res.body as ClientBody;
-    }
-
-    async function createDailyClient(): Promise<ClientBody> {
-      const res = await request(server())
-        .post('/api/clients')
-        .set('Cookie', cookie)
-        .send({
-          clientType: 'COMPANY',
-          company: 'Acme Corp',
-          pocPhone: '+33622222222',
-        })
-        .expect(201);
-      return res.body as ClientBody;
-    }
+    /** Under way today. */
+    const createRunningEvent = () =>
+      createTestEvent(server(), cookie, {
+        startDate: isoOffsetDays(-1),
+        endDate: isoOffsetDays(3),
+      });
 
     async function createInternalDriver(phone: string): Promise<DriverBody> {
       const res = await request(server())
@@ -905,26 +860,25 @@ describe('Drivers (e2e)', () => {
     }
 
     it('a daily booking excludes Events drivers, keeps in-house and partners', async () => {
-      const eventClient = await createEventClient();
-      const dailyClient = await createDailyClient();
+      const event = await createRunningEvent();
       const internal = await createInternalDriver('+33630000001');
       const partner = await createPartnerDriver('+33630000002');
-      const events = await createEventsDriver('+33630000003', eventClient.ref);
+      const events = await createEventsDriver('+33630000003', event.ref);
 
-      const refs = await listRefs(`tripClientRef=${dailyClient.ref}`);
+      const refs = await listRefs('tripIsEvent=false');
       expect(refs).toContain(internal.ref);
       expect(refs).toContain(partner.ref);
       expect(refs).not.toContain(events.ref);
     });
 
     it('a non-local Events booking keeps only Events drivers', async () => {
-      const eventClient = await createEventClient();
+      const event = await createRunningEvent();
       const internal = await createInternalDriver('+33630000001');
       const partner = await createPartnerDriver('+33630000002');
-      const events = await createEventsDriver('+33630000003', eventClient.ref);
+      const events = await createEventsDriver('+33630000003', event.ref);
 
       const refs = await listRefs(
-        `tripClientRef=${eventClient.ref}&tripArea=Paris&tripCountryCode=FR`,
+        'tripIsEvent=true&tripArea=Paris&tripCountryCode=FR',
       );
       expect(refs).toContain(events.ref);
       expect(refs).not.toContain(internal.ref);
@@ -932,15 +886,15 @@ describe('Drivers (e2e)', () => {
     });
 
     it('a LOCAL Events booking also keeps in-house drivers, but never partners', async () => {
-      const eventClient = await createEventClient();
+      const event = await createRunningEvent();
       const internal = await createInternalDriver('+33630000001');
       const partner = await createPartnerDriver('+33630000002');
-      const events = await createEventsDriver('+33630000003', eventClient.ref);
+      const events = await createEventsDriver('+33630000003', event.ref);
 
       // Monaco makes the booking local (isLocalTrip), which is what lets an
       // in-house driver take an Events job.
       const refs = await listRefs(
-        `tripClientRef=${eventClient.ref}&tripCountryCode=MC&tripArea=Monaco`,
+        'tripIsEvent=true&tripCountryCode=MC&tripArea=Monaco',
       );
       expect(refs).toContain(events.ref);
       expect(refs).toContain(internal.ref);
@@ -985,27 +939,15 @@ describe('Drivers (e2e)', () => {
     });
 
     it('availableOnly drops an Events driver whose event has not started yet', async () => {
-      const upcoming = await request(server())
-        .post('/api/clients')
-        .set('Cookie', cookie)
-        .send({
-          clientType: 'EVENT',
-          company: 'Next Year GP',
-          eventCountry: 'MC',
-          eventArea: 'Monaco',
-          eventStartDate: isoOffsetDays(30),
-          eventEndDate: isoOffsetDays(35),
-          pocPhone: '+33611111111',
-        })
-        .expect(201);
-      const resting = await createEventsDriver(
-        '+33630000003',
-        (upcoming.body as ClientBody).ref,
-      );
+      const upcoming = await createTestEvent(server(), cookie, {
+        startDate: isoOffsetDays(30),
+        endDate: isoOffsetDays(35),
+      });
+      const resting = await createEventsDriver('+33630000003', upcoming.ref);
 
       expect(await listRefs('availableOnly=true')).not.toContain(resting.ref);
 
-      const running = await createEventClient();
+      const running = await createRunningEvent();
       const active = await createEventsDriver('+33630000004', running.ref);
       expect(await listRefs('availableOnly=true')).toContain(active.ref);
     });

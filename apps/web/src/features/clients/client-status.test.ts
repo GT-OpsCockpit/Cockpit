@@ -7,7 +7,6 @@ describe('clientTypeLabel', () => {
   it.each([
     [ClientEntityClientType.INDIVIDUAL, 'Individual'],
     [ClientEntityClientType.COMPANY, 'Company'],
-    [ClientEntityClientType.EVENT, 'Events'],
   ] as const)('labels %s as %s', (type, label) => {
     expect(clientTypeLabel(type)).toBe(label)
   })

@@ -2,18 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Generates/frees `R-{clientRef}-{YY}-{seq}` trip refs. Mirrors the legacy's
+ * Generates/frees `R-{accountRef}-{YY}-{seq}` trip refs, the account being the
+ * client (`CC8`) or one of its events (`CC8-E001`), which numbers its own. Mirrors the legacy's
  * generateBookingRef/releaseBookingRef: the smallest freed seq for a given
- * client+year is reused before minting a new one, so the sequence never
+ * account+year is reused before minting a new one, so the sequence never
  * grows unbounded just because trips get cancelled/reassigned.
  */
 @Injectable()
 export class TripRefService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async generate(clientRef: string): Promise<string> {
+  async generate(accountRef: string): Promise<string> {
     const yy = String(new Date().getFullYear()).slice(-2);
-    const key = `${clientRef}:${yy}`;
+    const key = `${accountRef}:${yy}`;
 
     return this.prisma.$transaction(async (tx) => {
       // Atomic claim-and-delete: two concurrent generate() calls for the
@@ -54,7 +55,7 @@ export class TripRefService {
         `;
         seq = rows[0].lastValue;
       }
-      return `R-${clientRef}-${yy}-${seq}`;
+      return `R-${accountRef}-${yy}-${seq}`;
     });
   }
 

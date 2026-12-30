@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { CompanyModule } from './company/company.module';
 import { MetaModule } from './meta/meta.module';
+import { ClientEventsModule } from './client-events/client-events.module';
 import { ClientsModule } from './clients/clients.module';
 import { DriversModule } from './drivers/drivers.module';
 import { FleetModule } from './fleet/fleet.module';
@@ -52,6 +53,7 @@ import { validateEnv, EnvironmentVariables } from './config/env.validation';
     CompanyModule,
     MetaModule,
     ClientsModule,
+    ClientEventsModule,
     DriversModule,
     FleetModule,
     PartnersModule,

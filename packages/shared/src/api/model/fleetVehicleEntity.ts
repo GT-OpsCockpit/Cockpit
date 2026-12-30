@@ -5,9 +5,9 @@
  * Cockpit v2 dispatch/booking API
  * OpenAPI spec version: 1.0
  */
-import type { ClientBaseEntity } from './clientBaseEntity';
 import type { DriverBaseEntity } from './driverBaseEntity';
 import type { FleetUnavailabilityEntity } from './fleetUnavailabilityEntity';
+import type { LinkedEventPlaceEntity } from './linkedEventPlaceEntity';
 import type { VehicleTypeEntity } from './vehicleTypeEntity';
 
 export interface FleetVehicleEntity {
@@ -40,7 +40,7 @@ export interface FleetVehicleEntity {
   /** @nullable */
   eventArea: string | null;
   /** @nullable */
-  eventClientId: string | null;
+  eventPlaceId: string | null;
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -48,7 +48,7 @@ export interface FleetVehicleEntity {
   /** @nullable */
   driver: DriverBaseEntity | null;
   /** @nullable */
-  eventClient: ClientBaseEntity | null;
+  eventPlace: LinkedEventPlaceEntity | null;
   /** @nullable */
   unavailability: FleetUnavailabilityEntity | null;
 }

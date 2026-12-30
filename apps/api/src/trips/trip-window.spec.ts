@@ -1,10 +1,6 @@
 import { DateTime } from 'luxon';
 import { tripWindow } from './trip-window';
-import {
-  ClientType,
-  Service,
-  TripStepKind,
-} from '../../generated/prisma/enums';
+import { Service, TripStepKind } from '../../generated/prisma/enums';
 
 // 2026-06-15 is a Monday. 10:00 UTC is 12:00 in Paris, so "today (Paris)"
 // starts at 22:00 UTC the previous day — the offset every date case below
@@ -101,30 +97,30 @@ describe('tripWindow — the live dispatch board', () => {
 });
 
 describe('tripWindow — the account filters', () => {
-  it("defaults to 'daily': every account that is not an Event", () => {
-    expect(tripWindow({}, NOW).client).toEqual({
-      clientType: { not: ClientType.EVENT },
+  it("defaults to 'daily': every booking outside an event", () => {
+    expect(tripWindow({}, NOW).eventId).toBeNull();
+  });
+
+  it("shows only the bookings of events for 'event'", () => {
+    expect(tripWindow({ category: 'event' }, NOW).eventId).toEqual({
+      not: null,
     });
   });
 
-  it("shows only Event accounts for 'event'", () => {
-    expect(tripWindow({ category: 'event' }, NOW).client).toEqual({
-      clientType: ClientType.EVENT,
-    });
+  it("does not look at the event at all for 'all'", () => {
+    expect(tripWindow({ category: 'all' }, NOW)).not.toHaveProperty('eventId');
   });
 
-  it("filters no account type at all for 'all'", () => {
-    expect(tripWindow({ category: 'all' }, NOW)).not.toHaveProperty('client');
+  it('shows one event, whatever the category', () => {
+    const where = tripWindow({ eventRef: 'CC8-E001' }, NOW);
+    expect(where.event).toEqual({ ref: 'CC8-E001' });
+    expect(where).not.toHaveProperty('eventId');
   });
 
   it('joins Ref/PO to the same account filter rather than overwriting it', () => {
     expect(
-      tripWindow(
-        { category: 'event', clientRef: 'C-1', refPo: '  PO-42 ' },
-        NOW,
-      ).client,
+      tripWindow({ clientRef: 'C-1', refPo: '  PO-42 ' }, NOW).client,
     ).toEqual({
-      clientType: ClientType.EVENT,
       ref: 'C-1',
       refPoOther: { contains: 'PO-42', mode: 'insensitive' },
     });
@@ -218,6 +214,14 @@ describe('tripWindow — the search box', () => {
         },
       },
       {
+        event: {
+          OR: [
+            { name: { contains: 'Dubois', mode: 'insensitive' } },
+            { ref: { contains: 'Dubois', mode: 'insensitive' } },
+          ],
+        },
+      },
+      {
         driver: {
           OR: [
             { firstName: { contains: 'Dubois', mode: 'insensitive' } },
@@ -247,19 +251,19 @@ describe('tripWindow — the five Trip list views', () => {
       { board: true, period: 'upcoming', search: 'Nice' },
       NOW,
     );
-    // All four narrowings coexist — the board rule, the account type, the
+    // All four narrowings coexist — the board rule, the category, the
     // search and the period, none of them overwriting another.
     expect(Object.keys(where).sort()).toEqual([
       'AND',
       'OR',
-      'client',
+      'eventId',
       'pickupAt',
     ]);
     expect(where.OR).toEqual([
       { pickupAt: { gte: PARIS_MIDNIGHT } },
       { driverId: null },
     ]);
-    expect(where.client).toEqual({ clientType: { not: ClientType.EVENT } });
+    expect(where.eventId).toBeNull();
     expect(where.AND).toHaveLength(1);
     expect(where.pickupAt).toEqual({ gte: PARIS_MIDNIGHT });
   });
@@ -284,8 +288,10 @@ describe('tripWindow — the five Trip list views', () => {
       // Billable rule: never once the partner declined; only a finished job —
       // Completed, or cancelled with a fee. A partner company's job too: it is
       // no longer billable a minute past its pickup (upcoming-day-separators.md).
+      // An event's only once it is validated (client-events.md).
       AND: [
         { partnerDeclinedAt: null },
+        { OR: [{ eventId: null }, { event: { validatedAt: { not: null } } }] },
         {
           OR: [
             { steps: { some: { step: TripStepKind.DROPPED } } },

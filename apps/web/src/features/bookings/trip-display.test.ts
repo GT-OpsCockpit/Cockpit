@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cancellationFeeLabel, dayBreakLabel, fleetVehicleLabel, itineraryLabel, pocTooltipLabel, shortPlaceLabel, urgencyRowClass } from './trip-display'
-import { baseTrip, step } from './test-fixtures'
+import { cancellationFeeLabel, clientAccountLabel, dayBreakLabel, fleetVehicleLabel, itineraryLabel, pocTooltipLabel, shortPlaceLabel, urgencyRowClass } from './trip-display'
+import { baseClient, baseEvent, baseTrip, step } from './test-fixtures'
 import { TripEntityCancellationFee, TripEntityService, TripStepEntityStep } from '@cockpit/shared/api'
 import type { TripEntity } from '@cockpit/shared/api'
 
@@ -187,5 +187,15 @@ describe('urgencyRowClass', () => {
     expect(
       soon(TripStepEntityStep.ACCEPTED, { driverId: null, subContractor: true, directPartnerId: 'p-1', partnerDeclinedAt: '2026-01-01T00:00:00.000Z' }),
     ).toBe('bg-destructive/15')
+  })
+})
+
+describe('clientAccountLabel', () => {
+  it("clarifies an event's booking with the event, an ordinary one with the client's name", () => {
+    const client = baseClient({ acronym: 'ACM', company: 'Acme Corp' })
+    expect(clientAccountLabel(baseTrip({ client }))).toEqual({ primary: 'ACM', secondary: 'Acme Corp' })
+    expect(clientAccountLabel(baseTrip({ client, event: baseEvent({ name: 'Gala' }) }))).toEqual({ primary: 'ACM', secondary: 'Gala' })
+    const noAcronym = baseClient({ acronym: null, company: 'Acme Corp' })
+    expect(clientAccountLabel(baseTrip({ client: noAcronym }))).toEqual({ primary: 'Acme Corp' })
   })
 })

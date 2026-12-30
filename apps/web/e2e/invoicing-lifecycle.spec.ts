@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
 import { completeTrip } from './driver-session'
-import { createdTripRef, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
+import { createEvent, createEventBooking, createdTripRef, dateFromToday, fillAddress, fillArea, fillPaxName, stubGeocoder } from './helpers'
 
 /**
  * Covers the /invoicing Customer tab: search a pending trip, turn it into an
@@ -172,49 +172,20 @@ test.describe('Invoicing — Customer tab lifecycle', () => {
 })
 
 /**
- * An Events booking can only be invoiced from this tab — the Events page has
- * no invoicing action, and the Bookings creation dialog excludes Events
- * accounts from its Customer picker. So this walks the one route there is.
+ * An event's booking is invoiced from this tab once the event is validated —
+ * what validating does is walked in events-lifecycle.spec.ts.
  */
 test.describe('Invoicing — Events mode', () => {
-  test.beforeEach(async ({ page }) => stubGeocoder(page))
-
   test('invoices an Events booking through the Customer tab', async ({ page, request }) => {
     const stamp = Date.now()
     const eventName = `E2E Inv Gala ${stamp}`
 
-    // --- An Events account and one priced booking against it ---
-    await page.goto('/events')
-    await page.getByRole('button', { name: 'New', exact: true }).click()
-    const newDialog = page.getByRole('dialog', { name: 'New Events account' })
-    await newDialog.getByLabel('Event name', { exact: true }).fill(eventName)
-    await newDialog.getByLabel('Event country', { exact: true }).click()
-    await page.getByPlaceholder('Search country…').fill('Fra')
-    await page.getByRole('option', { name: 'France (FR)' }).click()
-    await fillArea(page, newDialog, 'Monte-Carlo', 'Event area')
-    await newDialog.getByLabel('Start date', { exact: true }).fill('2027-06-01')
-    await newDialog.getByLabel('End date', { exact: true }).fill('2027-06-03')
-    await newDialog.getByRole('button', { name: 'Create' }).click()
-    await expect(toast(page, /^Event account \w+ created\.$/)).toBeVisible()
-
-    await page.getByRole('button', { name: 'Confirm' }).click()
-    await page.getByRole('button', { name: 'New booking' }).click()
-    const bookingDialog = page.getByRole('dialog', { name: `New booking — ${eventName}` })
-    await selectInDialog(page, bookingDialog, 'Country', 'Fra', 'France (FR)')
-    await fillArea(page, bookingDialog, 'Nice')
-    await bookingDialog.locator('input[type="date"]').fill('2027-06-01')
-    await bookingDialog.locator('input[type="time"]').fill('10:00')
-    await selectFromDropdown(page, bookingDialog, 'Vehicle', 'Business')
-    await fillPaxName(page, bookingDialog, `E2E Inv Event Pax ${stamp}`)
-    await fillAddress(page, bookingDialog, 'PU', 'Nice Airport')
-    await bookingDialog.getByRole('textbox', { name: 'Flight number' }).fill('AF7700')
-    await fillAddress(page, bookingDialog, 'DO', 'Hotel Negresco')
-    await bookingDialog.getByLabel('POC Mobile').fill('+33612345678')
-    await bookingDialog.getByRole('spinbutton', { name: 'Retail excl. VAT' }).fill('250')
-    await bookingDialog.getByRole('button', { name: 'Create', exact: true }).click()
-
-    const tripRef = await createdTripRef(page, bookingDialog, /^Trip (R-[\w-]+) created \(account \w+\)\.$/)
+    const day = dateFromToday(-3)
+    const event = await createEvent(request, eventName, { countryCode: 'FR', area: 'Nice', startDate: day, endDate: day })
+    const tripRef = await createEventBooking(request, { ...event, day })
     await completeTrip(request, tripRef)
+    const validated = await request.post(`${API_BASE_URL}/api/client-events/${event.eventRef}/validate`)
+    expect(validated.ok()).toBe(true)
 
     // --- Invoicing, Events mode: the booking has to be listed as pending ---
     await page.goto('/invoicing')
@@ -230,7 +201,7 @@ test.describe('Invoicing — Events mode', () => {
 
     const pendingRow = page.getByRole('row').filter({ hasText: tripRef })
     await expect(pendingRow).toBeVisible()
-    await expect(pendingRow.getByText('250.00 €')).toBeVisible()
+    await expect(pendingRow.getByText('100.00 €')).toBeVisible()
 
     // --- and invoiced from there ---
     // Trips are ticked to be invoiced; the button counts them.
@@ -245,7 +216,7 @@ test.describe('Invoicing — Events mode', () => {
     await expect(invoiceToast).toBeVisible()
 
     const invoiceRow = page.getByRole('row').filter({ hasText: eventName })
-    await expect(invoiceRow.getByText('275.00 € gross')).toBeVisible() // 250 net + 10% VAT
-    await expect(invoiceRow.getByText('250.00 € net')).toBeVisible()
+    await expect(invoiceRow.getByText('110.00 € gross')).toBeVisible() // 100 net + 10% VAT
+    await expect(invoiceRow.getByText('100.00 € net')).toBeVisible()
   })
 })

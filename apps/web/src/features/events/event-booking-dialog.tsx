@@ -2,16 +2,18 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import type { ClientEntity } from '@cockpit/shared/api'
-import { getTripsControllerListQueryKey, useTripsControllerCreate } from '@cockpit/shared/api'
+import { getTripsControllerListQueryKey, useMetaControllerGetMeta, useTripsControllerCreate } from '@cockpit/shared/api'
 import { queryClient } from '@/lib/query-client'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { Button } from '@/components/ui/button'
+import { FilterField } from '@/components/filter-field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { RecordFormDialog } from '@/components/record-form-dialog'
 import { TripFormFields } from '../bookings/trip-form-fields'
 import { tripFormDefaults, tripFormSchema, type TripFormValues } from '../bookings/trip-form-schema'
-import { forCustomer } from '../bookings/booking-prefill'
+import { placeLabel } from './event-display'
+import { forEventPlace, type ActiveEvent } from './event-prefill'
 import { buildEventTripDto } from './bulk-create'
 import { BulkDatesDialog } from './bulk-dates-dialog'
 
@@ -48,18 +50,20 @@ function clearDraft() {
 /**
  * "New booking" modal for the Events page (events.html:63-228, minus the
  * dispatcher-specific bits): same TripFormFields as Bookings, but the
- * Customer field locks to the confirmed event once one is picked above, and
+ * Customer field is locked to the client of the event ticked in the list, and
  * "Create & Dispatch" is replaced by "Create bulk" (dispatching one driver
  * at a time doesn't apply to a batch).
  */
-export function EventCreateDialog({
+export function EventBookingDialog({
   open,
   onOpenChange,
-  confirmedEvent,
+  active,
+  onPlaceChange,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  confirmedEvent: ClientEntity | null
+  active: ActiveEvent | null
+  onPlaceChange: (place: ActiveEvent['place']) => void
 }) {
   const form = useForm<TripFormValues>({
     resolver: zodResolver(tripFormSchema),
@@ -67,8 +71,14 @@ export function EventCreateDialog({
   })
   const [bulkOpen, setBulkOpen] = useState(false)
 
+  const meta = useMetaControllerGetMeta()
+  const forEvent = (values: TripFormValues) => forEventPlace(values, active, meta.data)
+
   useEffect(() => {
-    if (open) form.reset(forCustomer(loadDraft(), confirmedEvent?.ref ?? ''))
+    if (!open) return
+    const draft = loadDraft()
+    // The same event's draft stays as it was left.
+    form.reset(active && draft.eventRef === active.event.ref ? draft : forEvent(draft))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -78,13 +88,14 @@ export function EventCreateDialog({
   }, [form])
 
   useEffect(() => {
-    form.reset(forCustomer(form.getValues(), confirmedEvent?.ref ?? ''))
-  }, [confirmedEvent, form])
+    form.reset(forEvent(form.getValues()))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, form])
 
   const createTrip = useTripsControllerCreate()
 
   const afterCreate = () => {
-    form.reset({ ...tripFormDefaults(), clientRef: confirmedEvent?.ref ?? '' })
+    form.reset(forEvent(tripFormDefaults()))
     clearDraft()
     onOpenChange(false)
     void queryClient.invalidateQueries({ queryKey: getTripsControllerListQueryKey() })
@@ -102,10 +113,6 @@ export function EventCreateDialog({
   })
 
   const onCreateBulk = async () => {
-    if (!confirmedEvent?.eventStartDate || !confirmedEvent?.eventEndDate) {
-      toast.error('Select an event above first (Client, in the Select event box).')
-      return
-    }
     const valid = await form.trigger()
     if (!valid) return
     setBulkOpen(true)
@@ -116,7 +123,7 @@ export function EventCreateDialog({
       <RecordFormDialog
         open={open}
         onOpenChange={onOpenChange}
-        title={`New booking${confirmedEvent ? ` — ${confirmedEvent.name}` : ''}`}
+        title={`New booking${active ? ` — ${active.event.name}` : ''}`}
         record={{ form, onSubmit: onCreate, isSubmitting: createTrip.isPending }}
         submitLabel="Create"
         contentClassName="sm:max-w-4xl"
@@ -125,8 +132,7 @@ export function EventCreateDialog({
           <Button
             type="button"
             variant="secondary"
-            disabled={createTrip.isPending || !confirmedEvent}
-            title={confirmedEvent ? undefined : 'Select an event above first'}
+            disabled={createTrip.isPending || !active}
             onClick={onCreateBulk}
           >
             {createTrip.isPending && <Spinner />}
@@ -134,19 +140,44 @@ export function EventCreateDialog({
           </Button>
         }
       >
+        {active && active.event.places.length > 1 && (
+          <div className="mb-5">
+            <FilterField label="Place and dates" htmlFor="event-booking-place">
+              <Select
+                value={active.place.id}
+                onValueChange={(id) => onPlaceChange(active.event.places.find((p) => p.id === id)!)}
+              >
+                <SelectTrigger id="event-booking-place" className="w-full sm:w-80">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {active.event.places.map((place) => (
+                    <SelectItem key={place.id} value={place.id}>
+                      {placeLabel(place)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterField>
+          </div>
+        )}
         <TripFormFields
           form={form}
-          clientFieldDisabled={!!confirmedEvent}
+          clientFieldDisabled={!!active}
           hideVatMode
-          eventClientRef={confirmedEvent?.ref}
-          clientSeedOption={confirmedEvent ? { value: confirmedEvent.ref, label: confirmedEvent.name, email: confirmedEvent.email } : null}
+          clientSeedOption={
+            active
+              ? { value: active.event.client.ref, label: active.event.client.name, email: active.event.client.email }
+              : null
+          }
         />
       </RecordFormDialog>
-      {confirmedEvent && (
+      {active && (
         <BulkDatesDialog
+          key={active.place.id}
           open={bulkOpen}
           onOpenChange={setBulkOpen}
-          confirmedEvent={confirmedEvent}
+          active={active}
           formValues={form.getValues()}
           onDone={afterCreate}
         />

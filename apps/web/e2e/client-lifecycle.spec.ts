@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { fillArea } from './helpers'
 
 /**
  * Covers the paths flagged as never exercised end-to-end during the initial
- * build: Company/Events creation, editing an
+ * build: Company creation, editing an
  * existing account (prefill + save), deactivate/reactivate, and the filters
  * bar. Individual creation (incl. validation errors) was already verified in
  * that session — not repeated here.
@@ -66,7 +65,7 @@ async function showOnly(page: Page, ref: string) {
 }
 
 test.describe('Clients — account lifecycle', () => {
-  test('create Company & Events accounts, edit, deactivate/reactivate, and filter', async ({ page }) => {
+  test('create a Company account, edit, deactivate/reactivate, and filter', async ({ page }) => {
     const stamp = Date.now()
     await page.goto('/clients')
 
@@ -74,7 +73,10 @@ test.describe('Clients — account lifecycle', () => {
     const companyName = `E2E Company ${stamp}`
     await page.getByRole('button', { name: 'New account' }).click()
     let dialog = page.getByRole('dialog')
-    await selectFromDropdown(page, 'Account type', 'Company')
+    // An event is not an account: it is attached to one, on the Events page.
+    await page.getByRole('combobox', { name: 'Account type' }).click()
+    await expect(page.getByRole('option')).toHaveText(['Individual', 'Company'])
+    await page.getByRole('option', { name: 'Company', exact: true }).click()
     await dialog.getByLabel('Company name', { exact: true }).fill(companyName)
     // Also exercises the general address `countryCode` field (handoff flagged
     // it as never filled/saved before this spec) — verified round-tripping
@@ -94,27 +96,6 @@ test.describe('Clients — account lifecycle', () => {
     // step's generic "Account (\w+) created." matcher can't pick up this
     // still-lingering toast instead of the new one.
     await expect(companyToast).toBeHidden({ timeout: 6000 })
-
-    // --- Create an Events account end-to-end ---
-    const eventName = `E2E Event ${stamp}`
-    await page.getByRole('button', { name: 'New account' }).click()
-    dialog = page.getByRole('dialog')
-    await selectFromDropdown(page, 'Account type', 'Events')
-    await dialog.getByLabel('Event name', { exact: true }).fill(eventName)
-    await selectCountry(page, 'Event country', 'Fra', 'France (FR)')
-    await fillArea(page, dialog, 'Nice', 'Event area')
-    await dialog.getByLabel('Start date', { exact: true }).fill('2026-09-01')
-    await dialog.getByLabel('End date', { exact: true }).fill('2026-09-05')
-    await dialog.getByRole('button', { name: 'Create' }).click()
-
-    const eventToast = toast(page, /^Account (\w+) created\.$/)
-    await expect(eventToast).toBeVisible()
-    const eventRef = (await eventToast.textContent())?.match(/Account (\w+) created/)?.[1]
-    if (!eventRef) throw new Error('Could not read the created Events account ref off the toast.')
-
-    await showOnly(page, eventRef)
-    await expect(row(page, eventRef)).toBeVisible()
-    await expect(row(page, eventRef).getByText('Events', { exact: true })).toBeVisible()
 
     // --- Edit: open, verify prefill, change a field, save ---
     await showOnly(page, companyRef)
@@ -151,7 +132,6 @@ test.describe('Clients — account lifecycle', () => {
     const search = page.getByPlaceholder('Search by ref, name, email or acronym…')
     await search.fill(companyRef)
     await expect(row(page, companyRef)).toBeVisible()
-    await expect(row(page, eventRef)).toHaveCount(0)
     await search.fill('')
 
     await search.fill('atlas capital')
@@ -162,7 +142,6 @@ test.describe('Clients — account lifecycle', () => {
     await selectFromDropdown(page, 'Type', 'Individual')
     await expect(page.getByRole('row', { name: 'Marc Dubois' })).toBeVisible()
     await expect(row(page, companyRef)).toHaveCount(0)
-    await expect(row(page, eventRef)).toHaveCount(0)
 
     await selectFromDropdown(page, 'Type', 'All types')
     await showOnly(page, companyRef)

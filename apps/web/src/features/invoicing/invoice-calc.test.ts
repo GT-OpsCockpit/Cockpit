@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { InvoiceEntity } from '@cockpit/shared/api'
 import { TripEntityService } from '@cockpit/shared/api'
 import { baseExtra, baseTrip } from '../bookings/test-fixtures'
 import { baseInvoice } from './test-fixtures'
-import { allNoVatLines, hasNoVatLines, invoiceLineRows, round2 } from './invoice-calc'
+import { allNoVatLines, hasNoVatLines, invoiceEventNames, invoiceLineRows, round2 } from './invoice-calc'
 
 describe('round2', () => {
   it('rounds to 2 decimals', () => {
@@ -179,4 +180,14 @@ it('names the sticker beside the passenger, on every line of the booking', () =>
     invoiceLineRows(baseInvoice({ trips: [{ invoiceId: 'invoice-1', tripId: 'trip-1', trip: baseTrip({ priceEur: '150', sticker, extras: [baseExtra()] }) }] })).map((r) => r.passenger)
   expect(rowsOf('A12')).toEqual(['Jane Doe – Sticker A12', 'Jane Doe – Sticker A12'])
   expect(rowsOf(null)).toEqual(['Jane Doe', 'Jane Doe'])
+})
+
+describe('invoiceEventNames', () => {
+  const invoiceOf = (names: (string | null)[]) =>
+    ({ trips: names.map((name) => ({ trip: { event: name && { name } } })) }) as unknown as InvoiceEntity
+
+  it('names each event once, and none for ordinary bookings', () => {
+    expect(invoiceEventNames(invoiceOf(['Gala', 'Gala', null, 'Regatta']))).toBe('Gala, Regatta')
+    expect(invoiceEventNames(invoiceOf([null]))).toBe('')
+  })
 })

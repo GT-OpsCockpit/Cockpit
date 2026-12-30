@@ -1,13 +1,10 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DateTime } from 'luxon';
 import {
   clientDisplayName,
-  driverDisplayName,
   isValidEmail,
   normalizeEmail,
 } from '@cockpit/shared';
@@ -15,16 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RefCounterService } from '../common/ref-counter/ref-counter.service';
 import { normalizePhone } from '../common/utils/normalize-phone';
 import { searchTokensFilter } from '../common/utils/search-tokens';
-import {
-  outsideEventWindowFilter,
-  todayUtcMidnight,
-} from '../common/business/assignability';
-import { ReactivateDto } from './dto/reactivate.dto';
-import { ReactivateResponseEntity } from './dto/reactivate-response.entity';
-import { ReactivationCandidatesEntity } from './dto/reactivation-candidates.entity';
-import { can } from '../common/permissions/permissions';
 import { assertRequiredFields } from '../common/business/assert-required-fields';
-import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
 import { CreateClientDto } from './dto/create-client.dto';
 import { CreateClientContactDto } from './dto/create-client-contact.dto';
 import { UpdateClientContactDto } from './dto/update-client-contact.dto';
@@ -42,18 +30,13 @@ import type { Client, Prisma } from '../../generated/prisma/client';
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 
-// Same reference zone as TripsService's urgency/period-window logic.
-const PARIS_ZONE = 'Europe/Paris';
-
 const REF_PREFIX: Record<ClientType, string> = {
   [ClientType.INDIVIDUAL]: 'CI',
   [ClientType.COMPANY]: 'CC',
-  [ClientType.EVENT]: 'CE',
 };
 const REF_SCOPE: Record<ClientType, string> = {
   [ClientType.INDIVIDUAL]: 'client:individual',
   [ClientType.COMPANY]: 'client:company',
-  [ClientType.EVENT]: 'client:event',
 };
 
 export type ClientWithName = Client & { name: string };
@@ -73,25 +56,6 @@ export class ClientsService {
     const where: Prisma.ClientWhereInput = {};
     if (!query.includeInactive) where.active = true;
     if (query.type) where.clientType = query.type;
-    if (query.excludeType) where.clientType = { not: query.excludeType };
-
-    // Same rules EventLinkService enforces on write (see
-    // ListClientsQueryDto): an Event is linkable only if it hasn't ended and
-    // happens where the record is. Area comparison is case-insensitive and
-    // trimmed, matching the legacy's locAreaKey.
-    if (query.eventCountry) where.eventCountry = query.eventCountry;
-    if (query.eventArea?.trim()) {
-      where.eventArea = { equals: query.eventArea.trim(), mode: 'insensitive' };
-    }
-    if (query.eventNotEnded) {
-      // The null branch mirrors the legacy's `!c.eventEndDate ||` and
-      // withinEventWindow: the column is nullable, and a record with no end
-      // date on file is not evidence that the event is over.
-      where.OR = [
-        { eventEndDate: null },
-        { eventEndDate: { gte: todayUtcMidnight() } },
-      ];
-    }
 
     // `name` is derived (clientDisplayName), not a column — search the fields
     // it's derived from instead, plus ref/email/acronym. Token by token, so a
@@ -125,26 +89,9 @@ export class ClientsService {
     return { data: clients.map(withName), total, page, limit };
   }
 
-  async create(
-    dto: CreateClientDto,
-    user: AuthenticatedUser,
-  ): Promise<ClientEntity> {
-    const isEvent = dto.clientType === ClientType.EVENT;
+  async create(dto: CreateClientDto): Promise<ClientEntity> {
     assertRequiredFields('client', dto);
 
-    // Ported from the legacy's separate OWNER_PASSWORD gate on creating an
-    // event in the past (events.html:437-444) — see docs/agents/permissions.md.
-    if (isEvent && dto.eventStartDate) {
-      const todayParis = DateTime.now().setZone(PARIS_ZONE).toISODate();
-      if (
-        dto.eventStartDate < todayParis! &&
-        !can(user, 'client:create-past-event')
-      ) {
-        throw new ForbiddenException(
-          'Creating an event with a past start date requires the Admin role.',
-        );
-      }
-    }
     const email = dto.email?.trim() ? normalizeEmail(dto.email) : null;
     if (email) {
       this.assertValidEmailFormat(email, 'email address');
@@ -186,12 +133,6 @@ export class ClientsService {
         pocName: dto.pocName?.trim() || contactFullName || null,
         pocPhone: normalizePhone(dto.pocPhone),
         pocEmail,
-        eventCountry: isEvent ? dto.eventCountry || null : null,
-        eventArea: isEvent ? dto.eventArea || null : null,
-        eventStartDate:
-          isEvent && dto.eventStartDate ? new Date(dto.eventStartDate) : null,
-        eventEndDate:
-          isEvent && dto.eventEndDate ? new Date(dto.eventEndDate) : null,
       },
     });
     return withName(client);
@@ -201,20 +142,14 @@ export class ClientsService {
     const existing = await this.findByRefOrThrow(ref);
 
     const clientType = dto.clientType ?? existing.clientType;
-    const isEvent = clientType === ClientType.EVENT;
     // The values as they will be *after* the write, not as they arrived: a
     // PATCH that touches nothing must not fail on a field the stored row
-    // already carries. Getting this merge wrong here is how the create/update
-    // event-field bugs happened.
+    // already carries.
     assertRequiredFields('client', {
       clientType,
       company: dto.company ?? existing.company,
       contactFirstName: dto.contactFirstName ?? existing.contactFirstName,
       contactLastName: dto.contactLastName ?? existing.contactLastName,
-      eventCountry: dto.eventCountry ?? existing.eventCountry,
-      eventArea: dto.eventArea ?? existing.eventArea,
-      eventStartDate: dto.eventStartDate ?? existing.eventStartDate,
-      eventEndDate: dto.eventEndDate ?? existing.eventEndDate,
     });
 
     const mergedFirst =
@@ -262,22 +197,6 @@ export class ClientsService {
       where: { ref },
       data: {
         ...(dto.clientType !== undefined && { clientType: dto.clientType }),
-        eventCountry: isEvent
-          ? (dto.eventCountry ?? existing.eventCountry) || null
-          : null,
-        eventArea: isEvent
-          ? (dto.eventArea ?? existing.eventArea) || null
-          : null,
-        eventStartDate: isEvent
-          ? dto.eventStartDate
-            ? new Date(dto.eventStartDate)
-            : existing.eventStartDate
-          : null,
-        eventEndDate: isEvent
-          ? dto.eventEndDate
-            ? new Date(dto.eventEndDate)
-            : existing.eventEndDate
-          : null,
         ...(dto.contactFirstName !== undefined && {
           contactFirstName: dto.contactFirstName || null,
         }),
@@ -320,14 +239,17 @@ export class ClientsService {
 
   async delete(ref: string): Promise<OkResponseEntity> {
     const client = await this.findByRefOrThrow(ref);
-    const [tripCount, invoiceCount, quoteCount] = await Promise.all([
-      this.prisma.trip.count({ where: { clientId: client.id } }),
-      this.prisma.invoice.count({ where: { clientId: client.id } }),
-      this.prisma.quote.count({ where: { clientId: client.id } }),
-    ]);
-    if (tripCount > 0 || invoiceCount > 0 || quoteCount > 0) {
+    const [tripCount, invoiceCount, quoteCount, eventCount] = await Promise.all(
+      [
+        this.prisma.trip.count({ where: { clientId: client.id } }),
+        this.prisma.invoice.count({ where: { clientId: client.id } }),
+        this.prisma.quote.count({ where: { clientId: client.id } }),
+        this.prisma.clientEvent.count({ where: { clientId: client.id } }),
+      ],
+    );
+    if (tripCount + invoiceCount + quoteCount + eventCount > 0) {
       throw new BadRequestException(
-        'This account has trips, invoices or quotes on file and cannot be deleted — deactivate it instead.',
+        'This account has trips, invoices, quotes or events on file and cannot be deleted — deactivate it instead.',
       );
     }
     await this.prisma.client.delete({ where: { ref } });
@@ -493,127 +415,6 @@ export class ClientsService {
     const client = await this.prisma.client.findUnique({ where: { ref } });
     if (!client) throw new NotFoundException('Account not found');
     return client;
-  }
-
-  /**
-   * Dormant Events drivers and vehicles that could be relinked to this Event.
-   *
-   * A venue or a region often hosts a returning event — the same Gala every
-   * year — and the crew set up for last year's edition is still on file,
-   * scoped to it and therefore inactive. The legacy offered to relink them in
-   * one step right after the new Events account was created, rather than
-   * having them re-entered from scratch (offerEventReactivation,
-   * common.js:3912).
-   *
-   * A candidate is: an Events record based where this Event happens, still
-   * scoped to a *different* Event, and currently outside that Event's dates.
-   * Matched on the record's own Country/Area, which since the §4.3 port is
-   * the same thing as its event link's location (see EventLinkService).
-   */
-  async listReactivationCandidates(
-    ref: string,
-  ): Promise<ReactivationCandidatesEntity> {
-    const event = await this.findByRefOrThrow(ref);
-    if (event.clientType !== ClientType.EVENT) {
-      throw new BadRequestException('This account is not an Events account.');
-    }
-    if (!event.eventCountry || !event.eventArea?.trim()) {
-      return { drivers: [], fleetVehicles: [] };
-    }
-
-    const where = {
-      active: true,
-      countryCode: event.eventCountry,
-      area: { equals: event.eventArea.trim(), mode: 'insensitive' as const },
-      NOT: { eventClientId: event.id },
-      ...outsideEventWindowFilter(todayUtcMidnight()),
-    };
-
-    const [drivers, fleetVehicles] = await Promise.all([
-      this.prisma.driver.findMany({
-        where,
-        include: { eventClient: true },
-        orderBy: { ref: 'asc' },
-      }),
-      this.prisma.fleetVehicle.findMany({
-        where,
-        include: { eventClient: true, category: true },
-        orderBy: { ref: 'asc' },
-      }),
-    ]);
-
-    const previous = (client: { ref: string; company: string | null }) => ({
-      previousEventRef: client.ref,
-      previousEventName: client.company ?? client.ref,
-    });
-
-    return {
-      drivers: drivers.map((d) => ({
-        ref: d.ref,
-        label: driverDisplayName(d),
-        ...previous(d.eventClient!),
-      })),
-      fleetVehicles: fleetVehicles.map((v) => ({
-        ref: v.ref,
-        label: `${v.regNbr} (${v.category.name})`,
-        ...previous(v.eventClient!),
-      })),
-    };
-  }
-
-  /**
-   * Relinks the chosen candidates to this Event. One transaction rather than
-   * the legacy's N sequential PUTs, so a half-applied batch can't happen.
-   * Only records listReactivationCandidates would have offered are accepted —
-   * the refs come from a form, so they are re-checked, not trusted.
-   */
-  async reactivate(
-    ref: string,
-    dto: ReactivateDto,
-  ): Promise<ReactivateResponseEntity> {
-    const event = await this.findByRefOrThrow(ref);
-    const candidates = await this.listReactivationCandidates(ref);
-
-    const keep = (asked: string[] | undefined, offered: { ref: string }[]) => {
-      const allowed = new Set(offered.map((c) => c.ref));
-      const requested = asked ?? [];
-      const kept = requested.filter((r) => allowed.has(r));
-      if (kept.length !== requested.length) {
-        throw new BadRequestException(
-          'One of the selected records can no longer be relinked to this Event — reopen the list.',
-        );
-      }
-      return kept;
-    };
-
-    const driverRefs = keep(dto.driverRefs, candidates.drivers);
-    const fleetVehicleRefs = keep(
-      dto.fleetVehicleRefs,
-      candidates.fleetVehicles,
-    );
-    const link = {
-      eventsOnly: true,
-      eventCountry: event.eventCountry,
-      eventArea: event.eventArea,
-      eventClientId: event.id,
-    };
-
-    await this.prisma.$transaction([
-      this.prisma.driver.updateMany({
-        where: { ref: { in: driverRefs } },
-        data: link,
-      }),
-      this.prisma.fleetVehicle.updateMany({
-        where: { ref: { in: fleetVehicleRefs } },
-        data: link,
-      }),
-    ]);
-
-    return {
-      ok: true,
-      drivers: driverRefs.length,
-      fleetVehicles: fleetVehicleRefs.length,
-    };
   }
 
   private assertValidEmailFormat(email: string, fieldLabel: string): void {

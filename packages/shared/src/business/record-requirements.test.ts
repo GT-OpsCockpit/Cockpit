@@ -9,14 +9,6 @@ describe('missingFields — accounts', () => {
   const complete: Record<string, RecordValues> = {
     INDIVIDUAL: { clientType: 'INDIVIDUAL', contactFirstName: 'Jane', contactLastName: 'Doe' },
     COMPANY: { clientType: 'COMPANY', company: 'Atlas Capital' },
-    EVENT: {
-      clientType: 'EVENT',
-      company: 'Grand Prix',
-      eventCountry: 'MC',
-      eventArea: 'Monaco',
-      eventStartDate: '2026-05-01',
-      eventEndDate: '2026-05-03',
-    },
   }
 
   it.each(Object.keys(complete))('asks for nothing when a %s account is complete', (type) => {
@@ -25,31 +17,6 @@ describe('missingFields — accounts', () => {
 
   const cases: [string, RecordValues, string[]][] = [
     ['a Company with no name', { clientType: 'COMPANY' }, ['Company name is required for a Company-type account.']],
-    [
-      'an Events account with no name',
-      { ...complete.EVENT, company: '' },
-      ['Event name is required for an Events-type account.'],
-    ],
-    [
-      'an Events account with no country',
-      { ...complete.EVENT, eventCountry: '' },
-      ['Country is required for an Events-type account.'],
-    ],
-    [
-      'an Events account with no area',
-      { ...complete.EVENT, eventArea: '' },
-      ['Area is required for an Events-type account.'],
-    ],
-    [
-      'an Events account with no start date',
-      { ...complete.EVENT, eventStartDate: '' },
-      ['Start date is required for an Events-type account.'],
-    ],
-    [
-      'an Events account with no end date',
-      { ...complete.EVENT, eventEndDate: '' },
-      ['End date is required for an Events-type account.'],
-    ],
     [
       'an Individual with only a first name',
       { clientType: 'INDIVIDUAL', contactFirstName: 'Jane' },
@@ -72,61 +39,37 @@ describe('missingFields — accounts', () => {
     ])
   })
 
-  // ClientsService.update() merges the DTO over the stored row, where the
-  // event dates come back as Date objects rather than strings.
-  it('accepts a stored Date as a filled-in event date', () => {
-    expect(
-      missingFields('client', {
-        ...complete.EVENT,
-        eventStartDate: new Date('2026-05-01'),
-        eventEndDate: new Date('2026-05-03'),
-      }),
-    ).toEqual([])
-  })
-
-  // The legacy refused to enable Confirm on an inverted range and set
-  // dateEnd.min from dateStart (clients.html:436-448, events.html:401-413).
-  // Nothing downstream survives an event that ends before it starts: the
-  // "not ended" filter, the availability window, the reactivation candidates
-  // and the Events bulk — which silently creates zero bookings.
-  it('refuses an event that ends before it starts', () => {
-    expect(
-      missingFields('client', { ...complete.EVENT, eventStartDate: '2026-05-03', eventEndDate: '2026-05-01' }),
-    ).toEqual([
-      {
-        fields: ['eventStartDate', 'eventEndDate'],
-        message: 'End date must be on or after the start date.',
-      },
-    ])
-  })
-
-  it('accepts a single-day event', () => {
-    expect(
-      missingFields('client', { ...complete.EVENT, eventStartDate: '2026-05-01', eventEndDate: '2026-05-01' }),
-    ).toEqual([])
-  })
-
-  it('compares stored Dates as well as typed strings', () => {
-    expect(
-      messagesFor('client', {
-        ...complete.EVENT,
-        eventStartDate: new Date('2026-05-03'),
-        eventEndDate: new Date('2026-05-01'),
-      }),
-    ).toEqual(['End date must be on or after the start date.'])
-  })
-
-  // Only ever one complaint per field pair: an absent end date is already
-  // reported as missing, and "must be on or after" would be noise on top.
-  it('says nothing about ordering while a date is still missing', () => {
-    expect(messagesFor('client', { ...complete.EVENT, eventEndDate: '' })).toEqual([
-      'End date is required for an Events-type account.',
-    ])
-  })
-
   it('does not accept whitespace as a filled-in field', () => {
     expect(messagesFor('client', { clientType: 'COMPANY', company: '   ' })).toEqual([
       'Company name is required for a Company-type account.',
+    ])
+  })
+})
+
+// docs/feature-requests/client-events.md
+describe('missingFields — the places of an event', () => {
+  const place = { countryCode: 'MC', area: 'Monaco', startDate: '2026-05-01', endDate: '2026-05-03' }
+
+  it('asks for nothing when complete, a single day included', () => {
+    expect(missingFields('eventPlace', place)).toEqual([])
+    expect(missingFields('eventPlace', { ...place, endDate: place.startDate })).toEqual([])
+  })
+
+  it.each([
+    ['countryCode', 'Country is required.'],
+    ['area', 'Area is required.'],
+    ['startDate', 'Start date is required.'],
+    // Not "must be on or after" on top.
+    ['endDate', 'End date is required.'],
+  ])('names a missing %s, and nothing else', (field, message) => {
+    expect(missingFields('eventPlace', { ...place, [field]: '' })).toEqual([{ fields: [field], message }])
+  })
+
+  // Nothing downstream survives an event that ends before it starts: the
+  // availability window, the overview, Create bulk.
+  it('refuses a place that ends before it starts', () => {
+    expect(missingFields('eventPlace', { ...place, startDate: '2026-05-03', endDate: '2026-05-01' })).toEqual([
+      { fields: ['endDate'], message: 'End date must be on or after the start date.' },
     ])
   })
 })

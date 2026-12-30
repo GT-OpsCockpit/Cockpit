@@ -25,10 +25,6 @@ function validBase(overrides: Partial<ClientFormValues> = {}): ClientFormValues 
     vatNumber: '',
     email: '',
     billing: ClientEntityBilling.ACCOUNT,
-    eventCountry: '',
-    eventArea: '',
-    eventStartDate: '',
-    eventEndDate: '',
     ...overrides,
   }
 }
@@ -50,38 +46,6 @@ describe('clientFormSchema — the shared rules reach the right fields', () => {
       { path: 'contactFirstName', message: 'First and last name are required for an Individual-type account.' },
       { path: 'contactLastName', message: 'First and last name are required for an Individual-type account.' },
     ])
-  })
-
-  // Four separate gaps have to stay four separate fields — a single combined
-  // message could not say which box is empty.
-  it("marks each of an Events account's own fields separately", () => {
-    const eventBase = validBase({
-      clientType: ClientEntityClientType.EVENT,
-      contactFirstName: '',
-      contactLastName: '',
-      company: '',
-    })
-    expect(issues(eventBase).map((i) => i.path)).toEqual([
-      'company',
-      'eventCountry',
-      'eventArea',
-      'eventStartDate',
-      'eventEndDate',
-    ])
-  })
-
-  it('applies no account-type requirement the shared rules did not raise', () => {
-    const event = validBase({
-      clientType: ClientEntityClientType.EVENT,
-      contactFirstName: '',
-      contactLastName: '',
-      company: 'Grand Prix 2026',
-      eventCountry: 'FR',
-      eventArea: 'Nice',
-      eventStartDate: '2026-09-01',
-      eventEndDate: '2026-09-05',
-    })
-    expect(clientFormSchema.safeParse(event).success).toBe(true)
   })
 })
 

@@ -20,6 +20,6 @@ export const AuthMeEntityPermissionsItem = {
   'user:manage': 'user:manage',
   'driver:reactivate': 'driver:reactivate',
   'vehicle:reactivate': 'vehicle:reactivate',
-  'client:create-past-event': 'client:create-past-event',
+  'event:create-past': 'event:create-past',
   'record:delete': 'record:delete',
 } as const;

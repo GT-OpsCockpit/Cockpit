@@ -34,6 +34,7 @@ export function tripToFormValues(trip: TripEntity): TripFormValues {
     clientRef: trip.client.ref,
     billing: trip.billing ?? undefined,
     passengerName: trip.passengerName,
+    eventRef: trip.event?.ref ?? '',
     sticker: trip.sticker ?? '',
     pickupLocation: trip.pickupLocation,
     dropoffLocation: trip.dropoffLocation ?? '',
@@ -99,6 +100,8 @@ function toTripDto(values: TripFormValues): CreateTripDto {
     instructions: values.instructions || undefined,
     clientRef: values.clientRef,
     passengerName: values.passengerName,
+    // Always sent: empty takes the booking out of its event.
+    eventRef: values.eventRef ?? '',
     sticker: values.sticker?.trim() || undefined,
     pocName: values.pocName || undefined,
     pocPhone: values.pocPhone || undefined,

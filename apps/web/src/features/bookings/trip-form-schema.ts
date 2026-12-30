@@ -28,7 +28,9 @@ export const tripFormSchema = z
     // booking keeps its own.
     billing: z.enum([TripEntityBilling.ACCOUNT, TripEntityBilling.CASH, TripEntityBilling.CARD]).optional(),
     passengerName: z.string().min(1, 'Passenger name is required.'),
-    /** Event clients only — the API drops it for any other. */
+    /** The customer's event it belongs to; empty for an ordinary booking. */
+    eventRef: z.string().optional(),
+    /** An event's booking only — the API drops it for any other. */
     sticker: z.string().max(STICKER_MAX_LENGTH, `${STICKER_MAX_LENGTH} characters at most.`).optional(),
     pickupLocation: z.string().min(1, 'Pickup location is required.'),
     dropoffLocation: z.string().optional(),
@@ -225,6 +227,7 @@ export function tripFormDefaults(): TripFormValues {
     clientRef: '',
     billing: undefined,
     passengerName: '',
+    eventRef: '',
     sticker: '',
     pickupLocation: '',
     dropoffLocation: '',

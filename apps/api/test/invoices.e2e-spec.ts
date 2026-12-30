@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { createTestEvent } from './utils/client-event';
 import { createTestApp } from './utils/test-app';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
@@ -171,7 +172,7 @@ describe('Invoices (e2e)', () => {
     expect(invoices[0].trips).toHaveLength(1);
   });
 
-  it('requires an existing clientRef or eventRef', async () => {
+  it('requires an existing clientRef', async () => {
     await request(server())
       .post('/api/invoices')
       .set('Cookie', cookie)
@@ -184,13 +185,20 @@ describe('Invoices (e2e)', () => {
   // the whole history (period=all).
   describe('GET /api/invoices/default-period', () => {
     async function tripAt(
-      client: ClientBody,
+      client: { ref: string },
       pickupAt: string,
+      eventRef?: string,
     ): Promise<TripBody> {
       const res = await request(server())
         .post('/api/trips')
         .set('Cookie', cookie)
-        .send({ ...BASE_TRIP, clientRef: client.ref, pickupAt, priceEur: 100 })
+        .send({
+          ...BASE_TRIP,
+          clientRef: client.ref,
+          eventRef,
+          pickupAt,
+          priceEur: 100,
+        })
         .expect(201);
       return res.body as TripBody;
     }
@@ -232,25 +240,20 @@ describe('Invoices (e2e)', () => {
       });
     });
 
-    // This tab is the only place an Events booking can be invoiced from, so
-    // its opening period has to account for one — same as the legacy, which
-    // read the full trip list here (invoicing.html:226).
-    it('counts an Events-account booking, which this tab bills too', async () => {
-      const eventClient = await request(server())
-        .post('/api/clients')
-        .set('Cookie', cookie)
-        .send({
-          clientType: 'EVENT',
-          company: 'Grand Prix',
-          eventCountry: 'MC',
-          eventArea: 'Monaco',
-          eventStartDate: '2024-11-18',
-          eventEndDate: '2024-11-25',
-          pocPhone: '+33612121212',
-        })
-        .expect(201);
-      await tripAt(eventClient.body as ClientBody, '2024-11-20T10:00:00.000Z');
+    // This tab is the only place an event's booking can be invoiced from —
+    // once the event is validated, and not a day sooner.
+    it('counts the bookings of an event once it is validated', async () => {
+      const event = await createTestEvent(server(), cookie, {
+        startDate: '2024-11-18',
+        endDate: '2024-11-25',
+      });
+      await tripAt(event.client, '2024-11-20T10:00:00.000Z', event.ref);
+      expect(await period()).toEqual(openingWindow());
 
+      await request(server())
+        .post(`/api/client-events/${event.ref}/validate`)
+        .set('Cookie', cookie)
+        .expect(201);
       expect(await period()).toEqual({
         start: '2024-11-01',
         end: openingWindow().end,

@@ -12,5 +12,4 @@ export type UpdateClientDtoClientType = typeof UpdateClientDtoClientType[keyof t
 export const UpdateClientDtoClientType = {
   INDIVIDUAL: 'INDIVIDUAL',
   COMPANY: 'COMPANY',
-  EVENT: 'EVENT',
 } as const;

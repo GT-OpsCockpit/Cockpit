@@ -7,6 +7,7 @@ import { loginAs } from './utils/auth';
 import { driverBearer } from './utils/driver-session';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
+import { createTestEvent } from './utils/client-event';
 
 interface TripBody {
   ref: string;
@@ -1127,22 +1128,19 @@ describe('Trips (e2e)', () => {
           };
           const daily = await mkClient({ ...person, refPoOther: 'PO-DAILY' });
           await mkClient({ ...person, refPoOther: 'PO-UNUSED' });
-          const event = await mkClient({
-            clientType: 'EVENT',
-            company: 'Suggested Grand Prix',
-            refPoOther: 'PO-EVENT',
-            pocPhone: '+33612345678',
-            eventCountry: 'MC',
-            eventArea: 'Monaco',
-            eventStartDate: isoOffsetDays(1),
-            eventEndDate: isoOffsetDays(3),
+          const event = await createTestEvent(server(), cookie, {
+            client: { refPoOther: 'PO-EVENT' },
           });
           const noRefPo = await createClient();
-          for (const clientRef of [daily, event, noRefPo.ref]) {
+          for (const account of [
+            { clientRef: daily },
+            { clientRef: event.client.ref, eventRef: event.ref },
+            { clientRef: noRefPo.ref },
+          ]) {
             await request(server())
               .post('/api/trips')
               .set('Cookie', cookie)
-              .send({ ...BASE_TRIP, clientRef })
+              .send({ ...BASE_TRIP, ...account })
               .expect(201);
           }
           expect(await valuesOf('field=refPo')).toEqual(['PO-DAILY']);
@@ -1353,24 +1351,17 @@ describe('Trips (e2e)', () => {
       // key too, so a Ref/PO search must not smuggle Events bookings into a
       // caller that asked for the default 'daily'.
       it('keeps the category filter while searching Ref/PO', async () => {
-        const event = await request(server())
-          .post('/api/clients')
-          .set('Cookie', cookie)
-          .send({
-            clientType: 'EVENT',
-            company: 'Refpo Grand Prix',
-            eventCountry: 'MC',
-            eventArea: 'Monaco',
-            eventStartDate: isoOffsetDays(1),
-            eventEndDate: isoOffsetDays(3),
-            pocPhone: '+33611000033',
-            refPoOther: 'PO-EVT',
-          })
-          .expect(201);
+        const event = await createTestEvent(server(), cookie, {
+          client: { refPoOther: 'PO-EVT' },
+        });
         const trip = await request(server())
           .post('/api/trips')
           .set('Cookie', cookie)
-          .send({ ...BASE_TRIP, clientRef: (event.body as ClientBody).ref })
+          .send({
+            ...BASE_TRIP,
+            clientRef: event.client.ref,
+            eventRef: event.ref,
+          })
           .expect(201);
         const ref = (trip.body as TripBody).ref;
 
@@ -1418,26 +1409,15 @@ describe('Trips (e2e)', () => {
       });
     });
 
-    it('the default category (daily) excludes Events-client trips, regardless of period', async () => {
-      const eventClient = await request(server())
-        .post('/api/clients')
-        .set('Cookie', cookie)
-        .send({
-          clientType: 'EVENT',
-          company: 'Grand Prix',
-          eventCountry: 'MC',
-          eventArea: 'Monaco',
-          eventStartDate: isoOffsetDays(1),
-          eventEndDate: isoOffsetDays(3),
-          pocPhone: '+33611111111',
-        })
-        .expect(201);
+    it('the default category (daily) excludes the bookings of an event, regardless of period', async () => {
+      const event = await createTestEvent(server(), cookie);
       const trip = await request(server())
         .post('/api/trips')
         .set('Cookie', cookie)
         .send({
           ...BASE_TRIP,
-          clientRef: (eventClient.body as ClientBody).ref,
+          clientRef: event.client.ref,
+          eventRef: event.ref,
           pickupAt: isoOffsetDays(1),
         })
         .expect(201);
@@ -1465,26 +1445,9 @@ describe('Trips (e2e)', () => {
       return d.toISOString();
     }
 
-    async function createEventClient(): Promise<ClientBody> {
-      const res = await request(server())
-        .post('/api/clients')
-        .set('Cookie', cookie)
-        .send({
-          clientType: 'EVENT',
-          company: 'Grand Prix',
-          eventCountry: 'MC',
-          eventArea: 'Monaco',
-          eventStartDate: isoOffsetDays(1),
-          eventEndDate: isoOffsetDays(3),
-          pocPhone: '+33611111111',
-        })
-        .expect(201);
-      return res.body as ClientBody;
-    }
-
-    it('category=event returns only Events-client trips; category=all returns both', async () => {
+    it('category=event returns only the bookings of an event; category=all returns both', async () => {
       const client = await createClient();
-      const eventClient = await createEventClient();
+      const event = await createTestEvent(server(), cookie);
       const dailyTrip = await request(server())
         .post('/api/trips')
         .set('Cookie', cookie)
@@ -1499,7 +1462,8 @@ describe('Trips (e2e)', () => {
         .set('Cookie', cookie)
         .send({
           ...BASE_TRIP,
-          clientRef: eventClient.ref,
+          clientRef: event.client.ref,
+          eventRef: event.ref,
           pickupAt: isoOffsetDays(1),
         })
         .expect(201);

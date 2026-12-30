@@ -33,3 +33,8 @@ export function invoiceLineRows(invoice: InvoiceEntity): BillingLine[] {
     Number(invoice.vatRate),
   )
 }
+
+/** The events an invoice's bookings belong to, each named once; empty for ordinary bookings. */
+export function invoiceEventNames(invoice: InvoiceEntity): string {
+  return [...new Set(invoice.trips.flatMap(({ trip }) => (trip.event ? [trip.event.name] : [])))].join(', ')
+}

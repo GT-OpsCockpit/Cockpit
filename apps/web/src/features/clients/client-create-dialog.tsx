@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  ClientEntityClientType,
   getClientsControllerListQueryKey,
   useClientsControllerAddContact,
   useClientsControllerCreate,
@@ -16,13 +15,11 @@ import { ClientContactsList, type ListedContact } from './client-contacts-list'
 import { saveContactsInOrder } from './save-contacts'
 import { clientFormDefaults, clientFormSchema, type ClientFormValues } from './client-form-schema'
 import { toCreateClientDto } from './client-form-mapping'
-import { EventReactivationDialog } from '../events/event-reactivation-dialog'
 
 let nextLocalContactId = 0
 
 export function ClientCreateDialog() {
   const [open, setOpen] = useState(false)
-  const [reactivationTarget, setReactivationTarget] = useState<ClientEntity | null>(null)
   // The account doesn't exist yet, so there's nothing to attach contacts to:
   // they're kept here, listed as typed, and saved right after the account is.
   const [contacts, setContacts] = useState<ListedContact[]>([])
@@ -53,11 +50,6 @@ export function ClientCreateDialog() {
       setOpen(false)
       setContacts([])
     },
-    // A returning event often has a crew already on file from its previous
-    // edition — offer to relink it (offerEventReactivation, common.js:3912).
-    onSuccess: (client) => {
-      if (client.clientType === ClientEntityClientType.EVENT) setReactivationTarget(client)
-    },
   })
 
   const onOpenChange = (next: boolean) => {
@@ -69,42 +61,39 @@ export function ClientCreateDialog() {
   }
 
   return (
-    <>
-      <RecordFormDialog
-        open={open}
-        onOpenChange={onOpenChange}
-        title="New account"
-        trigger={
-          <Button>
-            <Plus className="size-4" />
-            New account
-          </Button>
+    <RecordFormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="New account"
+      trigger={
+        <Button>
+          <Plus className="size-4" />
+          New account
+        </Button>
+      }
+      record={record}
+      submitLabel="Create"
+    >
+      <ClientFormFields form={record.form} />
+      <ClientContactsList
+        contacts={contacts}
+        hint="Saved together with the account."
+        onSave={async (id, values) => {
+          setContacts((list) =>
+            id
+              ? list.map((c) => (c.id === id ? { ...c, ...values } : c))
+              : [...list, { id: `new-${nextLocalContactId++}`, ...values }],
+          )
+          return true
+        }}
+        onRemove={async (id) => {
+          setContacts((list) => list.filter((c) => c.id !== id))
+          return true
+        }}
+        onReorder={async (orderedIds) =>
+          setContacts((list) => orderedIds.flatMap((id) => list.filter((c) => c.id === id)))
         }
-        record={record}
-        submitLabel="Create"
-      >
-        <ClientFormFields form={record.form} />
-        <ClientContactsList
-          contacts={contacts}
-          hint="Saved together with the account."
-          onSave={async (id, values) => {
-            setContacts((list) =>
-              id
-                ? list.map((c) => (c.id === id ? { ...c, ...values } : c))
-                : [...list, { id: `new-${nextLocalContactId++}`, ...values }],
-            )
-            return true
-          }}
-          onRemove={async (id) => {
-            setContacts((list) => list.filter((c) => c.id !== id))
-            return true
-          }}
-          onReorder={async (orderedIds) =>
-            setContacts((list) => orderedIds.flatMap((id) => list.filter((c) => c.id === id)))
-          }
-        />
-      </RecordFormDialog>
-      <EventReactivationDialog event={reactivationTarget} onClose={() => setReactivationTarget(null)} />
-    </>
+      />
+    </RecordFormDialog>
   )
 }

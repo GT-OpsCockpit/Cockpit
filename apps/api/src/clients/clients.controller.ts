@@ -24,11 +24,6 @@ import { ReorderClientContactsDto } from './dto/reorder-client-contacts.dto';
 import { ClientContactEntity } from './dto/client-contact.entity';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
-import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
-import { ReactivateDto } from './dto/reactivate.dto';
-import { ReactivateResponseEntity } from './dto/reactivate-response.entity';
-import { ReactivationCandidatesEntity } from './dto/reactivation-candidates.entity';
 
 @Controller('clients')
 export class ClientsController {
@@ -43,11 +38,8 @@ export class ClientsController {
   }
 
   @Post()
-  create(
-    @Body() dto: CreateClientDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<ClientEntity> {
-    return this.clientsService.create(dto, user);
+  create(@Body() dto: CreateClientDto): Promise<ClientEntity> {
+    return this.clientsService.create(dto);
   }
 
   // Mirrors the legacy's manager-password gate on saving a client edit
@@ -131,23 +123,5 @@ export class ClientsController {
     @Param('contactId') contactId: string,
   ): Promise<OkResponseEntity> {
     return this.clientsService.deleteContact(ref, contactId);
-  }
-
-  // Offered right after an Events account is created: the crew already set up
-  // for this location under a previous, now-finished Event
-  // (offerEventReactivation, common.js:3912).
-  @Get(':ref/reactivation-candidates')
-  listReactivationCandidates(
-    @Param('ref') ref: string,
-  ): Promise<ReactivationCandidatesEntity> {
-    return this.clientsService.listReactivationCandidates(ref);
-  }
-
-  @Post(':ref/reactivate')
-  reactivate(
-    @Param('ref') ref: string,
-    @Body() dto: ReactivateDto,
-  ): Promise<ReactivateResponseEntity> {
-    return this.clientsService.reactivate(ref, dto);
   }
 }

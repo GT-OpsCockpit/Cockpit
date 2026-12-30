@@ -12,13 +12,8 @@ export class CreateInvoiceDto {
   @IsString({ each: true })
   tripRefs: string[];
 
-  @IsOptional()
   @IsString()
-  clientRef?: string;
-
-  @IsOptional()
-  @IsString()
-  eventRef?: string;
+  clientRef: string;
 
   @IsOptional()
   @IsDateString()

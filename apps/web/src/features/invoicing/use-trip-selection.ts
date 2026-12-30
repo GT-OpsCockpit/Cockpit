@@ -7,7 +7,7 @@ export function useTripSelection(trips: TripEntity[]) {
   // simply stops counting.
   const [selectedRefs, setSelectedRefs] = useState<ReadonlySet<string>>(new Set())
   const selectedTrips = trips.filter((t) => selectedRefs.has(t.ref))
-  // The ticked trips must all belong to the same Client or Event, whatever the
+  // The ticked trips must all belong to the same client, whatever the
   // filter is set to.
   const accounts = new Set(selectedTrips.map((t) => t.client.ref))
 

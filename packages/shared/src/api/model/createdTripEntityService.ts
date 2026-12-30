@@ -10,7 +10,7 @@ export type CreatedTripEntityService = typeof CreatedTripEntityService[keyof typ
 
 
 export const CreatedTripEntityService = {
-  ASD: 'ASD',
   TSF: 'TSF',
+  ASD: 'ASD',
   SPEC: 'SPEC',
 } as const;

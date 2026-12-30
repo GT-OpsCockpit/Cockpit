@@ -102,7 +102,7 @@ export function DriversTable({
               // Events-scoped one outside its event's dates — the legacy
               // greyed the row for all three (isEffectivelyActive,
               // common.js:3010) and named which.
-              const activity = effectiveActivity(driver, driver.eventClient)
+              const activity = effectiveActivity(driver, driver.eventPlace)
               return (
                 <TableRow key={driver.ref} className={cn(!activity.active && 'opacity-50')}>
                   <TableCell className="text-xs font-medium"><RefButton onClick={() => onEdit(driver)}>{driver.ref}</RefButton></TableCell>

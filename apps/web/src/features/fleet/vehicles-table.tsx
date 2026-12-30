@@ -157,7 +157,7 @@ export function VehiclesTable(props: VehiclesTableProps) {
                   // just the manual flag: a repair/service/bodywork marker
                   // covering today, or an Events-scoped vehicle outside its
                   // event's dates (isEffectivelyActive, common.js:3010).
-                  const activity = effectiveActivity(vehicle, vehicle.eventClient)
+                  const activity = effectiveActivity(vehicle, vehicle.eventPlace)
                   return (
                   <TableRow key={vehicle.ref} className={cn(!activity.active && 'opacity-50')}>
                     <TableCell className="text-xs font-medium">
@@ -254,7 +254,7 @@ export function VehiclesTable(props: VehiclesTableProps) {
                 external.map((vehicle) => {
                   // Unavailability markers are reserved to internal vehicles,
                   // so only the manual flag and the event window apply here.
-                  const activity = effectiveActivity(vehicle, vehicle.eventClient)
+                  const activity = effectiveActivity(vehicle, vehicle.eventPlace)
                   return (
                   <TableRow key={vehicle.ref} className={cn(!activity.active && 'opacity-50')}>
                     <TableCell className="text-xs font-medium">

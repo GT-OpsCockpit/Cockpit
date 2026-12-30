@@ -1,7 +1,6 @@
 import type { InvoiceEntity } from '@cockpit/shared/api'
-import { clientDisplayName } from '@cockpit/shared'
 import { drawBillingTable, drawClientBlock } from './billing-pdf'
-import { invoiceLineRows } from './invoice-calc'
+import { invoiceEventNames, invoiceLineRows } from './invoice-calc'
 
 /**
  * Client-side PDF generation (no server dependency, same as the legacy's
@@ -33,8 +32,9 @@ export async function downloadInvoicePdf(
     doc.text(`Ref/PO: ${invoice.refPo}`, rightX, rightY, { align: 'right' })
     rightY += 5
   }
-  if (invoice.isEvent) {
-    doc.text(`Event: ${clientDisplayName(invoice.client)}`, rightX, rightY, { align: 'right' })
+  const events = invoiceEventNames(invoice)
+  if (events) {
+    doc.text(`Event: ${events}`, rightX, rightY, { align: 'right' })
     rightY += 5
   }
 

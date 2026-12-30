@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ClientType } from '../../../generated/prisma/enums';
 import { todayUtcMidnight } from '../business/assignability';
 
 /** Everything the "Link to an Event" popup submits, plus the record's own location. */
@@ -25,7 +24,7 @@ function sameArea(a: string | null | undefined, b: string | null | undefined) {
  * (common.js:3034) and validateEventLinkFields.
  *
  * The popup never let the operator pick a location: it read the record's own
- * Country/Area, showed them greyed out, and offered only the Events accounts
+ * Country/Area, showed them greyed out, and offered only the events
  * matching them — so the three rules below are what that UI *was*. They live
  * here rather than in the browser because the Events picker is paginated:
  * filtering its page client-side would hide a mismatched event without
@@ -35,7 +34,7 @@ function sameArea(a: string | null | undefined, b: string | null | undefined) {
 export class EventLinkService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async resolveEventClientId(input: EventLinkInput): Promise<string> {
+  async resolveEventPlaceId(input: EventLinkInput): Promise<string> {
     const { eventCountry, eventArea, eventRef } = input;
     if (!eventCountry || !eventArea?.trim() || !eventRef) {
       throw new BadRequestException(
@@ -53,33 +52,34 @@ export class EventLinkService {
       );
     }
 
-    const client = await this.prisma.client.findUnique({
+    const event = await this.prisma.clientEvent.findUnique({
       where: { ref: eventRef },
+      include: { places: { orderBy: { startDate: 'asc' } } },
     });
-    if (!client || client.clientType !== ClientType.EVENT) {
+    if (!event) {
       throw new BadRequestException(
         'The linked Event was not found (choose one from the Events popup)',
       );
     }
 
-    // 2. Only an Event that hasn't ended can be linked — there is no point
-    //    scoping a driver to one that is already over.
-    if (client.eventEndDate && client.eventEndDate < todayUtcMidnight()) {
+    // 2. It has to be happening where the record is…
+    const here = event.places.filter(
+      (p) => p.countryCode === eventCountry && sameArea(p.area, eventArea),
+    );
+    if (here.length === 0) {
       throw new BadRequestException(
-        `Event "${client.company ?? client.ref}" has already ended — link an upcoming one.`,
+        `Event "${event.name}" happens in ${event.places.map((p) => `${p.countryCode} / ${p.area}`).join(', ')}, not in ${eventCountry} / ${eventArea}.`,
       );
     }
 
-    // 3. …and it has to be happening where the record is.
-    if (
-      client.eventCountry !== eventCountry ||
-      !sameArea(client.eventArea, eventArea)
-    ) {
+    // 3. …and not to be over there: there is no point scoping a driver to that.
+    const place = here.find((p) => p.endDate >= todayUtcMidnight());
+    if (!place) {
       throw new BadRequestException(
-        `Event "${client.company ?? client.ref}" happens in ${client.eventCountry ?? '—'} / ${client.eventArea ?? '—'}, not in ${eventCountry} / ${eventArea}.`,
+        `Event "${event.name}" has already ended there — link an upcoming one.`,
       );
     }
 
-    return client.id;
+    return place.id;
   }
 }

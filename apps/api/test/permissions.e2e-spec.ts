@@ -363,46 +363,29 @@ describe('Permissions (e2e)', () => {
       .expect(200);
   });
 
-  it('client:create-past-event only gates an Events-type account whose start date is already in the past — a DISPATCHER can create one dated in the future, only an ADMIN can create one dated in the past', async () => {
-    await request(server())
-      .post('/api/clients')
-      .set('Cookie', dispatcherCookie)
-      .send({
-        clientType: 'EVENT',
-        company: 'Future Gala',
-        eventCountry: 'MC',
-        eventArea: 'Monte-Carlo',
-        eventStartDate: '2027-06-01',
-        eventEndDate: '2027-06-03',
-      })
-      .expect(201);
-
-    await request(server())
-      .post('/api/clients')
-      .set('Cookie', dispatcherCookie)
-      .send({
-        clientType: 'EVENT',
-        company: 'Past Gala',
-        eventCountry: 'MC',
-        eventArea: 'Monte-Carlo',
-        eventStartDate: '2026-01-01',
-        eventEndDate: '2026-01-03',
-      })
-      .expect(403);
-
-    await request(server())
-      .post('/api/clients')
-      .set('Cookie', adminCookie)
-      .send({
-        clientType: 'EVENT',
-        company: 'Past Gala',
-        eventCountry: 'MC',
-        eventArea: 'Monte-Carlo',
-        eventStartDate: '2026-01-01',
-        eventEndDate: '2026-01-03',
-      })
-      .expect(201);
+  it('event:create-past only gates an event whose start date is already in the past — a DISPATCHER can create one dated in the future, only an ADMIN one dated in the past', async () => {
+    const { ref: clientRef } = await createClient();
+    const create = (cookie: string, startDate: string) =>
+      request(server())
+        .post('/api/client-events')
+        .set('Cookie', cookie)
+        .send({
+          clientRef,
+          name: 'Gala',
+          places: [
+            {
+              countryCode: 'MC',
+              area: 'Monte-Carlo',
+              startDate,
+              endDate: '2099-06-03',
+            },
+          ],
+        });
+    await create(dispatcherCookie, '2099-06-01').expect(201);
+    await create(dispatcherCookie, '2026-01-01').expect(403);
+    await create(adminCookie, '2026-01-01').expect(201);
   });
+
   // The legacy gated every permanent hard-delete behind one Manager-password
   // prompt (openRecordModal's onPermanentDelete, common.js:385-395) — a
   // single gate, so a single v2 permission covers all four routes.

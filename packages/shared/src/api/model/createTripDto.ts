@@ -19,10 +19,12 @@ export interface CreateTripDto {
   hours?: number;
   instructions?: string;
   clientRef: string;
+  /** One of that client's events. On an update: left out, unchanged; empty, taken out of it. */
+  eventRef?: string;
   /** @minLength 1 */
   passengerName: string;
   /**
-     * What is stuck on the car, for the agency following it. Kept for an Event client only.
+     * What is stuck on the car, for the agency following it. Kept for an event's booking only.
      * @maxLength 12
      */
   sticker?: string;

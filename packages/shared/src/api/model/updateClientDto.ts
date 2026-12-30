@@ -41,8 +41,4 @@ export interface UpdateClientDto {
   pocName?: string;
   pocPhone?: string;
   pocEmail?: string;
-  eventCountry?: string;
-  eventArea?: string;
-  eventStartDate?: string;
-  eventEndDate?: string;
 }

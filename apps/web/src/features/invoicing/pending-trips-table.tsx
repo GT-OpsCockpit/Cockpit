@@ -96,7 +96,6 @@ export function PendingTripsTable({
           ) : (
             trips.map((trip) => {
               const account = clientAccountLabel(trip)
-              const isEvent = trip.client.clientType === 'EVENT'
               return (
                 <TableRow key={trip.ref} data-state={selectedRefs.has(trip.ref) ? 'selected' : undefined}>
                   <TableCell>
@@ -127,7 +126,7 @@ export function PendingTripsTable({
                   <TableCell className="text-xs">{trip.vehicleType?.name ?? '—'}</TableCell>
                   <TableCell className="text-xs">{trip.client.refPoOther || '–'}</TableCell>
                   <TableCell className="text-center text-xs">
-                    {isEvent ? <Check className="mx-auto size-3.5" aria-label="Event" /> : '–'}
+                    {trip.event ? <Check className="mx-auto size-3.5" aria-label="Event" /> : '–'}
                   </TableCell>
                   <TableCell className="text-xs">
                     <StatusBadge trip={trip} onAdvance={onAdvance} />

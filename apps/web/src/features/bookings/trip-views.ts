@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import type { TripsControllerListParams, TripsControllerListService } from '@cockpit/shared/api'
 import type { CustomerFilters } from '../invoicing/customer-filters'
-import { customerFilterTarget } from '../invoicing/customer-filters'
 import type { PartnerFilters } from '../invoicing/partner-filters'
 import type { PlanningFilters } from '../planning/planning-status'
 import type { QuoteFilters } from '../quotes/quote-view'
@@ -9,14 +8,14 @@ import type { BookingFilters } from './booking-filters'
 import { PARIS_ZONE } from './trip-display'
 
 /**
- * The six ways this app asks for a list of bookings.
+ * The seven ways this app asks for a list of bookings.
  *
  * `GET /trips` takes sixteen orthogonal parameters, and four screens used to
  * assemble them each on their own — each one having to carry the same
  * unwritten rules:
  *
  * 1. `category` defaults to 'daily' server-side, which silently drops every
- *    Events-account booking. Two callers found that out the hard way (the
+ *    booking of an event. Two callers found that out the hard way (the
  *    Customer tab and the Partner log, fixed in c89ff57), so every view below
  *    states its category rather than inheriting one.
  * 2. Giving `from`/`to` replaces `period` entirely.
@@ -36,7 +35,7 @@ export function boardView(filters: BookingFilters): TripsControllerListParams {
   return {
     period: filters.period,
     // The API's own default, stated rather than inherited: the board is the
-    // one screen that genuinely means "no Events accounts".
+    // one screen that genuinely means "no event bookings".
     category: 'daily',
     board: true,
     ...(search && { search }),
@@ -53,27 +52,26 @@ export function boardView(filters: BookingFilters): TripsControllerListParams {
  * the period on screen.
  *
  * `category: 'all'` is not incidental — this tab is the only route to
- * invoicing an Events booking (the Events page has no invoicing action, and
- * the Bookings creation dialog will not even offer an Events account), so the
- * server's 'daily' default would make its Events mode permanently empty.
+ * invoicing an event's bookings (which `unbilled` holds back until the event is
+ * validated), so the server's 'daily' default would hide them all.
  */
 export function billingView(filters: CustomerFilters): TripsControllerListParams {
-  const target = customerFilterTarget(filters)
   const refPo = filters.refPo.trim()
   const passenger = filters.passenger.trim()
   return {
     ...periodOrWindow(filters.dateStart, filters.dateEnd),
     category: 'all',
     unbilled: true,
-    // Client and Event are two mutually exclusive slots over the same
-    // trip.client.ref (see customerFilterTarget), so both land on `clientRef`.
-    ...(target && { clientRef: target }),
+    // Mutually exclusive slots, see CustomerFilters.
+    ...(filters.eventsMode
+      ? filters.eventRef && { eventRef: filters.eventRef }
+      : filters.clientRef && { clientRef: filters.clientRef }),
     ...(refPo && { refPo }),
     ...(passenger && { passenger }),
   }
 }
 
-/** The Quote page: what can still be put on a quote, Events accounts included. */
+/** The Quote page: what can still be put on a quote, events' bookings included. */
 export function quotableView(filters: QuoteFilters): TripsControllerListParams {
   return {
     ...periodOrWindow(filters.dateStart, filters.dateEnd),
@@ -93,9 +91,14 @@ export function partnerLogView(filters: PartnerFilters): TripsControllerListPara
     category: 'all',
     hasPartner: true,
     ...(filters.partnerRef && { partnerRef: filters.partnerRef }),
-    ...(filters.eventRef && { clientRef: filters.eventRef }),
+    ...(filters.eventRef && { eventRef: filters.eventRef }),
     ...(refPo && { refPo }),
   }
+}
+
+/** An event's overview: all of its bookings, whatever their date. */
+export function eventBookingsView(eventRef: string): TripsControllerListParams {
+  return { period: 'all', category: 'all', eventRef }
 }
 
 /** The Planning list, narrowed to the selected driver or vehicle. */

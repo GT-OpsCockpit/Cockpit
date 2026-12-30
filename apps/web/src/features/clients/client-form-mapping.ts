@@ -19,13 +19,6 @@ export function clientToFormValues(client: ClientEntity): ClientFormValues {
     email: client.email ?? '',
     accountingEmail: client.accountingEmail ?? '',
     billing: client.billing ?? ClientEntityBilling.ACCOUNT,
-    eventCountry: client.eventCountry ?? '',
-    eventArea: client.eventArea ?? '',
-    // eventStartDate/eventEndDate are Prisma DateTime columns, serialized as
-    // full ISO instants — <input type="date"> needs just the date portion,
-    // else the browser silently rejects the value and shows the field empty.
-    eventStartDate: client.eventStartDate?.slice(0, 10) ?? '',
-    eventEndDate: client.eventEndDate?.slice(0, 10) ?? '',
   }
 }
 
@@ -38,7 +31,6 @@ export function clientToFormValues(client: ClientEntity): ClientFormValues {
  * anymore — see client-form-schema.ts.
  */
 function toClientDto(values: ClientFormValues): CreateClientDto {
-  const isEvent = values.clientType === 'EVENT'
   return {
     clientType: values.clientType,
     contactFirstName: values.contactFirstName || undefined,
@@ -57,10 +49,6 @@ function toClientDto(values: ClientFormValues): CreateClientDto {
     email: values.email ?? '',
     accountingEmail: values.accountingEmail ?? '',
     billing: values.billing,
-    eventCountry: isEvent ? values.eventCountry || undefined : undefined,
-    eventArea: isEvent ? values.eventArea || undefined : undefined,
-    eventStartDate: isEvent ? values.eventStartDate || undefined : undefined,
-    eventEndDate: isEvent ? values.eventEndDate || undefined : undefined,
   }
 }
 

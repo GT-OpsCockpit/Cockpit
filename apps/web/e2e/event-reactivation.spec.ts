@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { API_BASE_URL } from './config'
-import { fillArea, fillCountry } from './helpers'
+import { createEvent, fillArea, fillCountry } from './helpers'
 
 /**
  * offerEventReactivation (common.js:3905-3980), the one feature of the legacy
@@ -11,9 +11,9 @@ import { fillArea, fillCountry } from './helpers'
  * day before it starts.
  *
  * What the candidate query and the linking itself do is covered where it is
- * cheap to cover — clients.e2e-spec.ts — and what the dialog renders is covered
+ * cheap to cover — client-events.e2e-spec.ts — and what the dialog renders is covered
  * in event-reactivation-dialog.test.tsx. What only a browser can answer is
- * whether the dialog is wired to the moment an Events account is created, so
+ * whether the dialog is wired to the moment an event is created, so
  * that is all this does.
  *
  * Runs against `cockpit_test`, which is never truncated between runs — hence
@@ -33,18 +33,12 @@ test.describe('Events — reactivating a dormant crew', () => {
     // because EventLinkService refuses to link anyone to an event that has
     // already ended — and "dormant" covers both sides of the window anyway
     // (outsideEventWindowFilter, ported from !isWithinEventWindow). ---
-    const otherEvent = await request.post(`${API_BASE_URL}/api/clients`, {
-      data: {
-        clientType: 'EVENT',
-        company: `E2E Other Gala ${stamp}`,
-        eventCountry: 'FR',
-        eventArea: area,
-        eventStartDate: '2028-01-01',
-        eventEndDate: '2028-01-05',
-      },
+    const { clientRef, eventRef: otherRef } = await createEvent(request, `E2E Other Gala ${stamp}`, {
+      countryCode: 'FR',
+      area,
+      startDate: '2028-01-01',
+      endDate: '2028-01-05',
     })
-    expect(otherEvent.ok()).toBe(true)
-    const otherRef = ((await otherEvent.json()) as { ref: string }).ref
 
     const driverName = `E2E Dormant ${stamp}`
     const driver = await request.post(`${API_BASE_URL}/api/drivers`, {
@@ -67,11 +61,14 @@ test.describe('Events — reactivating a dormant crew', () => {
 
     // --- A new edition at that same place, created through the page itself ---
     await page.goto('/events')
-    await page.getByRole('button', { name: 'New', exact: true }).click()
-    const newDialog = page.getByRole('dialog', { name: 'New Events account' })
+    await page.getByRole('button', { name: 'New event' }).click()
+    const newDialog = page.getByRole('dialog', { name: 'New event' })
     await newDialog.getByLabel('Event name', { exact: true }).fill(`E2E Return Gala ${stamp}`)
-    await fillCountry(page, newDialog, 'France', 'FR', 'Event country')
-    await fillArea(page, newDialog, area, 'Event area')
+    await newDialog.getByLabel('Client', { exact: true }).click()
+    await page.getByPlaceholder('Search client…').fill(clientRef)
+    await page.getByRole('option', { name: `(${clientRef})` }).click()
+    await fillCountry(page, newDialog, 'France', 'FR')
+    await fillArea(page, newDialog, area)
     await newDialog.getByLabel('Start date', { exact: true }).fill('2027-09-01')
     await newDialog.getByLabel('End date', { exact: true }).fill('2027-09-05')
     await newDialog.getByRole('button', { name: 'Create' }).click()
@@ -88,8 +85,8 @@ test.describe('Events — reactivating a dormant crew', () => {
     // other spec reads a driver back.
     const after = await request.get(`${API_BASE_URL}/api/drivers?search=${encodeURIComponent(driverRef)}`)
     expect(after.ok()).toBe(true)
-    const [reread] = ((await after.json()) as { data: { ref: string; eventClient: { ref: string } }[] }).data
+    const [reread] = ((await after.json()) as { data: { ref: string; eventPlace: { event: { ref: string } } }[] }).data
     expect(reread.ref).toBe(driverRef)
-    expect(reread.eventClient.ref).toBe(otherRef)
+    expect(reread.eventPlace.event.ref).toBe(otherRef)
   })
 })

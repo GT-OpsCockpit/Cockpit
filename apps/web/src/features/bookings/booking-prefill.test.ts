@@ -6,6 +6,7 @@ describe('forCustomer', () => {
   const draft = {
     ...tripFormDefaults(),
     clientRef: 'CI1',
+    eventRef: 'CC1-E001',
     sticker: 'A12',
     pocName: 'Jay',
     pocPhone: '+33612345678',
@@ -13,9 +14,10 @@ describe('forCustomer', () => {
     emailConfirmation: true,
   }
 
-  it('never carries a POC, a sticker or the email tick over to another customer', () => {
+  it('never carries an event, a POC, a sticker or the email tick over to another customer', () => {
     expect(forCustomer(draft, 'CI2')).toMatchObject({
       clientRef: 'CI2',
+      eventRef: '',
       sticker: '',
       pocName: '',
       pocPhone: '',

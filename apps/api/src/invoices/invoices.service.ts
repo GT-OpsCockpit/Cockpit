@@ -13,6 +13,7 @@ import { InvoicingPeriodEntity } from './dto/invoicing-period.entity';
 import { invoicingDefaultPeriod } from './invoicing-period';
 import { DateTime } from 'luxon';
 import { billingTotals } from './billing-totals';
+import { INVOICEABLE_EVENT } from '../trips/trip-window';
 import { requireAdminPassword } from '../common/auth/admin-password';
 import type { AuthenticatedUser } from '../common/guards/session-auth.guard';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
@@ -28,6 +29,7 @@ const INVOICE_INCLUDE = {
       trip: {
         include: {
           vehicleType: true,
+          event: true,
           extras: { orderBy: { position: 'asc' } },
         },
       },
@@ -49,11 +51,9 @@ export class InvoicesService {
    * only ever needed the oldest unbilled one.
    */
   async defaultPeriod(): Promise<InvoicingPeriodEntity> {
-    // Every account type, Events included — the tab bills those too
-    // (customerListQuery asks for `category=all`), and the legacy counted them
-    // here as well (invoicing.html:226 read the full trip list).
+    // Events' bookings included: the tab bills those too, once validated.
     const oldest = await this.prisma.trip.findFirst({
-      where: { invoiced: false },
+      where: { invoiced: false, ...INVOICEABLE_EVENT },
       orderBy: { pickupAt: 'asc' },
       select: { pickupAt: true },
     });
@@ -68,20 +68,25 @@ export class InvoicesService {
   }
 
   async create(dto: CreateInvoiceDto): Promise<InvoiceEntity> {
-    const isEvent = !!dto.eventRef;
-    const accountRef = isEvent ? dto.eventRef : dto.clientRef;
-    const client = accountRef
-      ? await this.prisma.client.findUnique({ where: { ref: accountRef } })
-      : null;
+    const client = await this.prisma.client.findUnique({
+      where: { ref: dto.clientRef },
+    });
     if (!client) {
       throw new BadRequestException(
-        'clientRef or eventRef is required and must match an existing account.',
+        'clientRef is required and must match an existing account.',
       );
     }
 
     const trips = await this.prisma.trip.findMany({
       where: { ref: { in: dto.tripRefs } },
+      include: { event: true },
     });
+    const held = trips.find((t) => t.event && !t.event.validatedAt);
+    if (held) {
+      throw new BadRequestException(
+        `Event "${held.event!.name}" is not validated yet: validate its overview on the Events page first.`,
+      );
+    }
     // Silently ignores stale refs (already deleted/cancelled) and trips
     // already invoiced elsewhere — matches the legacy's filtering.
     const candidateIds = trips.filter((t) => !t.invoiced).map((t) => t.id);
@@ -129,7 +134,7 @@ export class InvoicesService {
         data: {
           ref,
           clientId: client.id,
-          isEvent,
+          isEvent: claimed.every((t) => t.eventId),
           refPo: client.refPoOther,
           periodStart: dto.periodStart ? new Date(dto.periodStart) : null,
           periodEnd: dto.periodEnd ? new Date(dto.periodEnd) : null,

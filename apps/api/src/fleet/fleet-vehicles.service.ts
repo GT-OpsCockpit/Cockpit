@@ -38,14 +38,14 @@ import type { Prisma } from '../../generated/prisma/client';
 interface ValidatedFleetVehicle {
   categoryId: string;
   isLocal: boolean;
-  eventClientId: string | null;
+  eventPlaceId: string | null;
 }
 
 const FLEET_VEHICLE_INCLUDE = {
   category: true,
   driver: true,
   unavailability: true,
-  eventClient: true,
+  eventPlace: { include: { event: true } },
 } as const;
 
 const DEFAULT_PAGE = 1;
@@ -127,7 +127,7 @@ export class FleetVehiclesService {
   }
 
   async create(dto: CreateFleetVehicleDto): Promise<FleetVehicleEntity> {
-    const { categoryId, isLocal, eventClientId } = await this.assertValid(dto);
+    const { categoryId, isLocal, eventPlaceId } = await this.assertValid(dto);
 
     const existing = await this.prisma.fleetVehicle.findFirst({
       where: { regNbr: { equals: dto.regNbr.trim(), mode: 'insensitive' } },
@@ -163,7 +163,7 @@ export class FleetVehiclesService {
         eventsOnly: !!dto.eventsOnly,
         eventCountry: dto.eventsOnly ? dto.eventCountry || null : null,
         eventArea: dto.eventsOnly ? dto.eventArea?.trim() || null : null,
-        eventClientId,
+        eventPlaceId,
       },
       include: FLEET_VEHICLE_INCLUDE,
     });
@@ -175,7 +175,7 @@ export class FleetVehiclesService {
     dto: CreateFleetVehicleDto,
   ): Promise<FleetVehicleEntity> {
     const current = await this.findByRefOrThrow(ref);
-    const { categoryId, isLocal, eventClientId } = await this.assertValid(dto);
+    const { categoryId, isLocal, eventPlaceId } = await this.assertValid(dto);
 
     const existing = await this.prisma.fleetVehicle.findFirst({
       where: {
@@ -232,7 +232,7 @@ export class FleetVehiclesService {
         eventsOnly: !!dto.eventsOnly,
         eventCountry: dto.eventsOnly ? dto.eventCountry || null : null,
         eventArea: dto.eventsOnly ? dto.eventArea?.trim() || null : null,
-        eventClientId,
+        eventPlaceId,
       },
       include: FLEET_VEHICLE_INCLUDE,
     });
@@ -409,8 +409,8 @@ export class FleetVehiclesService {
       throw new BadRequestException('invalid color');
     }
 
-    const eventClientId = dto.eventsOnly
-      ? await this.eventLink.resolveEventClientId({
+    const eventPlaceId = dto.eventsOnly
+      ? await this.eventLink.resolveEventPlaceId({
           // A Local vehicle stores no country/area of its own (see create()),
           // so it has no location an Event could match — the legacy refused
           // to open the link popup at all in that case.
@@ -422,6 +422,6 @@ export class FleetVehiclesService {
         })
       : null;
 
-    return { categoryId: category.id, isLocal, eventClientId };
+    return { categoryId: category.id, isLocal, eventPlaceId };
   }
 }

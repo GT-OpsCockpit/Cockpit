@@ -15,10 +15,10 @@ export function todayUtcMidnight(now: DateTime = DateTime.now()): Date {
 }
 
 /**
- * "Within its linked Event's date range today" — an Events-scoped driver or
+ * "Within its linked event place's date range today" — an Events-scoped driver or
  * vehicle is resting before its event starts and done once it has ended.
  * Ported from isWithinEventWindow (common.js:2970-2986); a record with no
- * event link, or an event with no dates on file, always passes.
+ * event link always passes.
  *
  * Gated on *today*, not on the trip's own pickup date — that coarseness is
  * the legacy's own, deliberately kept.
@@ -27,21 +27,10 @@ function withinEventWindow(today: Date) {
   return {
     OR: [
       { eventsOnly: false },
-      { eventClientId: null },
+      { eventPlaceId: null },
       {
-        eventClient: {
-          is: {
-            OR: [
-              { eventStartDate: null },
-              { eventEndDate: null },
-              {
-                AND: [
-                  { eventStartDate: { lte: today } },
-                  { eventEndDate: { gte: today } },
-                ],
-              },
-            ],
-          },
+        eventPlace: {
+          is: { startDate: { lte: today }, endDate: { gte: today } },
         },
       },
     ],
@@ -50,23 +39,15 @@ function withinEventWindow(today: Date) {
 
 /**
  * The negation of withinEventWindow, as a filter: records that ARE scoped to
- * an Event, that Event has dates on file, and today falls outside them — the
- * dormant Events drivers/vehicles offerEventReactivation proposed relinking
- * (common.js:3912). A record with no event link, or one whose event has no
- * dates, is never dormant: it is simply always available.
+ * an event place, and today falls outside its dates — the dormant Events drivers/vehicles offerEventReactivation proposed relinking
+ * (common.js:3912). A record with no event link is never dormant:
+ * it is simply always available.
  */
 export function outsideEventWindowFilter(today: Date) {
   return {
     eventsOnly: true,
-    eventClient: {
-      is: {
-        eventStartDate: { not: null },
-        eventEndDate: { not: null },
-        OR: [
-          { eventStartDate: { gt: today } },
-          { eventEndDate: { lt: today } },
-        ],
-      },
+    eventPlace: {
+      is: { OR: [{ startDate: { gt: today } }, { endDate: { lt: today } }] },
     },
   };
 }
@@ -129,7 +110,7 @@ export function fleetVehicleEffectivelyActiveFilter(
 
 /** The trip context driver eligibility is decided against — a saved trip or a form draft. */
 export interface TripAssignmentContext {
-  /** True when the booking's client account is an Events-type account. */
+  /** True when the booking belongs to an event. */
   isEvent: boolean;
   area?: string | null;
   countryCode?: string | null;

@@ -14,6 +14,7 @@ import { InMemoryWhatsAppProvider } from './utils/in-memory-whatsapp.provider';
 import { resetDatabase, TEST_ADMIN } from './utils/reset-db';
 import { loginAs } from './utils/auth';
 import { listenForTests } from './utils/test-app';
+import { createTestEvent } from './utils/client-event';
 
 /** Records what would have been emailed; `fail` makes the next sends throw, like an SMTP outage, `failFor` one address only. */
 class InMemoryMailer {
@@ -267,16 +268,9 @@ describe('Client email confirmation & tracking link (e2e)', () => {
   // opens the client's page, creating the link without emailing anyone.
   // docs/feature-requests/event-sticker.md
   describe('the sticker of an Event booking', () => {
-    const day = (n: number) =>
-      new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-    const eventClient = () =>
-      createClient('agency@example.com', {
-        clientType: 'EVENT',
-        company: 'Grand Prix',
-        eventCountry: 'MC',
-        eventArea: 'Monaco',
-        eventStartDate: day(1),
-        eventEndDate: day(20),
+    const createEvent = async () =>
+      createTestEvent(server(), cookie, {
+        clientRef: (await createClient('agency@example.com')).ref,
       });
     const put = (ref: string, clientRef: string, extra: object) =>
       request(server())
@@ -286,8 +280,10 @@ describe('Client email confirmation & tracking link (e2e)', () => {
         .expect(200);
 
     it('reaches the agency: email subject, tracking page, and an update when it changes', async () => {
-      const client = await eventClient();
+      const event = await createEvent();
+      const { client } = event;
       const trip = await createTrip(client.ref, {
+        eventRef: event.ref,
         emailConfirmation: true,
         sticker: ' A12 ',
       });
@@ -304,19 +300,21 @@ describe('Client email confirmation & tracking link (e2e)', () => {
       expect(mailer.sent[1].subject).toBe(`${trip.ref} – Sticker B7 – Updated`);
     });
 
-    it('is refused past 12 characters, and dropped for any other client', async () => {
-      const event = await eventClient();
+    it('is refused past 12 characters, and dropped outside an event', async () => {
+      const event = await createEvent();
       await request(server())
         .post('/api/trips')
         .set('Cookie', cookie)
         .send({
           ...BASE_TRIP,
-          clientRef: event.ref,
+          clientRef: event.client.ref,
+          eventRef: event.ref,
           sticker: '1234567890123',
         })
         .expect(400);
-      const other = await createClient();
-      expect(await createTrip(other.ref, { sticker: 'A12' })).toMatchObject({
+      expect(
+        await createTrip(event.client.ref, { sticker: 'A12' }),
+      ).toMatchObject({
         sticker: null,
       });
     });

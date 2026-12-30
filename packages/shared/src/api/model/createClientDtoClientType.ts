@@ -12,5 +12,4 @@ export type CreateClientDtoClientType = typeof CreateClientDtoClientType[keyof t
 export const CreateClientDtoClientType = {
   INDIVIDUAL: 'INDIVIDUAL',
   COMPANY: 'COMPANY',
-  EVENT: 'EVENT',
 } as const;

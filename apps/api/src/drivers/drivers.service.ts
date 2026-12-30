@@ -29,9 +29,8 @@ import {
 } from './dto/driver.entity';
 import { DriverListEntity } from './dto/driver-list.entity';
 import { OkResponseEntity } from '../common/dto/ok-response.entity';
-import { ClientType, DriverUnavailKind } from '../../generated/prisma/enums';
+import { DriverUnavailKind } from '../../generated/prisma/enums';
 import type {
-  Client,
   Driver,
   DriverUnavailability,
   FleetVehicle,
@@ -40,7 +39,7 @@ import type {
 
 import { driverDisplayName } from '@cockpit/shared';
 const DRIVER_INCLUDE = {
-  eventClient: true,
+  eventPlace: { include: { event: true } },
   unavailability: true,
   fleetReserved: true,
   // Nested so the Drivers table's Company column can show the real Partner's
@@ -66,7 +65,6 @@ function driverRefPrefix(
 
 function withName<
   T extends Driver & {
-    eventClient: Client | null;
     unavailability: DriverUnavailability | null;
     fleetReserved: FleetVehicle | null;
   },
@@ -109,14 +107,10 @@ export class DriversService {
     if (query.availableOnly) {
       conditions.push(driverEffectivelyActiveFilter(todayUtcMidnight()));
     }
-    if (query.tripClientRef) {
-      const tripClient = await this.prisma.client.findUnique({
-        where: { ref: query.tripClientRef },
-        select: { clientType: true },
-      });
+    if (query.tripIsEvent !== undefined) {
       conditions.push(
         driverEligibilityFilter({
-          isEvent: tripClient?.clientType === ClientType.EVENT,
+          isEvent: query.tripIsEvent,
           area: query.tripArea,
           countryCode: query.tripCountryCode,
           pickupLocation: query.tripPickupLocation,
@@ -168,8 +162,8 @@ export class DriversService {
       if (existing) return withName(existing);
     }
 
-    const eventClientId = dto.eventsOnly
-      ? await this.eventLink.resolveEventClientId({
+    const eventPlaceId = dto.eventsOnly
+      ? await this.eventLink.resolveEventPlaceId({
           recordCountryCode: dto.countryCode,
           recordArea: dto.area,
           eventCountry: dto.eventCountry,
@@ -201,7 +195,7 @@ export class DriversService {
         eventsOnly: !!dto.eventsOnly,
         eventCountry: dto.eventsOnly ? dto.eventCountry || null : null,
         eventArea: dto.eventsOnly ? dto.eventArea?.trim() || null : null,
-        eventClientId,
+        eventPlaceId,
       },
       include: DRIVER_INCLUDE,
     });
@@ -229,11 +223,11 @@ export class DriversService {
     }
 
     const finalEventsOnly = dto.eventsOnly ?? existing.eventsOnly;
-    let eventClientId: string | null | undefined;
+    let eventPlaceId: string | null | undefined;
     if (finalEventsOnly) {
       // Legacy re-links on every PUT of an Events driver: eventCountry/Area/Ref
       // must come from the request, not merged with the stored record.
-      eventClientId = await this.eventLink.resolveEventClientId({
+      eventPlaceId = await this.eventLink.resolveEventPlaceId({
         // A PUT re-links from scratch, so the location comes from the request
         // just like the event does — falling back to the stored record for a
         // field the payload leaves out, same as every other merged field.
@@ -244,7 +238,7 @@ export class DriversService {
         eventRef: dto.eventRef,
       });
     } else if (dto.eventsOnly !== undefined) {
-      eventClientId = null;
+      eventPlaceId = null;
     }
 
     const partnerId =
@@ -274,10 +268,10 @@ export class DriversService {
           ? {
               eventCountry: dto.eventCountry || null,
               eventArea: dto.eventArea?.trim() || null,
-              eventClientId,
+              eventPlaceId,
             }
-          : eventClientId === null
-            ? { eventCountry: null, eventArea: null, eventClientId: null }
+          : eventPlaceId === null
+            ? { eventCountry: null, eventArea: null, eventPlaceId: null }
             : {}),
       },
       include: DRIVER_INCLUDE,

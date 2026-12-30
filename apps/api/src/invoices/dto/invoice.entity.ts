@@ -4,6 +4,7 @@ import {
   TripBaseEntity,
   TripExtraLineEntity,
 } from '../../trips/dto/trip.entity';
+import { ClientEventBaseEntity } from '../../client-events/dto/client-event.entity';
 import { VehicleTypeEntity } from '../../fleet/dto/vehicle-type.entity';
 import type { Prisma } from '../../../generated/prisma/client';
 
@@ -15,6 +16,7 @@ import type { Prisma } from '../../../generated/prisma/client';
  */
 export class InvoiceTripRecordEntity extends TripBaseEntity {
   vehicleType: VehicleTypeEntity | null;
+  event: ClientEventBaseEntity | null;
   /** Billed as lines of their own, under the booking's. */
   extras: TripExtraLineEntity[];
 }

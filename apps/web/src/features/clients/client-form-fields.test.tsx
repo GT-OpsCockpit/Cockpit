@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 import { ClientEntityBilling, ClientEntityClientType } from '@cockpit/shared/api'
 import { Form } from '@/components/ui/form'
@@ -44,5 +44,16 @@ describe('ClientFormFields — no legacy POC fields', () => {
     expect(screen.queryByLabelText('POC Name')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('POC Phone')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('POC Email')).not.toBeInTheDocument()
+  })
+})
+
+// docs/feature-requests/client-events.md
+describe('ClientFormFields — the account type', () => {
+  it('is Individual or Company: an event is attached to a client, it is not one', () => {
+    Element.prototype.hasPointerCapture ??= () => false
+    Element.prototype.scrollIntoView ??= () => {}
+    render(<Harness />)
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Account type' }), { key: 'Enter' })
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Individual', 'Company'])
   })
 })
